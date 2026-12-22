@@ -3,7 +3,7 @@
 import { audio } from '../audio/engine.ts';
 import { Cpu } from '../game/ai.ts';
 import { t, tr } from '../game/lang.ts';
-import { bossDef, opponent } from '../game/opponents.ts';
+import { opponent } from '../game/opponents.ts';
 import type { Perk } from '../game/perks.ts';
 import type { Run } from '../game/run.ts';
 import { CELLS, unlocked } from '../game/roster.ts';
@@ -15,7 +15,6 @@ import { app } from './app.ts';
 import { FightMode } from './fightMode.ts';
 import { award } from './medals.ts';
 import { Human } from './players.ts';
-import { Show } from './show.ts';
 import { challengerBanner, challengerDuel, challengerPressed } from './challenger.ts';
 import { mapScreen, dateOf, type MapMode } from './screens/map.ts';
 import { menuScreen } from './screens/menu.ts';
@@ -132,11 +131,9 @@ export class Journey {
   private async finish(): Promise<void> {
     const tr0 = this.trip, coal = settle(save, tr0); persist();
     void audio.music('victory', 0.3);
-    await app.go(async () => {
-      // the bonfire at night, the traveller in front of it, alone
-      const show = await Show.create('easter', [playerDef(save, tr0), bossDef('bunny', 1)]); app.setMode(show);
-      show.actor(0, { x: 0.9, z: 0.5, facing: -1, state: 'idle' }); show.actor(1, { visible: false });
-      show.shot({ x: 0.2, y: 1.15, dist: 5.4, yaw: -24, pitch: 1, fov: 38 }, 3, true);
+    await app.go(() => {
+      // every traveller gets a drawn scene of his own ending (tripScreens), no 3D stage behind it
+      app.setMode(null);
       return endingScreen(tr0, coal, () => void app.go(() => menuScreen()));
     });
   }

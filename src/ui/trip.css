@@ -104,6 +104,12 @@
 
 /* ------------------------------------------------------------------------------------------ event cards */
 .tev { background:radial-gradient(ellipse at 32% 48%,color-mix(in srgb,var(--c) 55%,transparent),transparent 42%), repeating-linear-gradient(-30deg,rgba(255,255,255,.035) 0 calc(var(--u)*2),transparent calc(var(--u)*2) calc(var(--u)*4)), radial-gradient(ellipse at 50% 40%,#1a2350,#04060f 75%); display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*4); }
+/* each event in a drawn place of its own (tripArt.ts), darker where the choices are */
+.tev-bg { position:absolute; inset:0; overflow:hidden; animation:tev-bg .6s ease-out both; }
+.tev-bg svg, .tend-bg svg { display:block; }
+.tev-bg::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 34% 50%,transparent 35%,rgba(5,6,15,.5) 100%), linear-gradient(104deg,transparent 50%,rgba(5,6,15,.45) 58%,rgba(5,6,15,.6)); }
+@keyframes tev-bg { from { opacity:0; transform:scale(1.08); } }
+.tev > .tev-card, .tev > .tev-side { position:relative; }
 .tev-card { width:calc(var(--u)*58); background:#fffdf6; color:var(--coal); border:calc(var(--u)*.6) solid var(--coal); box-shadow:0 0 0 calc(var(--u)*.45) #fff, calc(var(--u)*1.6) calc(var(--u)*1.8) 0 calc(var(--u)*.45) rgba(0,0,0,.6); transform:rotate(-2.5deg); animation:tev-in .55s cubic-bezier(.2,1.5,.4,1) both; display:flex; flex-direction:column; }
 @keyframes tev-in { from { transform:rotate(-16deg) translateY(70%) scale(.7); opacity:0; } }
 .tev-top { background:var(--c, var(--red)); color:#fff; padding:calc(var(--u)*.6) calc(var(--u)*2); font-family:var(--head); font-size:calc(var(--u)*2.4); letter-spacing:.12em; display:flex; justify-content:space-between; }
@@ -178,6 +184,38 @@
 @keyframes tsp-grow { from { transform:scaleY(0); } }
 
 .tend { background:linear-gradient(90deg,rgba(5,6,15,.94) 0%,rgba(5,6,15,.78) 40%,rgba(5,6,15,.1) 64%,transparent 80%), linear-gradient(0deg,rgba(5,6,15,.7),transparent 30%); }
+/* every traveller in a drawn scene of his own ending, in his own colour (tripArt.ts) */
+.tend-bg { position:absolute; inset:0; overflow:hidden; animation:tev-bg 1s ease-out both; }
+.tend-bg::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,rgba(5,6,15,.93) 0%,rgba(5,6,15,.8) 36%,rgba(5,6,15,.15) 56%,transparent 66%); -webkit-mask-image:linear-gradient(180deg,#000 0 62%,rgba(0,0,0,.25) 80%); mask-image:linear-gradient(180deg,#000 0 62%,rgba(0,0,0,.25) 80%); }
+.tend-bg .ta-who { animation:ta-who .7s .3s cubic-bezier(.2,1.5,.4,1) both; transform-box:fill-box; transform-origin:50% 100%; }
+@keyframes ta-who { from { transform:translateY(40%) scale(.8); opacity:0; } }
+.tend .tend-tag { background:var(--tc, var(--gold)); }
+.tend .tend-t h1 { -webkit-text-stroke-color:var(--coal); text-shadow:calc(var(--u)*.6) calc(var(--u)*.6) 0 var(--tc, var(--coal)); }
+.tend .tend-t .stats b { color:var(--tc, var(--gold)); }
+.tend .tend-fin { color:var(--tc, var(--yel)); }
+/* the moving parts of the drawings */
+.ta-bob { animation:ta-bob 2.6s ease-in-out infinite alternate; animation-delay:calc(var(--i,0)*-.7s); transform-box:fill-box; }
+@keyframes ta-bob { to { transform:translateY(-14px) rotate(3deg); } }
+.ta-rise { animation:ta-rise 3.2s ease-in infinite; animation-delay:calc(var(--i,0)*-.45s); transform-box:fill-box; }
+@keyframes ta-rise { from { transform:translateY(30px); opacity:0; } 25% { opacity:1; } to { transform:translateY(-120px); opacity:0; } }
+.ta-snow { animation:ta-snow var(--d,7s) linear infinite; animation-delay:calc(var(--i,0)*-1.1s); }
+@keyframes ta-snow { from { transform:translate(0,-140px); } to { transform:translate(-60px,260px); } }
+.ta-glow { animation:ta-glow 1.4s ease-in-out infinite alternate; animation-delay:calc(var(--i,0)*-.3s); }
+@keyframes ta-glow { to { opacity:.45; } }
+.ta-flicker { animation:ta-flicker 3s steps(1,end) infinite; animation-delay:calc(var(--i,0)*-.8s); }
+@keyframes ta-flicker { 0%, 46%, 52%, 100% { opacity:1; } 48%, 50% { opacity:.3; } }
+.ta-wave { animation:ta-wave 2s ease-in-out infinite alternate; animation-delay:calc(var(--i,0)*-.6s); }
+@keyframes ta-wave { to { transform:translate(30px,-12px); } }
+.ta-drift { animation:ta-drift 14s ease-in-out infinite alternate; animation-delay:calc(var(--i,0)*-4s); }
+@keyframes ta-drift { to { transform:translateX(90px); } }
+.ta-spin { animation:ta-pulse 2.4s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:center; }
+@keyframes ta-pulse { to { transform:scale(1.06); } }
+.ta-fire { animation:tm-fire .35s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:50% 100%; }
+.ta-ticker { animation:ta-ticker 16s linear infinite; transform-box:fill-box; }
+@keyframes ta-ticker { to { transform:translateX(-50%); } }
+.ta-rgb { animation:ta-rgb 4s linear infinite; animation-delay:calc(var(--i,0)*-.5s); }
+@keyframes ta-rgb { 0%, 100% { stroke:#ff2a3d; } 25% { stroke:#ffe100; } 50% { stroke:#4be07a; } 75% { stroke:#19c8ff; } }
+@media (prefers-reduced-motion: reduce) { .tev-bg *, .tend-bg * { animation:none !important; } }
 .tend-still { position:absolute; inset:0; }
 .tend-still::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,rgba(5,6,15,.92) 0%,rgba(5,6,15,.7) 40%,transparent 68%); }
 .tend-t { position:absolute; left:5%; top:8%; width:46%; display:flex; flex-direction:column; gap:calc(var(--u)*1.6); z-index:1; }
