@@ -221,6 +221,9 @@ export class FightScene {
     for (const m of this.haz.values()) m.visible = !this.inCine;
     for (const h of w.haz) {
       live.add(h.uid); let m = this.haz.get(h.uid);
+      // a stolen nose lies on the floor and turns, waiting to be fetched
+      if (!m && h.kind === 'nose') { m = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.36, 10).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xff7a1e, roughness: 0.55, emissive: 0x803000, emissiveIntensity: 0.4 })); m.castShadow = true; this.haz.set(h.uid, m); this.scene.add(m); }
+      if (h.kind === 'nose') { m!.position.set(h.x, 0.08 + Math.abs(Math.sin(time * 4)) * 0.08, 0.3); m!.rotation.y = time * 2.5; m!.visible = !this.inCine && h.t <= h.life; continue; }
       if (!m) {
         const c = { salt: 0xffffff, fire: 0xff7a1e, glue: 0xe9d36a, oil: 0x120f18, brine: 0xdfeaf2, puddle: 0xf4dc6a, nose: 0xff8a1e }[h.kind];
         m = new THREE.Mesh(new THREE.CircleGeometry(1, 26).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: c, roughness: h.kind === 'salt' ? 1 : 0.12, transparent: true, opacity: 0.85, emissive: h.kind === 'fire' ? 0xff4a08 : h.kind === 'salt' ? 0x8899aa : 0, emissiveIntensity: h.kind === 'fire' ? 2 : 0.3, depthWrite: false }));
@@ -403,10 +406,16 @@ export class FightScene {
       const glued = ((d.kit === 'klaus' && f.k1 === 1) || f.stuck > 0) && !this.inCine && f.hp > 0;
       let pool = this.pools[i];
       if (glued && !pool) { pool = this.pools[i] = new THREE.Mesh(new THREE.CircleGeometry(1, 26).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf0d660, roughness: 0.1, transparent: true, opacity: 0.9, depthWrite: false })); this.scene.add(pool); }
+      // Harald wrapped in gold foil
+      const wrapped = d.kit === 'bunny' && f.k3 > 0 && !this.inCine && f.hp > 0;
+      let foil = this.foils[i];
+      if (wrapped && !foil) { foil = this.foils[i] = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 1, roughness: 0.28, transparent: true, opacity: 0.42, flatShading: true, depthWrite: false })); this.scene.add(foil); }
+      if (foil) { foil.visible = wrapped; const k = 1 + 0.03 * Math.sin(w.frame * 0.3); foil.position.set(v.group.position.x || f.x, 0.95 + f.y, 0.02); foil.scale.set(0.62 * k, 1.05 * k, 0.55 * k); foil.rotation.y = w.frame * 0.02; }
       if (pool) { pool.visible = glued; pool.position.set(f.x, 0.018, 0.05); const k = 0.62 + 0.04 * Math.sin(w.frame * 0.1 + i); pool.scale.set(k, 1, k * 0.5); }
     }
   }
   private pools: (THREE.Mesh | null)[] = [null, null];
+  private foils: (THREE.Mesh | null)[] = [null, null];
   private sips = 0;
   /** what the gimmicks of the opponents look and sound like */
   private trait(e: Extract<GameEvent, { e: 'trait' }>, w: World): void {
@@ -454,6 +463,13 @@ export class FightScene {
       case 'kit_plug': this.glitch = 1.2; this.camera.shake(0.4); V.spawn('hit_electric', { x, y: 1, z: 0.35, dir: 1, scale: 1.3 }); audio.sfx('tesla_zap', { x }); over(t(tr('PLUG PULLED', 'STECKER GEZOGEN')), 1); break;
       case 'kit_tilt': V.spawn('scream', { x: v.headPos.x, y: up, z: 0.4, dir: f.facing, scale: 0.8 }); audio.sfx('record_scratch', { x, gain: 0.6 }); over(`TILT${'!'.repeat(n)}`, 0.8); break;
       case 'kit_muted': audio.sfx('stamp', { x }); over(t(tr('MUTED', 'STUMMGESCHALTET')), 1); break;
+      case 'kit_season': if (n > 0) { V.spawn('confetti', { x, y: up, z: 0.4, dir: 1, scale: 0.6 }); over(t(tr(`SEASON ${n}`, `SAISON ${n}`)), 0.6); } break;
+      case 'kit_nose': audio.sfx('nose_pop', { x }); this.crowdSays('crowd_laugh', 0.7, 1); break;
+      case 'kit_foil': V.spawn('coins', { x, y: 1, z: 0.4, dir: 1, scale: 1 }); audio.sfx('cash_register', { x }); over(t(tr('GOLD FOIL', 'GOLDFOLIE')), 0.8); break;
+      case 'kit_foil_hit': V.spawn('coins', { x, y: 1.1, z: 0.4, dir: 1, scale: 0.6 }); break;
+      case 'kit_foil_off': audio.sfx('gift_open', { x }); break;
+      case 'kit_dud': audio.sfx('bite', { x }); over(t(tr('CHOCOLATE', 'SCHOKOLADE')), 0.6); break;
+      case 'nose_back': audio.sfx('nose_pop', { x }); over(t(tr('NOSE BACK', 'NASE WIEDER DA')), 0.6); break;
       case 'kit_manager': audio.sfx('phone_ding', { x }); over(t(tr('MANAGER!', 'CHEF!')), 0.8); break;
       default: break;
     }
@@ -469,6 +485,7 @@ export class FightScene {
     for (const v of this.piles.values()) { v.mesh.removeFromParent(); v.fly.removeFromParent(); } this.piles.clear();
     for (const m of this.haz.values()) m.removeFromParent(); this.haz.clear();
     for (const p of this.pools) p?.removeFromParent(); this.pools = [null, null];
+    for (const p of this.foils) p?.removeFromParent(); this.foils = [null, null];
     this.views?.forEach((v) => v.dispose()); this.vfx.clear(); (this.vfx as VfxSystem & { dispose?(): void }).dispose?.(); this.darkWant = this.dark = 0;
     if (this.stage) { this.stage.group.removeFromParent(); this.stage.key.target.removeFromParent(); this.stage.dispose(); }
     const fx = this.pipeline.fx; fx.flash = fx.impact = fx.chroma = fx.radial = fx.heat = fx.glitch = 0; audio.stopLoops();

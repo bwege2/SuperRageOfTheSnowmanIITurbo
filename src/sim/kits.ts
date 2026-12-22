@@ -10,7 +10,7 @@
 //   klaus     k1 glued (0/1)
 //   steve     k1 tilt (0..3)              k2 rage quit used (0/1)
 //   bunny     k1 season (0..5)            k2 gold foil hits left    k3 frames of foil left
-import { addFrost, addRage, backBit, beginMove, defOf, endCombo, heal, I, inCombo, moveOf, other, rand, spawnProj } from './step.ts';
+import { addFrost, addRage, backBit, beginMove, defOf, endCombo, endProj, heal, hurt, I, inCombo, moveOf, NOSE_GONE, other, rand, spawnProj } from './step.ts';
 import { addHazard } from './traits.ts';
 import { BUDDIES } from './moves/roster.ts';
 import type { Fighter, HitDef, KitId, Move, ProjDef, Projectile, Slot, World } from './types.ts';
@@ -47,12 +47,23 @@ export const LAG = { total: 27, at: 10, behind: 0.95 }, MUTE = 300;
 export const BRINE = { w: 0.75, life: 600, dps: 240 };
 /** states in which the plug can be pulled */
 const PLUG = new Set(['hit', 'airhit', 'crumple', 'wallsplat', 'dizzy']);
-/** Harald: stacks of the season */
-export const SEASON = { max: 5 };
+/** Harald: stacks of the season, six percent each */
+export const SEASON = { max: 5, per: 0.08 };
+/** Harald's gold foil: blows it takes, frames it lasts, frames until the next one, share of the damage that gets through */
+export const FOIL = { hits: 2, life: 480, cd: 720, take: 0.33, at: 20 };
+/** the stolen nose lies behind him for 15 seconds; eggs: frame, distances, frames on the floor, reach of a dud */
+export const NOSE = { life: 900, behind: 1.4, w: 0.3 }, EGGS = { at: 16, x: [0.85, 1.5, 2.15], life: 600, pick: 0.3 };
+/** Harald's short arms */
+export const BUNNY_REACH = -0.08;
+const egg = (id: string, hits: number): ProjDef => ({
+  id, model: 'egg', kind: 'static', x: 0, y: 0.12, vx: 0, w: 0.2, h: 0.22, life: EGGS.life, arm: 24, scale: 1.4, hits,
+  hit: { dmg: 900, str: 3, level: 'low', unblockable: true, launch: [0.02, 0.17], kd: 'soft', stun: [30, 22], push: [0.3, 0.3], fx: 'explosion', sfx: 'explosion', word: 'NOT CHOCOLATE!', jug: [1, 1, 99] },
+});
+export const EGG_REAL = egg('egg_mine', 1), EGG_DUD = egg('egg_dud', 0);
 
 /** models that systems spawn by themselves (not listed in a move), so that the scene can build them in advance */
 export const KIT_MODELS: Record<KitId, string[]> = {
-  bernd: ['stamp'], karen: [], harry: [], frostine: [], klaus: [], steve: [], bunny: [],
+  bernd: ['stamp'], karen: [], harry: [], frostine: [], klaus: [], steve: [], bunny: ['egg'],
 };
 
 // ------------------------------------------------------------------------------------------------ questions of the engine
@@ -63,6 +74,8 @@ export function kitAllows(w: World, f: Fighter, slot: Slot): boolean {
     case 'bernd': return slot !== 'spN' || f.k1 === 0;
     // the plug can be pulled once per round
     case 'steve': return slot !== 'spB' || f.k2 === 0;
+    // the foil needs time; three eggs at a time
+    case 'bunny': return slot === 'spB' ? f.k4 === 0 : (slot !== 'spD' && slot !== 'spD+') || !w.proj.some((p) => p.owner === f.id && p.def.id.startsWith('egg_'));
     // one ring light at a time
     case 'frostine': return (slot !== 'spD' && slot !== 'spD+') || !w.proj.some((p) => p.owner === f.id && p.def.id === 'ringlight');
     case 'karen': return (slot !== 'spF' && slot !== 'spF+') || f.k1 === 0;
@@ -82,7 +95,7 @@ export function kitSpeed(w: World, f: Fighter): number { return kit(w, f) === 's
 /** knock-back taken */
 export function kitPush(w: World, d: Fighter): number { return kit(w, d) === 'klaus' && d.k1 === 1 ? GLUE.push : 1; }
 /** metres added to the front of every strike */
-export function kitReach(w: World, f: Fighter): number { return kit(w, f) === 'klaus' && f.k1 === 1 ? GLUE.reach : 0; }
+export function kitReach(w: World, f: Fighter): number { const k = kit(w, f); return k === 'klaus' && f.k1 === 1 ? GLUE.reach : k === 'bunny' ? BUNNY_REACH : 0; }
 /** extra recovery frames at the end of every move */
 export function kitSlop(w: World, f: Fighter): number { return kit(w, f) === 'steve' ? TILT.slop * f.k1 : 0; }
 /** damage multiplier when a hits d */
@@ -93,6 +106,7 @@ export function kitDmg(w: World, a: Fighter, d: Fighter, h: HitDef, proj: Projec
     case 'karen': if (!proj && a.slot !== 'rage3') m *= KAREN_HANDS; break;
     case 'harry': m *= (a.k1 || PRICE.start) / 1000; break;
     case 'steve': m *= 1 + TILT.dmg * a.k1; break;
+    case 'bunny': m *= 1 + SEASON.per * a.k1; break;
     case 'frostine': m *= FOLLOW.base + FOLLOW.per * (a.k4 ? a.k1 : FOLLOW.start); break;
     default: break;
   }
@@ -116,7 +130,15 @@ export function kitCounter(w: World, d: Fighter, a: Fighter, h: HitDef, mv: Move
   void a;
 }
 /** d may absorb the hit (armour of his own); true = it is dealt with */
-export function kitShield(w: World, d: Fighter, a: Fighter, h: HitDef, proj: Projectile | undefined): boolean { void w; void d; void a; void h; void proj; return false; }
+export function kitShield(w: World, d: Fighter, a: Fighter, h: HitDef, proj: Projectile | undefined): boolean {
+  // Harald in gold foil: a third of the blow gets through, the rest bounces off
+  if (kit(w, d) !== 'bunny' || d.k3 <= 0 || d.k2 <= 0 || h.unblockable || d.hp <= 0) return false;
+  const dm = Math.round(h.dmg * FOIL.take * defOf(w, a).mods.dmg); hurt(w, d, dm, a); a.stats.dealt += dm; d.stats.taken += dm;
+  d.hitstop = 10; if (!proj) a.hitstop = 10;
+  w.events.push({ e: 'armor', who: d.id, x: d.x, y: 1, dir: d.facing });
+  d.k2--; say(w, d, 'kit_foil_hit', d.k2); if (d.k2 === 0) { d.k3 = 0; say(w, d, 'kit_foil_off'); }
+  return true;
+}
 /** a hit d (after the damage). before = the move d was doing when it happened */
 export function kitAfterHit(w: World, a: Fighter, d: Fighter, h: HitDef, dm: number, proj: Projectile | undefined, counter: number, before: Move | null, mt: number): void {
   if (kit(w, d) === 'bernd' && before?.script === 'lunch' && mt < LUNCH.at && d.k1 === 0) { d.k1 = 1; say(w, d, 'kit_ruined'); }
@@ -125,6 +147,9 @@ export function kitAfterHit(w: World, a: Fighter, d: Fighter, h: HitDef, dm: num
   if (kit(w, a) === 'harry' && !proj && a.slot?.startsWith('spF')) pump(w, a, a.slot === 'spF+' ? PRICE.pump * 1.75 : PRICE.pump);
   // the sit-in: glued to the spot, and the friends sit down on top
   if (kit(w, a) === 'klaus' && !proj && a.slot === 'rage3') { d.stuck = Math.max(d.stuck, SITIN.stuck); for (const b of BUDDIES) spawnProj(w, a, b, 0, clamp(d.x + b.x * a.facing, -w.opts.wall + 0.4, w.opts.wall - 0.4), b.y); say(w, a, 'kit_sitin'); }
+  // the season: every special that lands, every egg; a hard knock-down costs one
+  if (kit(w, a) === 'bunny' && (proj || a.slot?.startsWith('sp') || a.slot === 'rage3')) season(w, a, 1);
+  if (kit(w, d) === 'bunny' && h.kd === 'hard' && d.k1 > 0) season(w, d, -1);
   // reported: no specials and no rage for five seconds
   if (proj?.def.id === 'report') { d.mute = MUTE; say(w, d, 'kit_muted', MUTE); }
   void h; void dm; void counter;
@@ -137,7 +162,13 @@ export function kitProj(w: World, p: Projectile): void {
   if (p.def.id === 'rug') { const f = w.f[p.owner]; f.k2 = PRICE.min - f.k1; f.k1 = PRICE.min; say(w, f, 'kit_crash'); }
 }
 /** a threw d */
-export function kitThrow(w: World, a: Fighter, d: Fighter, id: string): void { void w; void a; void d; void id; }
+export function kitThrow(w: World, a: Fighter, d: Fighter, id: string): void {
+  // the carrot heist: the nose lands behind Harald, and until it is fetched no frost comes back
+  if (id !== 'carrot' || kit(w, a) !== 'bunny') return;
+  d.noseless = NOSE_GONE * 2; w.haz = w.haz.filter((h) => !(h.kind === 'nose' && h.owner === a.id));
+  addHazard(w, 'nose', clamp(a.x - a.facing * NOSE.behind, -w.opts.wall + 0.3, w.opts.wall - 0.3), NOSE.w, a.id, NOSE.life, 0);
+  season(w, a, 1); say(w, a, 'kit_nose');
+}
 /** a button that frees the fighter from a combo; true = it happened */
 export function kitBreak(w: World, f: Fighter): boolean {
   // Steve pulls the plug: out of any combo, once per round
@@ -155,6 +186,8 @@ export function tickKit(w: World, f: Fighter): void {
   const k = kit(w, f), o = other(w, f), mv = moveOf(w, f);
   if (f.mute > 0) f.mute--;
   if (f.stuck > 0) f.stuck--;
+  // a nose that nobody fetched comes back by itself
+  if (f.noseless >= NOSE_GONE && !w.haz.some((h) => h.kind === 'nose' && h.owner !== f.id && h.t <= h.life)) { f.noseless = 0; say(w, f, 'nose_back'); }
   if (!k || f.hp <= 0) return;
   const run = f.state === 'attack' && f.hitstop === 0 && mv ? mv : null;
   switch (k) {
@@ -206,6 +239,19 @@ export function tickKit(w: World, f: Fighter): void {
       }
       break;
     }
+    case 'bunny': {
+      if (f.k4 > 0) f.k4--;
+      if (f.k3 > 0 && --f.k3 === 0) { f.k2 = 0; say(w, f, 'kit_foil_off'); }
+      if (run?.slot === 'spB' && f.mt === FOIL.at) { f.k2 = FOIL.hits; f.k3 = FOIL.life; f.k4 = FOIL.cd; say(w, f, 'kit_foil'); }
+      // three eggs: one of them (two in the deluxe box) is not chocolate
+      if (run?.id.startsWith('bunny.eggs') && f.mt === EGGS.at) {
+        const pick = (Math.floor(rand(w) * 3) + w.frame) % 3, deluxe = run.slot === 'spD+';
+        EGGS.x.forEach((x, i) => spawnProj(w, f, (deluxe ? i !== pick : i === pick) ? EGG_REAL : EGG_DUD, 0, clamp(f.x + f.facing * x, -w.opts.wall + 0.2, w.opts.wall - 0.2), EGG_REAL.y));
+      }
+      // stepping on a chocolate egg: nothing happens, except that it is gone
+      for (const p of w.proj) if (p.owner === f.id && p.def.id === 'egg_dud' && !p.dead && o.y <= 0.05 && Math.abs(o.x - p.x) < EGGS.pick && o.hp > 0) { endProj(w, p, true); say(w, o, 'kit_dud'); }
+      break;
+    }
     case 'klaus': {
       if (run?.id.startsWith('klaus.spd') && f.mt === run.total && f.k1 === 0) { f.k1 = 1; say(w, f, 'kit_glued'); }
       if (run?.id === 'klaus.x3' && f.mt === run.total && f.k1 === 1) { f.k1 = 0; say(w, f, 'kit_loose'); }
@@ -221,6 +267,7 @@ export function tickKit(w: World, f: Fighter): void {
   void rand; void addFrost; void addRage; void inCombo;
 }
 
+function season(w: World, f: Fighter, n: number): void { const was = f.k1; f.k1 = clamp(f.k1 + n, 0, SEASON.max); if (f.k1 !== was) say(w, f, 'kit_season', f.k1); }
 function follow(w: World, f: Fighter, n: number): void { const was = f.k1; f.k1 = Math.min(FOLLOW.max, f.k1 + n); if (f.k1 > was) say(w, f, 'kit_follow', f.k1 - was); }
 function pump(w: World, f: Fighter, n: number): void { const was = f.k1; f.k1 = clamp(f.k1 + n, PRICE.min, PRICE.max); f.k2 = f.k1 - was; say(w, f, 'kit_pump', f.k2); }
 /** the caught blow, stamped and sent back */

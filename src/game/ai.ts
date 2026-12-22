@@ -1,7 +1,7 @@
 // Computer opponent. It only presses buttons, sees the fight with a human reaction delay and makes human mistakes.
 // The same player is used by the balancing tools, so it has to know how to use every part.
 import { FROST, PARRY, PREJUMP, RAGE_MAX } from '../sim/consts.ts';
-import { backBit, fwdBit, inNeutral } from '../sim/step.ts';
+import { backBit, fwdBit, inNeutral, NOSE_GONE } from '../sim/step.ts';
 import { isGlued, kitAllows } from '../sim/kits.ts';
 import { IN } from '../sim/types.ts';
 import type { Fighter, FighterDef, Move, Projectile, Slot, StateId, World } from '../sim/types.ts';
@@ -189,6 +189,11 @@ export class Cpu {
     const reach = (s: Slot) => (d.moves[s]?.reach ?? 1) + 0.28;
     // the own system of a roster character comes first
     if (d.kit) { const k = this.kitPlan(w, me, op, d, od, dist, F, B); if (k >= 0) return k; }
+    // somebody stole the nose: fetch it when there is a moment (jump over whoever stands in the way)
+    if (me.noseless >= NOSE_GONE && !glued) {
+      const nose = w.haz.find((z) => z.kind === 'nose' && z.owner !== me.id);
+      if (nose && op.state !== 'attack' && this.chance(0.35 + 0.4 * lv)) { const dir = nose.x > me.x ? IN.R : IN.L, over = Math.sign(nose.x - me.x) === Math.sign(op.x - me.x) && dist < 1.3; return move(over ? IN.U | dir : dir, 10); }
+    }
     // snow on the floor
     if (st.greed > this.r() && dist > 1.6 && !glued) {
       let best = 0, bx = 0; for (const p of w.piles) { const v = p.amt * (p.owner === this.id ? 1 : 0.5) / (0.6 + Math.abs(p.x - me.x)); if (p.t > 26 && Math.abs(p.x - me.x) < Math.abs(op.x - p.x) + 0.5 && v > best) { best = v; bx = p.x; } }
@@ -360,6 +365,11 @@ export class Cpu {
       case 'steve':
         if (dist > 1.6 && dist < 3.4 && !w.haz.some((z) => z.owner === me.id && z.kind === 'brine') && this.chance(0.1)) return this.start(me, d, ['spD']);
         if (dist > 2.2 && w.proj.some((p) => p.owner !== me.id && p.hitsLeft > 0) && this.chance(0.25)) return this.start(me, d, [me.frost > 2500 && this.chance(0.4) ? 'spF+' : 'spF']);
+        break;
+      // hide eggs between them, wrap up when they come
+      case 'bunny':
+        if (dist > 1.4 && dist < 3.2 && this.can(w, me, d, 'spD') && safe && this.chance(0.08)) return this.start(me, d, [me.frost > 3000 && this.chance(0.3) ? 'spD+' : 'spD']);
+        if (dist < 2.4 && me.k3 === 0 && this.can(w, me, d, 'spB') && (op.state === 'dashF' || op.state === 'walkF' || op.state === 'air') && this.chance(0.15)) return this.start(me, d, ['spB']);
         break;
       // glue down against people who keep their distance, get loose when they run away for good
       case 'klaus':

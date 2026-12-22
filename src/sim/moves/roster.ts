@@ -172,9 +172,31 @@ function steve(): FighterDef {
   });
 }
 
+// ------------------------------------------------------------------------------------------------ Harald
+// Rushdown. The season makes him stronger with every special that lands. Steals your nose (no frost until you
+// fetch it back), hides eggs (one of them is not chocolate), wraps himself in gold foil. Little life, short arms.
+function bunny(): FighterDef {
+  const b = bossMoves('bunny');
+  const heist = finalize({
+    id: 'bunny.heist', name: 'Carrot Heist', slot: 'spF', stance: 'stand', part: 'armL', clip: 'bunny.spf', total: 48, hits: [], motion: [[6, 16, 1.3]],
+    grab: { from: 15, to: 19, range: 1.1, dmg: 700, id: 'carrot', word: 'GOT YOUR NOSE!' }, hurt: [[12, 30, [0.1, 0.8, 0.9, 1.4]]], cues: [{ f: 5, sfx: 'bunny_hop' }, { f: 12, voice: 'laugh' }],
+    info: 'Command grab. Your nose lands behind him: no frost comes back until you fetch it',
+  });
+  const eggs = finalize({ id: 'bunny.eggs', name: 'Egg Hunt', slot: 'spD', stance: 'crouch', part: 'body', clip: 'bunny.spd', total: 40, hits: [], cues: [{ f: 8, sfx: 'egg_throw' }, { f: 14, sfx: 'bunny_hop' }], info: 'Hides three eggs on the floor in front of him. One of them explodes. Jump, or guess' });
+  const foil = finalize({ id: 'bunny.foil', name: 'Gold Foil', slot: 'spB', stance: 'stand', part: 'body', clip: 'u.taunt', total: 34, hits: [], cues: [{ f: 4, sfx: 'gift_open' }, { f: 20, sfx: 'cash_register' }], info: 'Wrapped in gold foil for eight seconds: the next two blows only do a third. Not again for twelve seconds' });
+  const bomb = drop('hollow', 'hollow', 2.4, { dmg: 2700, str: 4, launch: [0.06, 0.18], kd: 'hard', stun: [40, 30], fx: 'explosion', sfx: 'explosion', word: 'EASTER IS CANCELLED!', stop: 20 }, { y: 4.4, vy: -0.11, life: 50, track: 14, w: 0.5, h: 0.5 });
+  return boss('bunny', 'Harald', 9600, {
+    spN: b.spN, 'spN+': b['spN+'],
+    spF: heist, 'spF+': { ...heist, id: 'bunny.heist+', slot: 'spF+', name: 'Grand Carrot Heist', cost: { frost: 2000 }, inv: [[1, 16, 'strike']], grab: { ...heist.grab!, range: 1.35, dmg: 1000 }, cues: [{ f: 1, sfx: 'ex', vfx: 'ex', y: 1 }, ...heist.cues!] },
+    spD: eggs, 'spD+': { ...eggs, id: 'bunny.eggs+', slot: 'spD+', name: 'Egg Hunt Deluxe', cost: { frost: 2000 }, cues: [{ f: 1, sfx: 'ex', vfx: 'ex', y: 1 }, ...eggs.cues!], info: 'The same, but two of the three explode' },
+    spB: foil,
+    rage3: rage3('bunny.rage3', 'Easter Is Cancelled', { total: 80, part: 'armR', clip: 'u.throw', proj: [[12, bomb]], cues: [{ f: 8, voice: 'laugh' }], info: 'Level 3. A hollow chocolate bomb falls where you stand. Move' }),
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ all of them
 
-const SETS: Record<KitId, () => FighterDef> = { bernd, karen, klaus, harry, frostine, steve } as Record<KitId, () => FighterDef>;
+const SETS: Record<KitId, () => FighterDef> = { bernd, karen, klaus, harry, frostine, steve, bunny };
 export const KITS = Object.keys(SETS) as KitId[];
 export const isKit = (id: string): id is KitId => (KITS as string[]).includes(id);
 /** a fresh definition every time: the computer player keeps notes per definition */
@@ -193,4 +215,5 @@ const HINTS: Partial<Record<KitId, FighterDef['hints']>> = {
   harry: { zone: ['spB', 'spN', 'spB'], approach: ['spF'] },
   frostine: { zone: ['spN', 'spD', 'spN'], approach: ['spF'] },
   steve: { zone: ['spN', 'spD', 'spN'], approach: ['spF'] },
+  bunny: { zone: ['spN'], close: ['spF', 'spF', 'spF+'], approach: ['fwH'] },
 };

@@ -609,3 +609,29 @@ Mass 10800, walks 2.8 m/s, jump 0.205
 | ↓ PA+SP | Dead Sea Scrolls | `steve.brine+` | 18 | 13 | 12 | 1260 | mid | - | - | projectile |
 | ↓ RG | RAGE QUIT | `steve.rage` | 10 | 45 | 42 | 2550 | mid | - | x 0..1.7, y 0.1..2.1 | 6 hits at 10/17/24/31/38/50, moves 1.6 m, invincible 1-14 all |
 | RG (full) | Report! | `steve.rage3` | 12 | 1 | 60 | 1700 | mid | - | - | invincible 1-16 all, projectile |
+
+### Harald
+
+Mass 9600, walks 3.4 m/s, jump 0.226
+
+| Input | Move | clip id | Startup | Active | Recovery | Damage | Level | Hit / block | Hit box (m) | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| LA | Thump | `bunny.l.st` | 5 | 3 | 9 | 290 | mid | +4 / -1 | x 0.15..1.15, y 0.9..1.45 |  |
+| ↓ LA | Ankle Biter | `bunny.l.cr` | 5 | 3 | 9 | 247 | low | +2 / -3 | x 0.15..1.0924999999999998, y 0.1..0.55 |  |
+| air LA | Hop Slap | `bunny.l.air` | 5 | 8 | 9 | 290 | over | - | x 0..1.058, y 0..1.05 |  |
+| RA | Carrot Cake | `bunny.r.st` | 10 | 3 | 19 | 880 | mid | +3 / -5 | x 0.2..1.6, y 0.8..1.45 |  |
+| ↓ RA | Rabbit Punch | `bunny.r.cr` | 8 | 5 | 23 | 820 | mid | KD / -13 | x 0.05..1, y 0.6..2.4 | invincible 4-10 air, launches |
+| → RA | Easter Monday | `bunny.r.fw` | 22 | 5 | 18 | 950 | over | - | x -0.2..0.8, y -0.2..1 | leaves the ground at 7 |
+| air RA | Chocolate Fountain | `bunny.r.air` | 8 | 6 | 13 | 800 | over | - | x 0..1.25, y -0.2..1 | groundbounce |
+| BA | Bunny Hop | `bunny.b.st` | 7 | 4 | 13 | 560 | mid | +5 / -2 | x 0.1..0.95, y 0.3..1.2 | moves 0.3 m |
+| ↓ BA | Egg Roll | `bunny.b.cr` | 9 | 5 | 21 | 720 | low | KD / -12 | x 0.1..1.15, y 0..0.45 | moves 0.7 m, hard knockdown |
+| air BA | Cottontail Bomb | `bunny.b.air` | 8 | 14 | 12 | 680 | over | - | x -0.45..0.55, y -0.2..0.8 |  |
+| SP | Hard-Boiled | `bunny.sp` | 14 | 13 | 20 | 1040 | mid | - | - | projectile |
+| → SP | Carrot Heist | `bunny.heist` | 15 | 5 | 29 | 700 | - | - | - | moves 1.3 m, grab |
+| ↓ SP | Egg Hunt | `bunny.eggs` | - | - | 40 | - | - | - | - |  |
+| ← SP | Gold Foil | `bunny.foil` | - | - | 34 | - | - | - | - |  |
+| PA+SP | Dozen Eggs | `bunny.sp+` | 10 | 16 | 21 | 2080 | mid | - | - | projectile |
+| → PA+SP | Grand Carrot Heist | `bunny.heist+` | 15 | 5 | 29 | 1000 | - | - | - | moves 1.3 m, invincible 1-16 strike, grab |
+| ↓ PA+SP | Egg Hunt Deluxe | `bunny.eggs+` | - | - | 40 | - | - | - | - |  |
+| ↓ RG | EASTER COMES EARLY | `bunny.rage` | - | - | 86 | - | - | - | - | invincible 1-14 all |
+| RG (full) | Easter Is Cancelled | `bunny.rage3` | 12 | 1 | 68 | 2700 | mid | - | - | invincible 1-16 all, projectile |

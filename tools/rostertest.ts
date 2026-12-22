@@ -1,9 +1,9 @@
 // Checks of the playable roster (src/sim/moves/roster.ts, src/sim/kits.ts). Called by tools/test.ts.
 import { arena, D, IN, measure, PRESS } from './lab.ts';
 import { RAGE_MAX } from '../src/sim/consts.ts';
-import { FOLLOW, GLUE, LAG, LUNCH, MANAGER, PRICE, RESUBMIT, STORY, TILT } from '../src/sim/kits.ts';
+import { BUNNY_REACH, FOIL, FOLLOW, GLUE, LAG, LUNCH, MANAGER, NOSE, PRICE, RESUBMIT, SEASON, STORY, TILT } from '../src/sim/kits.ts';
 import { KITS, kitDef } from '../src/sim/moves/roster.ts';
-import { inNeutral, step } from '../src/sim/step.ts';
+import { inNeutral, NOSE_GONE, step } from '../src/sim/step.ts';
 import type { FighterDef, KitId, Slot, World } from '../src/sim/types.ts';
 import { cloneWorld, createWorld, hashWorld } from '../src/sim/world.ts';
 
@@ -185,6 +185,50 @@ export function rosterChecks(ok: Ok): void {
       const w = arena(d, D(), 2); w.f[0].rage = RAGE_MAX; run(w, 150, tap(0, PRESS.rage3!)); ok(w.f[1].mute > 0 && w.f[1].hp < D().maxHp - 1000, `steve: the report hits and mutes (${w.f[1].mute})`);
       let n = 0; while (!inNeutral(w.f[1]) && n++ < 200) step(w, 0, 0);
       const left = w.f[1].mute; step(w, 0, PRESS.spN!); step(w, 0, 0); ok(left > 0 && w.f[1].slot !== 'spN', `steve: muted, no specials (${left} frames left)`);
+    }
+  }
+
+  // ---- Harald
+  if (has('bunny')) {
+    const d = kitDef('bunny');
+    { // the season: specials that land make him stronger; short arms
+      const hit = (n: number) => { const u = arena(d, D(), 1); u.f[0].k1 = n; run(u, 30, tap(0, IN.RA)); return D().maxHp - u.f[1].hp; };
+      ok(hit(SEASON.max) > hit(0) * 1.25, `bunny: the season hits harder (${hit(0)} -> ${hit(SEASON.max)})`);
+      const far = (def: FighterDef) => { let best = 0; for (let x = 0.8; x < 2.4; x += 0.02) { const u = arena(def, D(), x); run(u, 20, tap(0, IN.LA)); if (u.f[1].hp < D().maxHp) best = x; } return best; };
+      ok(far(d) < far({ ...d, kit: undefined }) + BUNNY_REACH / 2, `bunny: short arms (${far(d).toFixed(2)} vs ${far({ ...d, kit: undefined }).toFixed(2)})`);
+    }
+    { // the carrot heist: the nose lies behind him, no frost until it is fetched, or until it comes back by itself
+      const w = arena(d, D(), 1); w.f[1].frost = 1000; run(w, 80, tap(0, PRESS.spF!));
+      const nose = w.haz.find((h) => h.kind === 'nose');
+      ok(w.f[1].noseless >= NOSE_GONE && !!nose && (nose.x - w.f[0].x) * w.f[0].facing < 0 && w.f[0].k1 === 1, 'bunny: the heist takes the nose and drops it behind him');
+      const fr = w.f[1].frost; run(w, 120); ok(w.f[1].frost === fr, 'bunny: no frost without a nose');
+      w.f[1].x = nose!.x; w.f[1].y = 0; w.f[1].state = 'idle'; run(w, 3); ok(w.f[1].noseless === 0, 'bunny: walking over the nose brings it back');
+      run(w, 60); ok(w.f[1].frost > fr, 'bunny: and the frost with it');
+      const v = arena(d, D(), 1); run(v, 80 + NOSE.life + 5, tap(0, PRESS.spF!)); ok(v.f[1].noseless < NOSE_GONE, 'bunny: a nose nobody fetches comes back by itself');
+    }
+    { // eggs: three, one real (two in the deluxe box), and only one box at a time
+      const w = arena(d, D(), 3); run(w, 30, tap(0, PRESS.spD!));
+      const eggs = w.proj.filter((p) => p.def.id.startsWith('egg_'));
+      ok(eggs.length === 3 && eggs.filter((p) => p.def.id === 'egg_mine').length === 1, `bunny: three eggs, one of them real (${eggs.map((p) => p.def.id).join()})`);
+      run(w, 60, tap(0, PRESS.spD!)); ok(w.proj.filter((p) => p.def.id.startsWith('egg_')).length === 3, 'bunny: one box at a time');
+      const x = arena(d, D(), 3); x.f[0].frost = 6000; run(x, 30, tap(0, PRESS['spD+']!)); ok(x.proj.filter((p) => p.def.id === 'egg_mine').length === 2, 'bunny: two real ones in the deluxe box');
+      const real = eggs.find((p) => p.def.id === 'egg_mine')!, dud = eggs.find((p) => p.def.id === 'egg_dud')!;
+      w.f[1].x = dud.x; run(w, 4); ok(w.f[1].hp === D().maxHp && !w.proj.includes(dud), 'bunny: a chocolate egg does nothing and is gone');
+      w.f[1].x = real.x; run(w, 4); ok(w.f[1].hp < D().maxHp - 500, `bunny: the real one explodes (${Math.round(D().maxHp - w.f[1].hp)})`);
+      const pick = new Set<number>(); for (let s = 1; s < 12; s++) { const u = arena(d, D(), 3); for (let i = 0; i < s * 7; i++) step(u, 0, 0); run(u, 30, tap(0, PRESS.spD!)); pick.add(u.proj.findIndex((p) => p.def.id === 'egg_mine')); }
+      ok(pick.size >= 2, `bunny: the real egg is not always the same (${[...pick].join()})`);
+    }
+    { // gold foil: two blows at a third, then gone; not again for a while; a throw goes through
+      const w = arena(d, D(), 1); run(w, 40, tap(0, PRESS.spB!)); ok(w.f[0].k3 > 0 && w.f[0].k2 === FOIL.hits, 'bunny: wrapped in foil');
+      const full = (() => { const u = arena(d, D(), 1); run(u, 40, 0, tap(0, IN.RA)); return d.maxHp - u.f[0].hp; })();
+      let hp = w.f[0].hp; run(w, 40, 0, tap(0, IN.RA)); const one = hp - w.f[0].hp;
+      ok(one > 0 && one < full * 0.45, `bunny: the foil takes two thirds (${Math.round(one)} of ${Math.round(full)})`);
+      run(w, 40, 0, tap(0, IN.RA)); ok(w.f[0].k3 === 0, 'bunny: two blows and the foil is gone');
+      run(w, 40, tap(0, PRESS.spB!)); ok(w.f[0].k3 === 0, 'bunny: no new foil right away');
+      const t = arena(d, D(), 1); run(t, 40, tap(0, PRESS.spB!)); hp = t.f[0].hp; run(t, 80, 0, tap(0, IN.TH)); ok(t.f[0].hp < hp - 500, 'bunny: a throw goes through the foil');
+    }
+    { // easter is cancelled
+      const w = arena(d, D(), 2); w.f[0].rage = RAGE_MAX; run(w, 160, tap(0, PRESS.rage3!)); ok(w.f[1].hp < D().maxHp - 2000, `bunny: the hollow bomb (${Math.round(D().maxHp - w.f[1].hp)})`);
     }
   }
 
