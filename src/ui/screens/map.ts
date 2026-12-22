@@ -265,7 +265,7 @@ export function mapScreen(trip: Trip, mode: MapMode, hooks: MapHooks, opts: Opti
   };
   s.frame = (dt) => {
     const W = svg.clientWidth, H = svg.clientHeight;
-    if (mode === 'choose' && !busy && W && H && fitted !== `${W}x${H}`) { fitted = `${W}x${H}`; setView(null); fit(W, H); }
+    if ((mode === 'choose' || mode === 'intro') && !busy && W && H && fitted !== `${W}x${H}`) { fitted = `${W}x${H}`; setView(null); fit(W, H); }
     if (glide && W && H) {
       glide.t += dt; const k = Math.min(1, glide.t / 0.9), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, to = whole(W, H);
       if (k >= 1) { glide = null; setView(null); } else setView(glide.from.map((v, i) => v + (to[i] - v) * e) as View);
