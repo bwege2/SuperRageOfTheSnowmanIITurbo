@@ -48,7 +48,8 @@ function legArt(c: P[], by: Travel, to = 1): string {
 }
 
 // ------------------------------------------------------------------------------------------------ the land
-const LAND = 'M90 1080 L88 900 C60 780 140 700 240 690 C330 680 360 600 450 560 C540 520 520 430 600 380 C690 320 780 360 860 300 C940 240 900 160 1000 120 C1100 80 1180 140 1260 110 C1340 80 1420 60 1500 90 C1600 130 1580 220 1660 260 C1760 310 1860 300 1880 400 C1900 500 1820 560 1840 640 C1860 720 1760 760 1680 720 C1600 680 1560 620 1480 640 C1380 660 1340 600 1260 620 C1160 640 1120 720 1020 740 C900 764 860 860 760 900 C660 940 640 1040 560 1080 Z';
+// the land runs on below the bottom edge, so that the map can step back while the travel cards are up
+const LAND = 'M90 1500 L88 900 C60 780 140 700 240 690 C330 680 360 600 450 560 C540 520 520 430 600 380 C690 320 780 360 860 300 C940 240 900 160 1000 120 C1100 80 1180 140 1260 110 C1340 80 1420 60 1500 90 C1600 130 1580 220 1660 260 C1760 310 1860 300 1880 400 C1900 500 1820 560 1840 640 C1860 720 1760 760 1680 720 C1600 680 1560 620 1480 640 C1380 660 1340 600 1260 620 C1160 640 1120 720 1020 740 C900 764 860 860 760 900 C660 940 640 1040 560 1080 L540 1500 Z';
 const DESERT = 'M838 965 C846 918 930 898 1004 906 C1078 914 1102 962 1086 1008 C1068 1056 962 1066 898 1052 C850 1042 830 1004 838 965 Z';
 const mix = (a: number, b: number, k: number) => { const c = (s: number) => [(a >> s) & 255, (b >> s) & 255]; const r = [16, 8, 0].map((s) => { const [x, y] = c(s); return Math.round(x + (y - x) * k); }); return `rgb(${r.join(',')})`; };
 /** a mountain with a snow cap that shrinks when it gets warm */
@@ -77,11 +78,11 @@ function landscape(tr0: Trip, warm: number): string {
   const mountains = [[560, 470, 70, 110], [640, 440, 60, 90], [800, 400, 64, 100], [1180, 230, 80, 140], [1290, 200, 70, 120], [1490, 190, 90, 150], [1580, 250, 60, 100], [920, 250, 70, 110]].map(([x, y, w, hh]) => peak(x, y, w, hh, snow)).join('');
   const trees = [[200, 790], [230, 820], [480, 700], [520, 740], [900, 560], [940, 590], [980, 560], [1200, 520], [1240, 540], [1560, 420], [1600, 450], [1750, 440], [1780, 600], [1100, 650], [420, 980], [460, 960], [1640, 640]].map(([x, y], i) => tree(x, y, 0.8 + (i % 3) * 0.15)).join('');
   const hall = !!TRIP_STAGES.skihall;
-  return `<defs><linearGradient id="tm-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#174a96"/><stop offset="1" stop-color="#0a1c46"/></linearGradient>
-      <radialGradient id="tm-heat" cx=".5" cy=".55" r=".75"><stop offset=".4" stop-color="#ff7a1e" stop-opacity="0"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="${(warm * 0.55).toFixed(2)}"/></radialGradient>
+  return `<defs><linearGradient id="tm-sea" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1080"><stop offset="0" stop-color="#174a96"/><stop offset="1" stop-color="#0a1c46"/></linearGradient>
+      <radialGradient id="tm-heat" gradientUnits="userSpaceOnUse" cx="960" cy="1056" r="1440" gradientTransform="scale(1 .5625)"><stop offset=".4" stop-color="#ff7a1e" stop-opacity="0"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="${(warm * 0.55).toFixed(2)}"/></radialGradient>
       <pattern id="tm-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.6" fill="#fff" opacity=".07"/></pattern></defs>
-    <rect width="1920" height="1080" fill="url(#tm-sea)"/><rect width="1920" height="1080" fill="url(#tm-dots)"/>
-    ${Array.from({ length: 9 }, (_, i) => `<path d="M0 ${i * 135 + 40} H1920" stroke="#3b74c4" stroke-width="2" stroke-dasharray="6 14" opacity=".35"/>`).join('')}${waves}
+    <rect x="-1920" y="-1080" width="5760" height="3240" fill="url(#tm-sea)"/><rect x="-1920" y="-1080" width="5760" height="3240" fill="url(#tm-dots)"/>
+    ${Array.from({ length: 17 }, (_, i) => `<path d="M-1920 ${(i - 4) * 135 + 40} H3840" stroke="#3b74c4" stroke-width="2" stroke-dasharray="6 14" opacity=".35"/>`).join('')}${waves}
     <path d="${LAND}" fill="none" stroke="#fff" stroke-width="34" stroke-linejoin="round" opacity=".9"/><path d="${LAND}" fill="${land}" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>
     <path d="${LAND}" fill="none" stroke="${shade}" stroke-width="26" opacity=".55" transform="translate(10 14)" clip-path="url(#tm-clip)"/>
     <path d="${DESERT}" fill="none" stroke="#fff" stroke-width="30" opacity=".9"/><path d="${DESERT}" fill="#ecc878" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>
@@ -91,7 +92,7 @@ function landscape(tr0: Trip, warm: number): string {
     ${(['suburb', 'ski', 'depot', 'glacier', 'easter'] as PlaceId[]).map((id) => sketch(id, PLACES[id].x + (id === 'glacier' ? 0 : id === 'suburb' ? 40 : id === 'easter' ? 100 : 30), PLACES[id].y + (id === 'easter' ? 40 : 60), warm)).join('')}
     <g transform="translate(${PLACES.skihall.x + 40} ${PLACES.skihall.y + 50}) scale(.62)">${sketch('skihall', 0, 0, warm)}</g>
     ${hall ? '' : `<g transform="translate(${PLACES.skihall.x + 30} ${PLACES.skihall.y + 82}) rotate(-6) scale(.72)"><rect x="-120" y="-24" width="240" height="44" fill="#ffe100" stroke="${INK}" stroke-width="5"/><text x="0" y="10" text-anchor="middle" font-family="Anton" font-size="26" fill="${INK}">${t(tr('UNDER CONSTRUCTION', 'NOCH IM BAU'))}</text></g>`}
-    <rect width="1920" height="1080" fill="url(#tm-heat)" pointer-events="none"/>`;
+    <rect x="-1920" y="-1080" width="5760" height="3240" fill="url(#tm-heat)" pointer-events="none"/>`;
 }
 
 // ------------------------------------------------------------------------------------------------ things that move
@@ -194,16 +195,17 @@ export function mapScreen(trip: Trip, mode: MapMode, hooks: MapHooks, opts: Opti
     ? [tr('Every later fight thaws faster', 'Jeder spätere Kampf taut schneller'), ...(o.fee ? [tr(`Overweight: ${o.fee} coal`, `Übergepäck: ${o.fee} Kohle`)] : [tr('Security takes your liquids', 'Die Kontrolle nimmt Flüssigkeiten')])]
     : o.by === 'train' ? [tr('Delays, diversions, rail replacement bus', 'Verspätung, Umleitung, Schienenersatzverkehr')] : [tr(`One fight on the road, +${40} coal`, `Ein Kampf unterwegs, +${40} Kohle`), ...(o.days > 5 ? [tr(`Luggage: +${o.days - 5} days`, `Gepäck: +${o.days - 5} Tage`)] : [])];
   const choiceCard = (o: Option, i: number) => h('button', { class: `tm-card by-${o.by}${o.detour ? ' detour' : ''}${o.by === 'train' && !o.detour ? ' is-first' : ''}${trip.day + o.days > BUDGET ? ' late' : ''}`, style: `--i:${i}`, click: () => pick(o) },
-    div('tm-card-pic', h('span', { html: card(o.by) })), h('b', { class: 'tm-card-n' }, o.detour ? t(tr('DETOUR', 'ABSTECHER')) : t(TRAVEL_NAME[o.by])),
-    div('tm-card-k', h('span', null, h('b', null, `+${o.days}`), ` ${t(o.days === 1 ? tr('day', 'Tag') : tr('days', 'Tage'))}`), h('span', { class: o.co2 > 0.5 ? 'hot' : '' }, h('b', null, `+${fmt(o.co2)}`), ' t CO₂')),
-    o.detour ? div('tm-card-l', t(placeOf(o.to).name)) : null, ...lines(o).map((l) => div('tm-card-l', typeof l === 'string' ? l : t(l))), div('tm-card-a', arrive(o)));
+    div('tm-card-pic', h('span', { html: card(o.by) })), div('tm-card-b', h('b', { class: 'tm-card-n' }, o.detour ? t(tr('DETOUR', 'ABSTECHER')) : t(TRAVEL_NAME[o.by])),
+      div('tm-card-k', h('span', null, h('b', null, `+${o.days}`), ` ${t(o.days === 1 ? tr('day', 'Tag') : tr('days', 'Tage'))}`), h('span', { class: o.co2 > 0.5 ? 'hot' : '' }, h('b', null, `+${fmt(o.co2)}`), ' t CO₂')),
+      o.detour ? div('tm-card-l', t(placeOf(o.to).name)) : null, ...lines(o).map((l) => div('tm-card-l', typeof l === 'string' ? l : t(l))), div('tm-card-a', arrive(o))));
   let busy = false;
   const pick = (o: Option) => {
     if (busy) return; busy = true; audio.sfx('ui_select');
-    foot.classList.add('gone'); const leg = hooks.choose(o); setTimeout(() => travelAnim(leg), 260);
+    foot.classList.add('gone'); if (view) glide = { from: view, t: 0 }; const leg = hooks.choose(o); setTimeout(() => travelAnim(leg), 260);
   };
   const showChoices = () => {
     const next = placeOf(opts.find((o) => !o.detour)?.to ?? 'easter');
+    foot.classList.add('tm-choose');
     put(foot, div('tm-next', span('', t(tr('Next stop', 'Nächstes Ziel'))), h('b', null, t(next.name)), h('em', null, t(next.line))), div('tm-cards', ...opts.map(choiceCard)),
       div('tm-hint', touch.on ? t(tr('Tap a card. ◀ = pause', 'Karte antippen. ◀ = Pause')) : t(tr('Pick how to travel. Esc = pause', 'Wähle, wie du reist. Esc = Pause'))));
     s.first = foot.querySelector<HTMLElement>('.is-first') ?? foot.querySelector<HTMLElement>('.tm-card');
@@ -226,7 +228,48 @@ export function mapScreen(trip: Trip, mode: MapMode, hooks: MapHooks, opts: Opti
     audio.sfx(leg.by === 'plane' ? 'jet_flyby' : leg.by === 'train' ? 'whistle' : 'snow_pickup');
   };
   const live = document.createElementNS(svg.namespaceURI, 'g'); legs.after(live);
+
+  // ---------------------------------------------------------------------------------------------- the camera
+  // While the travel cards are up, the map steps back and aside, just so far that no card, calendar or meter covers a
+  // stop, its name or its boss. Once a card is picked it glides back to the whole picture for the journey.
+  type View = [number, number, number, number];
+  let view: View | null = null, glide: { from: View; t: number } | null = null, fitted = '';
+  /** the normal view: the whole map, cut at the top and bottom on wide screens */
+  const whole = (W: number, H: number): View => { const k = Math.max(W / 1920, H / 1080); return [(1920 - W / k) / 2, (1080 - H / k) / 2, W / k, H / k]; };
+  const setView = (v: View | null) => { view = v; svg.setAttribute('viewBox', v ? v.map((n) => n.toFixed(1)).join(' ') : '0 0 1920 1080'); };
+  const fit = (W: number, H: number) => {
+    const m = svg.getScreenCTM(), r0 = svg.getBoundingClientRect(); if (!m) return;
+    const u = H / 100, pad = u * 0.8;
+    // what must stay visible, in map units: every pin with its name and boss, the player, the Easter fire
+    const toMap = (r: DOMRect) => [(r.left - m.e) / m.a, (r.top - m.f) / m.d, (r.right - m.e) / m.a, (r.bottom - m.f) / m.d];
+    const items = [...pins.children, ...mover.children].map((g) => toMap(g.getBoundingClientRect()));
+    items.push([PLACES.easter.x + 58, PLACES.easter.y - 52, PLACES.easter.x + 146, PLACES.easter.y + 72]);
+    // what lies on top, in pixels of the screen; a focused card rises a little
+    const hud = [head, cal, meter, bag, ...foot.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0)
+      .map((r) => [r.left - r0.left - pad, r.top - r0.top - pad - (r.height > u * 12 ? u * 2.6 : 0), r.right - r0.left + pad, r.bottom - r0.top + pad]);
+    const box = items.reduce((b, r) => [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])], [1e9, 1e9, -1e9, -1e9]);
+    const k0 = Math.max(W / 1920, H / 1080);
+    for (let f = 1; f >= 0.5; f -= 0.02) {
+      const k = k0 * f, ok: [number, number][] = [];
+      for (let x = u - box[0] * k; x <= W - u - box[2] * k; x += u * 0.5) {
+        for (let y = u - box[1] * k; y <= H - u - box[3] * k; y += u * 0.5) {
+          if (items.every((r) => hud.every((q) => r[0] * k + x >= q[2] || r[2] * k + x <= q[0] || r[1] * k + y >= q[3] || r[3] * k + y <= q[1]))) ok.push([x, y]);
+        }
+      }
+      if (!ok.length) continue;
+      // of all the places that work, the one nearest to their middle
+      const cx = ok.reduce((s, p) => s + p[0], 0) / ok.length, cy = ok.reduce((s, p) => s + p[1], 0) / ok.length;
+      const [x, y] = ok.reduce((b, p) => (Math.hypot(p[0] - cx, p[1] - cy) < Math.hypot(b[0] - cx, b[1] - cy) ? p : b));
+      setView([-x / k, -y / k, W / k, H / k]); return;
+    }
+  };
   s.frame = (dt) => {
+    const W = svg.clientWidth, H = svg.clientHeight;
+    if (mode === 'choose' && !busy && W && H && fitted !== `${W}x${H}`) { fitted = `${W}x${H}`; setView(null); fit(W, H); }
+    if (glide && W && H) {
+      glide.t += dt; const k = Math.min(1, glide.t / 0.9), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, to = whole(W, H);
+      if (k >= 1) { glide = null; setView(null); } else setView(glide.from.map((v, i) => v + (to[i] - v) * e) as View);
+    }
     if (!anim) return;
     const a = anim; a.t += dt; const k = Math.min(1, a.t / a.dur), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
     const [x, y] = bez(a.c, e), ang = dir(a.c, e), bob = a.leg.by === 'foot' ? Math.abs(Math.sin(a.t * 11)) * -10 : 0;

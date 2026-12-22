@@ -287,3 +287,15 @@
 .ui:has(.scr.tcont:not(.is-under):not(.bye)) .toasts { right:auto; left:7%; top:9%; align-items:flex-start; }
 /* the card of the next stop sat on the Easter bonfire, the goal of the whole trip: it hugs the travel cards now and is a little lower */
 .tm-foot .tm-next { margin-bottom:0; } .tm-foot .tm-next b { font-size:calc(var(--u)*4.1); }
+/* choosing how to travel: the cards lie in one low row along the bottom, the picture beside the text, and the map steps
+   back above them (map.ts), so that no card covers a stop, its name or its boss */
+.tm-foot.tm-choose { left:calc(var(--u)*34); }
+.tm-choose .tm-cards { align-self:stretch; justify-content:flex-end; }
+.tm-foot.tm-choose .tm-next { margin-bottom:calc(var(--u)*1.6); }
+.tm-choose .tm-card { width:auto; flex:0 1 calc(var(--u)*40); min-width:0; flex-direction:row; gap:calc(var(--u)*1.2); padding:calc(var(--u)*.8) calc(var(--u)*1.2) calc(var(--u)*.9) 0; text-align:left; }
+.tm-choose .tm-card-pic { flex:none; width:calc(var(--u)*9); height:auto; margin:calc(var(--u)*-.8) 0 calc(var(--u)*-.9); border-bottom:0; border-right:calc(var(--u)*.4) solid var(--coal); }
+.tm-choose .tm-card-pic svg { width:calc(var(--u)*8.4); height:auto; }
+.tm-card-b { flex:1; min-width:0; display:flex; flex-direction:column; gap:calc(var(--u)*.3); }
+.tm-choose .tm-card-n { font-size:calc(var(--u)*3.4); }
+.tm-choose .tm-card-k { font-size:calc(var(--u)*1.8); } .tm-choose .tm-card-k b { font-size:calc(var(--u)*2.7); }
+.tm-choose .tm-card-l, .tm-choose .tm-card-a { font-size:calc(var(--u)*1.8); line-height:1.1; }
