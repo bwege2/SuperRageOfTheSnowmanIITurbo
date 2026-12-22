@@ -112,6 +112,8 @@ export interface MapHooks {
   go(): void;
   /** back / pause: leave the trip for now or give up */
   back(): void;
+  /** watch the cold open "Previously, on…" again (a button on the start screen of the trip) */
+  previously?(): void;
 }
 export type MapMode = 'intro' | 'choose' | 'return';
 export function mapScreen(trip: Trip, mode: MapMode, hooks: MapHooks, opts: Option[] = []): Screen {
@@ -210,7 +212,8 @@ export function mapScreen(trip: Trip, mode: MapMode, hooks: MapHooks, opts: Opti
     const who = trip.who === 'own' ? t(tr('Your snowman', 'Dein Schneemann')) : t(opponent(trip.who).name);
     put(foot, div('tm-intro', h('b', { class: 'tm-big' }, t(tr(`${BUDGET} DAYS UNTIL SPRING`, `${BUDGET} TAGE BIS ZUM FRÜHLING`))),
       h('p', null, t(tr(`It is the first of March. ${who} has to reach the Easter bonfire in the north before spring does. Every fight costs a day, every leg too: the plane is quick and heats up everything after it, the train is slow and unreliable, walking is slowest and pays.`, `Es ist der erste März. ${who} muss es vor dem Frühling bis zum Osterfeuer im Norden schaffen. Jeder Kampf kostet einen Tag, jede Etappe auch: Das Flugzeug ist schnell und heizt alles danach auf, der Zug ist langsam und unzuverlässig, Laufen ist am langsamsten und lohnt sich.`))),
-      h('button', { class: 'btn big is-first', click: () => { if (busy) return; busy = true; audio.sfx('ui_start'); hooks.go(); } }, t(tr('Off we go', 'Los geht\'s')))));
+      div('tm-start', h('button', { class: 'btn big is-first', click: () => { if (busy) return; busy = true; audio.sfx('ui_start'); hooks.go(); } }, t(tr('Off we go', 'Los geht\'s'))),
+        hooks.previously && h('button', { class: 'btn small', click: () => { if (busy) return; busy = true; audio.sfx('ui_select'); hooks.previously!(); } }, t(tr('Previously…', 'Was bisher geschah …'))))));
     s.first = foot.querySelector<HTMLElement>('.is-first');
   };
 

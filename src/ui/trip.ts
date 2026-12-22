@@ -32,8 +32,14 @@ export class Journey {
   constructor(trip: Trip) { this.trip = trip; }
   /** the select screen of the trip, then the map */
   static start(): void {
-    const s = travellerScreen((who) => { app.close(s); const j = new Journey(newTrip(save, who)); j.keep(); void app.go(() => j.map('intro')); }, () => { audio.sfx('ui_back'); app.close(s); });
+    const s = travellerScreen((who) => { app.close(s); const j = new Journey(newTrip(save, who)); j.keep(); void j.previously(true); }, () => { audio.sfx('ui_back'); app.close(s); });
     app.push(s);
+  }
+  /** the cold open "Previously, on Rage of the Snowman", then the map; `first`: only if it has never been seen */
+  async previously(first = false): Promise<void> {
+    const pv = await import('./previously.ts');
+    if (first && pv.previouslySeen()) { await app.go(() => this.map('intro')); return; }
+    await app.go(() => pv.previously(() => void app.go(() => this.map('intro'))));
   }
   /** back into the trip that is under way */
   static resume(): void { if (save.trip) void new Journey(save.trip).next(); }
@@ -55,7 +61,7 @@ export class Journey {
   map(mode: MapMode) {
     app.setMode(null); void audio.music('title', 0.6);
     const opts: Option[] = mode === 'choose' ? options(this.trip) : [];
-    return mapScreen(this.trip, mode, { choose: (o) => this.go(o), go: () => void this.next(), back: () => this.pause() }, opts);
+    return mapScreen(this.trip, mode, { choose: (o) => this.go(o), go: () => void this.next(), back: () => this.pause(), previously: () => void this.previously() }, opts);
   }
   private go(o: Option): Leg { const leg = travel(this.trip, o); this.keep(); return leg; }
 

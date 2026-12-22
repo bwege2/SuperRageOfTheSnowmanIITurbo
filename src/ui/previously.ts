@@ -146,7 +146,7 @@ class Reel implements Mode {
   /** seconds of the time line; -1 while the tape rewinds */
   T = -1; private rew = 0; private cut: Cut | null = null; private shown = ''; private fired = 0;
   private bout: Bout | null = null; private still: World | null = null;
-  private loaded = false; private dead = false; private done: () => void; private ended = false;
+  private loaded = false; private ready = 0; private dead = false; private done: () => void; private ended = false;
   frozen = false; quiet = false;
   private grain0: number; private vig0: number;
   private props: { patch: THREE.Mesh; flower: ReturnType<typeof crocus>; drop: THREE.Mesh } | null = null;
@@ -170,10 +170,14 @@ class Reel implements Mode {
     for (const c of this.cuts) if (c.set) this.sets[c.set].last = Math.max(this.sets[c.set].last, c.to);
   }
 
-  /** builds every stage behind the rewinding tape and the title card: during the cuts nothing may load any more */
+  /** builds every stage while the tape rewinds (three) and while the title card stands still (two): during the cuts nothing may load any more */
   async load(): Promise<void> {
-    const p = app.pipeline;
+    const p = app.pipeline, nap = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    // a stage blocks the page for up to a second: not while the snow of the screen change is still moving
+    while (app.busy) await nap(40);
+    await nap(560);
     for (const id of ['yard', 'market', 'factory', 'summit', 'march'] as SetId[]) {
+      if (id === 'summit') while (this.T < 0.55 && !this.dead) await nap(30);
       const s = this.sets[id], sc = new FightScene(p); sc.flashes = save.settings.flashes ? 0.6 : 0; sc.camera.shakeAmount = save.settings.shake; sc.camera.resize(app.aspect);
       await sc.load(s.defs, { stage: s.stage, voices: [s.defs[0].boss ? 'snowman' : 'snowman', id === 'summit' ? 'sun' : id === 'factory' ? 'santa' : id === 'market' ? 'guenther' : 'tiny'] });
       if (this.dead) { sc.dispose(); return; }
@@ -184,6 +188,7 @@ class Reel implements Mode {
         this.props = { patch, flower, drop: d };
       }
       if (this.dead) return;
+      this.ready++;
     }
     this.loaded = true;
   }
@@ -198,7 +203,7 @@ class Reel implements Mode {
   }
   /** one step of the time line; draw = false while seeking */
   advance(dt: number, draw: boolean): void {
-    if (this.T < 0) { this.rew += dt; this.rewind(); if (this.rew > 0.85) { this.T = 0; sfx('ui_tick', { pitch: 0.7 }); } return; }
+    if (this.T < 0) { this.rew += dt; this.rewind(); if (this.rew > 0.85 && this.ready >= 3) { this.T = 0; sfx('ui_tick', { pitch: 0.7 }); } return; }
     // the tape only plays on when every stage stands
     const card = this.cuts[0].to;
     this.T = !this.loaded && this.T + dt >= card - 0.02 ? card - 0.02 : this.T + dt;
@@ -297,7 +302,7 @@ class Reel implements Mode {
   }
   private paintOsd(c: Cut, p: number): void {
     let s = '';
-    if (this.T < 0) s = `<b class="pv-tl">${t(L.rew)}</b><b class="pv-br">${counter(1 - this.rew / 0.85)}</b>`;
+    if (this.T < 0) s = `<b class="pv-tl">${t(L.rew)}</b><b class="pv-br">${counter(1 - Math.min(this.rew / 0.85, (this.ready + 1) / 4, 1))}</b>`;
     else if (c.vhs) { const [m, d, y, hm] = c.vhs; const sec = Math.floor(p + 7) % 60; s = `<b class="pv-tl"><i class="pv-dot"></i>REC</b><b class="pv-bl">${stamp(m, d, y)}</b><b class="pv-br">${hm}:${String(sec).padStart(2, '0')}</b>`; }
     else if (c.tape) s = `<b class="pv-tl">${t(L.play)}</b>${!this.loaded && this.T > c.to - 0.1 ? `<b class="pv-bl">${t(L.track)} ▮▮▮▯▯</b>` : ''}`;
     if (s !== this.osdHtml) { this.osdHtml = s; this.osd.innerHTML = s; }
@@ -313,7 +318,11 @@ class Reel implements Mode {
 
   // ---------------------------------------------------------------------------------------------- the end
   skip(): void { if (this.T < 0 && this.rew < 0.3) return; if (this.T >= 0 && this.T < 0.4) return; audio.sfx('ui_select', { gain: 0.6 }); this.finish(); }
-  finish(): void { if (this.ended) return; this.ended = true; markSeen(); audio.muffle(0); this.done(); }
+  finish(): void {
+    if (this.ended) return; this.ended = true; markSeen(); audio.muffle(0);
+    // a screen change that is still under way would swallow the next one
+    const go = () => { if (app.busy) setTimeout(go, 50); else this.done(); }; go();
+  }
   dispose(): void {
     this.dead = true; for (const s of Object.values(this.sets)) { s.scene?.dispose(); s.scene = undefined; }
     this.props?.flower.dispose(); const g = app.pipeline.grade; g.grain = this.grain0; g.vignette = this.vig0; audio.muffle(0);

@@ -86,6 +86,7 @@
 .tm-intro { width:calc(var(--u)*76); background:rgba(11,15,34,.94); border:calc(var(--u)*.5) solid var(--coal); box-shadow:0 0 0 calc(var(--u)*.35) #fff, calc(var(--u)*1.2) calc(var(--u)*1.4) 0 calc(var(--u)*.35) rgba(6,8,20,.7); padding:calc(var(--u)*2.4) calc(var(--u)*3); display:flex; flex-direction:column; gap:calc(var(--u)*1.6); align-items:flex-start; transform:skewX(-3deg); animation:tm-card .5s cubic-bezier(.2,1.4,.4,1) both; }
 .tm-big { font-family:var(--head); font-weight:400; font-size:calc(var(--u)*5.6); line-height:1; color:var(--yel); -webkit-text-stroke:calc(var(--u)*.6) var(--coal); paint-order:stroke fill; }
 .tm-intro p { font-size:calc(var(--u)*2.5); font-weight:700; line-height:1.25; }
+.tm-start { display:flex; align-items:center; gap:calc(var(--u)*2.4); flex-wrap:wrap; }
 .tm-go .btn { font-size:calc(var(--u)*5); }
 
 /* arriving: the name of the place and what happened on the way */
