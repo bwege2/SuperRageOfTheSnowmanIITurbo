@@ -55,7 +55,15 @@ export async function jump(go: string, q: URLSearchParams): Promise<void> {
     case 'title': await app.go(() => titleScreen()); break; case 'menu': await app.go(() => menuScreen()); break; case 'shop': await app.go(() => shopScreen()); break;
     case 'arena': { const a = new Arena(); if (q.has('at')) a.run.at = Number(q.get('at')); if (q.has('foe')) a.run.nodes[a.run.at].foe = q.get('foe')!; if (q.has('perks')) a.run.perks = q.get('perks')!.split(','); await a.next(); break; }
     case 'tutorial': startTutorial(); await wait(3000); break; case 'training': await trainingRoom(); break; case 'school': await trainingRoom(undefined, true); break; case 'versus': await app.go(() => versusSetup(false)); break; case 'cpu': await app.go(() => versusSetup(true)); break;
-    case 'duel': await duel({ picks: [{ who: q.get('a') ?? 'chad', load: save.loadout }, { who: q.get('b') ?? 'karen', load: save.loadout }], cpu: Number(q.get('cpu') ?? 0.5), stage: Number(q.get('stage') ?? 0), best: 2, wins: [0, 0] }); if (q.has('thaw') && app.mode instanceof FightMode) app.mode.scene.stage.setThaw?.(Number(q.get('thaw'))); break;
+    // thaw and weather (M3): &wx=0..5 picks like the versus bar (0 = the forecast of the stage, 5 = eternal winter), &thaw=0.6 starts there,
+    // &rate=0 keeps it there, &weather=foehn|sleet|sunhole
+    case 'duel': {
+      await duel({ picks: [{ who: q.get('a') ?? 'chad', load: save.loadout }, { who: q.get('b') ?? 'karen', load: save.loadout }], cpu: Number(q.get('cpu') ?? 0.5), stage: Number(q.get('stage') ?? 0), best: 2, wins: [0, 0], wx: Number(q.get('wx') ?? 0) });
+      const w = app.mode instanceof FightMode ? app.mode.w : null; if (!w) break;
+      if (q.has('thaw') || q.has('rate')) { const at = Number(q.get('thaw') ?? w.thaw); w.opts.thaw = { at, rate: q.has('rate') ? Number(q.get('rate')) / 99 : w.opts.thaw?.rate ?? 0.75 / 99 }; w.thaw = at; }
+      if (q.has('weather')) w.opts.weather = q.get('weather') as typeof w.opts.weather;
+      break;
+    }
     case 'perk': await sub(() => { const r = newRun(save); r.at = 2; app.open(perkScreen([{ label: { en: 'Prize money', de: 'Preisgeld' }, coal: 26 }, { label: { en: 'Perfect parries, show-off', de: 'Perfekte Paraden, Angeber' }, coal: 18 }], 44, offers(r), r, () => {})); }); break;
     case 'result': { const r = newRun(save); r.at = 5; r.kos = 5; r.perks = ['antifreeze', 'extra_scoop', 'yellow_snow']; r.time = 422; r.best = { combo: 9, dmg: 4210 }; await app.go(() => resultScreen(r, 231, { foe: FOES.karen, gaveUp: false }, { again() {}, shop() {}, menu() {} })); break; }
     case 'online': await app.go(() => onlineScreen()); break;

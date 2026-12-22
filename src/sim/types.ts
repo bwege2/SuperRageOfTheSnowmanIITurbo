@@ -73,7 +73,7 @@ export interface HitDef {
 export type Slot =
   | 'stL' | 'crL' | 'airL' | 'stH' | 'crH' | 'fwH' | 'airH' | 'stB' | 'crB' | 'airB'
   | 'spN' | 'spF' | 'spD' | 'spB' | 'spN+' | 'spF+' | 'spD+' | 'spB+' | 'spA'
-  | 'stH2' | 'stH3' | 'impact' | 'reversal' | 'throw' | 'rage1' | 'rage3' | 'taunt'
+  | 'stH2' | 'stH3' | 'impact' | 'reversal' | 'throw' | 'rage1' | 'rage2' | 'rage3' | 'taunt'
   | 'x1' | 'x2' | 'x3' | 'x4';
 
 export type On = 'hit' | 'contact' | 'always';
@@ -298,6 +298,8 @@ export interface Fighter {
   k1: number; k2: number; k3: number; k4: number;
   /** frames without specials and Rage moves (reported), frames glued to the floor (no walking, dashing, jumping) */
   mute: number; stuck: number;
+  /** packing snow picked up: the next projectile or special is stronger. Frames left under an avalanche (Critical Mass) */
+  packed: number; buried: number;
   revived: boolean;
   stats: Stats;
 }
@@ -314,9 +316,15 @@ export interface Projectile {
   scale: number; over: boolean; dead: boolean; armed: boolean; bounces: number;
   /** charge level or random variant */
   v: number;
+  /** made of packing snow: hits harder */
+  pk?: number;
 }
 
-export interface Pile { uid: number; x: number; amt: number; owner: 0 | 1; t: number }
+/** snow: as in part 1. powder: picked up fast (walking is enough, longer reach). pack: the next projectile or special hits harder.
+ *  fake: artificial, a lot of it, melts twice as fast. yellow: do not pick it up */
+export type SnowKind = 'snow' | 'powder' | 'pack' | 'fake' | 'yellow';
+/** t: frames since it was dropped (it flies for SNOW.fly frames), m: how far it has melted (gone at SNOW.life) */
+export interface Pile { uid: number; x: number; amt: number; owner: 0 | 1; t: number; kind: SnowKind; m: number }
 /** Dangerous area on the floor (salt, fire, glue). */
 /** brine: melts the snow of the other one, puddle: glues whoever steps in, nose: a stolen nose, its owner wants it back */
 export interface Hazard { uid: number; kind: 'salt' | 'fire' | 'glue' | 'oil' | 'brine' | 'puddle' | 'nose'; x: number; w: number; owner: 0 | 1; t: number; life: number; dps: number }
@@ -329,7 +337,7 @@ export type GameEvent =
   | { e: 'parry'; who: 0 | 1; x: number; y: number; perfect: boolean; dir: 1 | -1 }
   | { e: 'cue'; who: 0 | 1; cue: Cue; x: number; y: number; dir: 1 | -1 }
   | { e: 'state'; who: 0 | 1; s: 'jump' | 'doublejump' | 'land' | 'dashF' | 'dashB' | 'rush' | 'getup' | 'down' | 'bounce' | 'wall' | 'throwtech' | 'grab' | 'slam' | 'burnout' | 'burnoutEnd' | 'empty' | 'rage' | 'dizzy' | 'revive' | 'crumple' | 'reversal' | 'guardbreak'; x: number; y: number; v?: number }
-  | { e: 'flash'; who: 0 | 1; level: 1 | 3; move: string }
+  | { e: 'flash'; who: 0 | 1; level: 1 | 2 | 3; move: string }
   | { e: 'pile'; x: number; fromX: number; fromY: number; amt: number; uid: number }
   | { e: 'pickup'; who: 0 | 1; x: number; amt: number; own: boolean }
   | { e: 'proj'; what: 'spawn' | 'end' | 'clash' | 'reflect'; uid: number; id: string; x: number; y: number; by: 0 | 1; blast?: number; hit?: boolean }
@@ -340,7 +348,9 @@ export type GameEvent =
   | { e: 'phase'; p: World['phase'] }
   | { e: 'ko'; who: 0 | 1 | -1; by: string }
   | { e: 'taunt'; who: 0 | 1 }
-  | { e: 'melt'; who: 0 | 1; amt: number; x: number; y: number };
+  | { e: 'melt'; who: 0 | 1; amt: number; x: number; y: number }
+  /** thaw, snow types, weather and Critical Mass (src/sim/thaw.ts) */
+  | { e: 'snow'; what: 'yellow' | 'packed' | 'grass' | 'sleet' | 'wind' | 'grow' | 'avalanche'; who: 0 | 1 | -1; x: number; y: number; v?: number };
 
 export interface Cine { id: string; by: 0 | 1; t: number; len: number; dmg: number; at: number[]; share: number[]; crit: boolean }
 
@@ -357,6 +367,8 @@ export interface WorldOpts {
   /** the stage thaws during the fight: start value (0 = fresh snow, 1 = all thawed) and gain per second. Without it the stage
    *  stays as it is (training, tutorial, part 1). See THAW in consts.ts for the levels and THAW_VERSUS for the default of versus. */
   thaw?: { at: number; rate: number };
+  /** stage of the fight: decides which snow falls (artificial snow on the ski slope, yellow snow where dogs live) */
+  stage?: string;
   /** weather of the stage: warm wind that pushes (Föhn), sleet that hurts both a little, a hole in the clouds where the floor thaws much faster */
   weather?: WeatherId;
 }
@@ -379,6 +391,10 @@ export interface World {
   haz: Hazard[];
   /** thaw of the stage 0..1: snow, powder, slush (from 0.5), grass patches (from 0.8) */
   thaw: number;
+  /** centres of the grass patches (fixed for a fight, they grow from thaw 0.8 on) */
+  bare: number[];
+  /** weather: centre of the sun hole and its extra thaw, wind now (-1..1) and where it goes, frames until the weather changes */
+  hole: number; holeV: number; wind: number; windTo: number; wxT: number;
   events: GameEvent[];
   /** static data, shared between snapshots */
   defs: [FighterDef, FighterDef];

@@ -6,8 +6,9 @@ import { BODY,
 } from './consts.ts';
 import { CINES } from './cines.ts';
 import { IN } from './types.ts';
-import type { Box, Btn, Fighter, FighterDef, GameEvent, HitDef, Move, On, ProjDef, Projectile, Slot, StateId, World } from './types.ts';
+import type { Box, Btn, Fighter, FighterDef, GameEvent, HitDef, Move, On, ProjDef, Projectile, Slot, SnowKind, StateId, World } from './types.ts';
 import { hitTraits, projTraits, randomGift, tickTraits } from './traits.ts';
+import { bareAt, bigMove, FOEHN, heatUp, KIND, meltRate, slip, snowAmount, snowKind, tickThaw, windable } from './thaw.ts';
 import { isGlued, kitAfterHit, kitAllows, kitBreak, kitCounter, kitDmg, kitPush, kitReach, kitShield, kitSlop, kitSlot, kitSpeed, kitThrow, throwable } from './kits.ts';
 
 // indices into Fighter.age / dirs
@@ -90,21 +91,26 @@ export function addRage(w: World, f: Fighter, n: number) {
 export function addFrost(f: Fighter, n: number) { f.frost = clamp(f.frost + n, 0, FROST_MAX); }
 export function heal(w: World, f: Fighter, n: number, over = 1) { f.hp = clamp(f.hp + n, 0, Math.max(f.hp, defOf(w, f).maxHp * over)); }
 
-export function loseSnow(w: World, f: Fighter, dmg: number) {
+/** h: the hit that knocked the snow off (decides the kind of snow, see src/sim/thaw.ts) */
+export function loseSnow(w: World, f: Fighter, dmg: number, h: HitDef | null = null) {
   if (w.opts.noPiles) return;
   f.loose += dmg * SNOW.share * defOf(w, f).mods.pile;
-  if (f.loose >= SNOW.minPile) { dropPile(w, f, f.loose); f.loose = 0; }
+  if (f.loose >= SNOW.minPile) { dropPile(w, f, f.loose, h); f.loose = 0; }
 }
-function dropPile(w: World, f: Fighter, amt: number) {
+function dropPile(w: World, f: Fighter, amt: number, h: HitDef | null = null) {
   // the snow flies on in the direction of the blow, behind the one who was hit
   const x = clamp(f.x - f.facing * (0.75 + rand(w) * 1.5), -w.opts.wall + 0.25, w.opts.wall - 0.25);
-  addPile(w, x, amt, f.id, f.x, f.y + 1);
+  const kind = snowKind(w, x, h);
+  addPile(w, x, snowAmount(kind, amt, h), f.id, f.x, f.y + 1, kind);
 }
-export function addPile(w: World, x: number, amt: number, owner: 0 | 1, fromX: number, fromY: number) {
+export function addPile(w: World, x: number, amt: number, owner: 0 | 1, fromX: number, fromY: number, kind?: SnowKind) {
   if (w.opts.noPiles) return;
-  for (const p of w.piles) if (p.owner === owner && Math.abs(p.x - x) < 0.35 && p.amt < 900) { p.amt += amt; p.t = Math.min(p.t, SNOW.fly); emit(w, { e: 'pile', x: p.x, fromX, fromY, amt: p.amt, uid: p.uid }); return; }
+  // on grass the snow is gone before it lands
+  if (bareAt(w, x)) { emit(w, { e: 'snow', what: 'grass', who: owner, x, y: 0.2, v: amt }); return; }
+  const k = kind ?? snowKind(w, x, null);
+  for (const p of w.piles) if (p.owner === owner && p.kind === k && Math.abs(p.x - x) < 0.35 && p.amt < 900) { p.amt += amt; p.t = Math.min(p.t, SNOW.fly); p.m = Math.min(p.m, SNOW.fly); emit(w, { e: 'pile', x: p.x, fromX, fromY, amt: p.amt, uid: p.uid }); return; }
   const uid = ++w.uid;
-  w.piles.push({ uid, x, amt, owner, t: 0 });
+  w.piles.push({ uid, x, amt, owner, t: 0, kind: k, m: 0 });
   if (w.piles.length > SNOW.max) w.piles.shift();
   emit(w, { e: 'pile', x, fromX, fromY, amt, uid });
 }
@@ -125,7 +131,7 @@ function startPush(f: Fighter, dist: number, dir: 1 | -1, n = PUSH_FRAMES) { f.p
 function tickPush(w: World, f: Fighter) {
   if (f.pushN <= 0 || f.pushK >= f.pushN) return;
   const n = f.pushN, k = f.pushK++;
-  const dx = (f.pushD * 2 * (n - k)) / (n * (n + 1));
+  const dx = ((f.pushD * 2 * (n - k)) / (n * (n + 1))) * slip(w, f, 'push');
   const rest = moveX(w, f, dx);
   // in the corner the attacker is pushed back instead
   if (rest !== 0 && f.pushBy !== -1) {
@@ -152,8 +158,8 @@ export function beginMove(w: World, f: Fighter, slot: Slot, o: { od?: boolean; f
   f.crouch = mv.stance === 'crouch';
   if (mv.reload) f.reload = f.reloadOf = mv.reload;
   if (grounded(f) && mv.stance !== 'air') { const op = other(w, f); if (op.x !== f.x) f.facing = op.x > f.x ? 1 : -1; f.vx = 0; }
-  if (mv.flash) { w.freeze = mv.flash; w.freezeBy = f.id; f.stats.supers++; emit(w, { e: 'flash', who: f.id, level: slot === 'rage3' ? 3 : 1, move: mv.id }); }
-  if (slot === 'impact') f.stats.impacts++;
+  if (mv.flash) { w.freeze = mv.flash; w.freezeBy = f.id; f.stats.supers++; emit(w, { e: 'flash', who: f.id, level: slot === 'rage3' ? 3 : slot === 'rage2' ? 2 : 1, move: mv.id }); bigMove(w); }
+  if (slot === 'impact') { f.stats.impacts++; bigMove(w); }
   if (slot === 'spN' || slot === 'spF' || slot === 'spD') addRage(w, f, RAGE.whiffSpecial);
   moveFrame(w, f, mv);
   return true;
@@ -323,12 +329,14 @@ function moveFrame(w: World, f: Fighter, mv: Move) {
 
 export function spawnProj(w: World, f: Fighter, pd: ProjDef, i = 0, x?: number, y?: number, level?: number) {
   const lvl = level ?? (f.slot && moveOf(w, f)?.charge ? chargeLevel(w, f) : 0);
-  const sc = (pd.scale ?? 1) * (1 + lvl * 0.45);
+  // packing snow makes the next thing that flies bigger and harder
+  const pk = f.packed > 0 && pd.hit.dmg > 0 && pd.kind !== 'held' && pd.kind !== 'beam' ? 1 : 0; if (pk) f.packed = 0;
+  const sc = (pd.scale ?? 1) * (1 + lvl * 0.45) * (pk ? KIND.pack.scale : 1);
   const uid = ++w.uid;
   const px = x ?? f.x + pd.x * f.facing, py = y ?? f.y + pd.y + i * 0.38;
   w.proj.push({
     uid, owner: f.id, def: pd, x: px, y: py, vx: pd.vx * f.facing * (1 - lvl * 0.12), vy: (pd.vy ?? 0) + i * 0.012, dir: f.facing,
-    t: 0, hp: (pd.hp ?? 1) + lvl, hitsLeft: pd.hits ?? 1, gap: 0, stop: 0, scale: sc, over: false, dead: false, armed: !pd.arm, bounces: pd.bounce ?? 0, v: lvl,
+    t: 0, hp: (pd.hp ?? 1) + lvl, hitsLeft: pd.hits ?? 1, gap: 0, stop: 0, scale: sc, over: false, dead: false, armed: !pd.arm, bounces: pd.bounce ?? 0, v: lvl, ...(pk ? { pk } : {}),
   });
   emit(w, { e: 'proj', what: 'spawn', uid, id: pd.id, x: px, y: py, by: f.id });
 }
@@ -412,7 +420,7 @@ function tickFighter(w: World, f: Fighter) {
     case 'dashF': case 'dashB': {
       const s = f.state === 'dashF' ? d.dashF : d.dashB, n = s.dur, k = f.t;
       if (f.t > n) { f.state = 'idle'; f.armor = 0; neutral(w, f, BUFFER); break; }
-      const v = (s.dist * 2 * (n - k + 1)) / (n * (n + 1)) * d.mods.dash;
+      const v = (s.dist * 2 * (n - k + 1)) / (n * (n + 1)) * d.mods.dash * slip(w, f, 'dash');
       moveX(w, f, (f.state === 'dashF' ? v : -v) * f.facing * (f.slow > 0 ? 0.75 : 1) * (d.kit ? kitSpeed(w, f) : 1));
       break;
     }
@@ -640,7 +648,7 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
   if (d.armor > 0 && h0.str < 4 + (c.proj ? 9 : 0) && !h0.cine && (dashArmor || (d.state === 'attack' && dmv?.armor && d.mt >= dmv.armor[0] && d.mt <= dmv.armor[1]))) {
     d.armor--;
     const dm = damage(w, a, d, h0, c, 0, 0.5, false);
-    hurt(w, d, dm, a); a.stats.dealt += dm; d.stats.taken += dm; loseSnow(w, d, dm);
+    hurt(w, d, dm, a); a.stats.dealt += dm; d.stats.taken += dm; loseSnow(w, d, dm, h0); heatUp(w, dm, h0);
     const stop = 10; d.hitstop = stop; if (!c.proj) a.hitstop = stop;
     emit(w, { e: 'armor', who: d.id, x: hx, y: hy, dir });
     return 4;
@@ -653,7 +661,7 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
     let chip = h0.chip ?? 0;
     if (d.burnout > 0) chip = Math.max(chip, h0.dmg * FROST.chip);
     chip = Math.round(chip * dd.mods.chipTaken * ad.mods.dmg);
-    if (chip) { hurt(w, d, chip, a); a.stats.dealt += chip; d.stats.taken += chip; loseSnow(w, d, chip); }
+    if (chip) { hurt(w, d, chip, a); a.stats.dealt += chip; d.stats.taken += chip; loseSnow(w, d, chip, h0); }
     setState(d, 'block', stun); d.crouch = held(d, IN.D); d.facing = (-dir) as 1 | -1;
     d.hurtStr = h0.str; d.hurtLevel = h0.level;
     d.hitstop = stop; if (!c.proj) a.hitstop = stop;
@@ -690,7 +698,7 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
   d.combo++; d.comboDmg += dm;
   hurt(w, d, dm, a);
   a.stats.dealt += dm; a.stats.hits++; d.stats.taken += dm;
-  loseSnow(w, d, dm);
+  loseSnow(w, d, dm, h); heatUp(w, dm, h); d.buried = 0;
   if (a.slot !== 'rage1' && a.slot !== 'rage3') addRage(w, a, (dm * RAGE.deal + RAGE.dealFlat) * (h.rageMul ?? 1));
   addRage(w, d, dm * RAGE.take + RAGE.takeFlat);
   if (ad.mods.lifesteal) heal(w, a, dm * ad.mods.lifesteal);
@@ -772,7 +780,9 @@ function damage(w: World, a: Fighter, d: Fighter, h: HitDef, c: Ctx, extra: numb
   s *= 1 + am.comboDmg * Math.min(d.combo, 10);
   const massA = clamp(a.hp / defOf(w, a).maxHp, 0, 1);
   let x = (h.dmg + extra) * s * mul * am.dmg * dm.def * (MASS.dmgLow + (MASS.dmgHigh - MASS.dmgLow) * massA) * (1 + a.phase * 0.07);
-  if (c.proj) x *= 1 + c.proj.v * 0.42;
+  if (c.proj) x *= (1 + c.proj.v * 0.42) * (c.proj.pk ? KIND.pack.dmg : 1);
+  // packing snow in the hand: the next special without a projectile
+  else if (a.packed > 0 && a.slot?.startsWith('sp') && !h.cine) { x *= KIND.pack.dmg; a.packed = 0; }
   if (counter) x *= COUNTER.dmg + am.counterDmg;
   if (massA < RAGE_AT && am.lowHpDmg) x *= 1 + am.lowHpDmg;
   if (h.minScale || h.cine) x *= am.superDmg;
@@ -891,6 +901,7 @@ function tickProjectiles(w: World) {
       case 'beam': case 'held': p.x = own.x + pd.x * own.facing; p.y = own.y + pd.y; if (own.state !== 'attack') p.dead = true; break;
       case 'static': break;
     }
+    if (w.opts.weather === 'foehn' && (pd.kind === 'linear' || pd.kind === 'arc' || pd.kind === 'ground') && !pd.atFoe) p.x += w.wind * FOEHN.proj;
     if (pd.track && p.t <= pd.track) p.x = clamp(p.x + clamp(tgt.x - p.x, -0.12, 0.12), -w.opts.wall + 0.3, w.opts.wall - 0.3);
     if (p.t >= pd.life && !p.dead) endProj(w, p);
     if (Math.abs(p.x) > w.opts.wall + 0.6 && pd.kind !== 'beam') endProj(w, p);
@@ -909,7 +920,7 @@ export function endProj(w: World, p: Projectile, quiet = false) {
   p.dead = true;
   const pd = p.def;
   emit(w, { e: 'proj', what: 'end', uid: p.uid, id: pd.id, x: p.x, y: p.y, by: p.owner, blast: quiet ? 0 : pd.blast ?? 0 });
-  if (pd.snow && Math.abs(p.x) < w.opts.wall) addPile(w, clamp(p.x, -w.opts.wall + 0.3, w.opts.wall - 0.3), pd.snow * (1 + p.v * 0.8), p.owner, p.x, p.y);
+  if (pd.snow && Math.abs(p.x) < w.opts.wall) { const x = clamp(p.x, -w.opts.wall + 0.3, w.opts.wall - 0.3), k = snowKind(w, x, null, true); addPile(w, x, snowAmount(k, pd.snow * (1 + p.v * 0.8), null), p.owner, p.x, p.y, k); }
   if (pd.blast && !quiet) {
     for (const f of w.f) {
       if (f.id === p.owner && !pd.friendly) continue;
@@ -950,7 +961,7 @@ function projHits(w: World) {
         if (r) {
           p.hitsLeft--; p.gap = p.def.gap ?? 6;
           if (a.state === 'attack' && beam) a.contact = r === 1 ? 1 : 2;
-          if (p.hitsLeft <= 0 && !beam) { emit(w, { e: 'proj', what: 'end', uid: p.uid, id: p.def.id, x: p.x, y: p.y, by: p.owner, blast: p.def.blast ?? 0, hit: true }); p.dead = true; if (p.def.snow) addPile(w, clamp(d.x - d.facing * (0.6 + rand(w)), -w.opts.wall + 0.3, w.opts.wall - 0.3), p.def.snow * (1 + p.v * 0.8), p.owner, p.x, p.y); projTraits(w, p); }
+          if (p.hitsLeft <= 0 && !beam) { emit(w, { e: 'proj', what: 'end', uid: p.uid, id: p.def.id, x: p.x, y: p.y, by: p.owner, blast: p.def.blast ?? 0, hit: true }); p.dead = true; if (p.def.snow) { const x = clamp(d.x - d.facing * (0.6 + rand(w)), -w.opts.wall + 0.3, w.opts.wall - 0.3), k = snowKind(w, x, null, true); addPile(w, x, snowAmount(k, p.def.snow * (1 + p.v * 0.8), null), p.owner, p.x, p.y, k); } projTraits(w, p); }
         }
         break;
       }
@@ -985,17 +996,26 @@ function pickup(w: World) {
     const d = defOf(w, f);
     const move = f.state === 'dashF' || f.state === 'dashB' || f.state === 'rush' || f.slot === 'rage1' || (f.state === 'attack' && moveOf(w, f)?.script?.includes('sweep'))
       || (d.loadout.base === 'robovac' && (f.state === 'walkF' || f.state === 'walkB'));
-    if (!move || f.y > 0.2 || f.hp <= 0) continue;
+    // powder is so light that walking through it is enough
+    const walk = f.state === 'walkF' || f.state === 'walkB';
+    if ((!move && !walk) || f.y > 0.2 || f.hp <= 0) continue;
     for (const p of w.piles) {
-      if (p.t < SNOW.fly || Math.abs(p.x - f.x) > SNOW.reach) continue;
+      if (p.t < SNOW.fly || p.amt <= 0 || Math.abs(p.x - f.x) > SNOW.reach * (p.kind === 'powder' ? KIND.powder.reach : 1)) continue;
+      if (!move && p.kind !== 'powder') continue;
       const own = p.owner === f.id;
+      // never eat yellow snow
+      if (p.kind === 'yellow') {
+        const n = Math.min(KIND.yellow.dmg, f.hp - 1); if (n > 0) { hurt(w, f, n, null); f.stats.taken += n; }
+        p.amt = 0; emit(w, { e: 'snow', what: 'yellow', who: f.id, x: p.x, y: 0.4, v: n }); continue;
+      }
       const amt = Math.round(p.amt * (own ? 1 : SNOW.steal * d.mods.pileSteal) * (own ? Math.max(1, d.mods.pileSteal) : 1));
       heal(w, f, amt, SNOW.over); addFrost(f, FROST.pickup); f.stats.snow += amt;
       p.amt = 0;
       emit(w, { e: 'pickup', who: f.id, x: p.x, amt, own });
+      if (p.kind === 'pack') { f.packed = 1; emit(w, { e: 'snow', what: 'packed', who: f.id, x: f.x, y: 1, v: amt }); }
     }
   }
-  if (w.piles.length) { for (const p of w.piles) p.t++; if (w.piles.some((p) => p.amt <= 0 || p.t > SNOW.life)) w.piles = w.piles.filter((p) => p.amt > 0 && p.t <= SNOW.life); }
+  if (w.piles.length) { for (const p of w.piles) { p.t++; p.m += meltRate(w, p); } if (w.piles.some((p) => p.amt <= 0 || p.m > SNOW.life)) w.piles = w.piles.filter((p) => p.amt > 0 && p.m <= SNOW.life); }
 }
 
 function gauges(w: World, f: Fighter) {
@@ -1091,7 +1111,7 @@ export function step(w: World, inA: number, inB: number): void {
   separate(w);
   const dist = b.x - a.x;
   if (Math.abs(dist) > MAX_SEP) { const over = Math.abs(dist) - MAX_SEP, s = Math.sign(dist); const la = a.state === 'walkB' || a.state === 'dashB' || a.state === 'air' || a.state === 'airhit'; const lb = b.state === 'walkB' || b.state === 'dashB' || b.state === 'air' || b.state === 'airhit'; if (la && !lb) a.x += over * s; else if (lb && !la) b.x -= over * s; else { a.x += (over * s) / 2; b.x -= (over * s) / 2; } }
-  if (w.phase === 'fight') { strikes(w); projHits(w); pickup(w); hazards(w); gauges(w, a); gauges(w, b); }
+  if (w.phase === 'fight') { tickThaw(w); if (w.opts.weather === 'foehn') for (const f of w.f) if (windable(f)) moveX(w, f, w.wind * FOEHN.push); strikes(w); projHits(w); pickup(w); hazards(w); gauges(w, a); gauges(w, b); }
   else { w.proj = w.proj.filter((p) => p.def.kind !== 'beam'); }
   checkKo(w);
   if (w.phase === 'fight' && w.opts.time > 0 && !w.opts.training) {

@@ -10,6 +10,7 @@ import type { FighterDef, GameEvent, World } from '../sim/types.ts';
 import { div, h, span } from './dom.ts';
 import { icon } from './icon.ts';
 import { KitWidget } from './kitHud.ts';
+import { ThawHud } from './thawHud.ts';
 
 export interface SideInfo { name: string; title?: string; perks?: { icon: string; n: number }[]; wins?: number }
 const RANKS: [number, T][] = [[4, tr('COOL', 'COOL')], [6, tr('CHILLY', 'FROSTIG')], [8, tr('ICE COLD', 'EISKALT')], [11, tr('AVALANCHE', 'LAWINE')], [15, tr('ABSOLUTE ZERO', 'ABSOLUTER NULLPUNKT')], [20, tr('ICE AGE', 'EISZEIT')]];
@@ -79,15 +80,15 @@ class Side {
 
 export class Hud {
   readonly el: HTMLElement; readonly sides: [Side, Side]; private timer: HTMLElement; private center: HTMLElement; private bubbles: [HTMLElement, HTMLElement]; private bt = [0, 0]; private lastT = -1;
-  private scene: FightScene; readonly extra = div('hud-extra');
+  private scene: FightScene; readonly extra = div('hud-extra'); readonly thaw = new ThawHud();
   constructor(scene: FightScene, defs: [FighterDef, FighterDef], info: [SideInfo, SideInfo], o: { rounds?: number; boss?: boolean; time?: boolean; tag?: string } = {}) {
     this.scene = scene; this.sides = [new Side(0, defs[0], info[0], o.rounds ?? 1), new Side(1, defs[1], info[1], o.rounds ?? 1)];
     this.timer = div('timer', o.time === false ? '∞' : ''); this.center = div('center'); this.bubbles = [div('bubble p1'), div('bubble p2')];
-    this.el = div(`hud${o.boss ? ' boss' : ''}`, this.sides[0].el, this.sides[1].el, div('clock', this.timer, o.tag ? span('clock-tag', o.tag) : null), this.center, this.bubbles[0], this.bubbles[1], this.extra);
+    this.el = div(`hud${o.boss ? ' boss' : ''}`, this.sides[0].el, this.sides[1].el, div('clock', this.timer, o.tag ? span('clock-tag', o.tag) : null), this.center, this.bubbles[0], this.bubbles[1], this.extra, this.thaw.el);
     if (o.time === false) this.lastT = -2;
   }
   update(w: World, dt: number): void {
-    this.sides[0].update(w, dt); this.sides[1].update(w, dt);
+    this.sides[0].update(w, dt); this.sides[1].update(w, dt); this.thaw.update(w);
     if (this.lastT !== -2) { const s = Math.ceil(w.timer / 60); if (s !== this.lastT) { this.lastT = s; this.timer.textContent = String(s); this.timer.classList.toggle('late', s <= 10); if (s <= 10 && s > 0 && w.phase === 'fight') audio.sfx('time_warning', { gain: 0.5 }); } }
     for (const i of [0, 1] as const) if (this.bt[i] > 0) { this.bt[i] -= dt; if (this.bt[i] <= 0) this.bubbles[i].classList.remove('on'); else this.place(i); }
   }

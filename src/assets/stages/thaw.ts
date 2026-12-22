@@ -36,18 +36,34 @@ const FLOOR = /* glsl */ `
   vec2 p = sbP.xz; vec4 B = uThawBox; float v = uThaw, k = uThawK.x;
   float n1 = texture2D(tNoise, p * k).r * 0.78 + texture2D(tNoise, p * k * 3.1 + 0.3).r * 0.22, fine = texture2D(tNoise, p * 2.1).a;
   float n2 = texture2D(tNoise, p * k * 0.83 + vec2(0.41, 0.17)).r, mid = texture2D(tNoise, p * k * 0.5 + 0.63).r;
+  // the simulation (M3): a stripe of sunshine thaws faster, and on its grass patches no snow can lie
+  float hole = uThawHole.w > 0.5 ? (1.0 - smoothstep(uThawHole.y - 0.45, uThawHole.y + 0.35, abs(p.x - uThawHole.x))) * (1.0 - smoothstep(2.6, 4.0, abs(p.y))) : 0.0;
+  v = min(1.0, v + uThawHole.z * hole);
+  float bare = 0.0, bd = 9.0;
+  for (int i = 0; i < 4; i++) { vec4 b = uThawBare[i]; if (b.y > 0.01) { vec2 q = vec2((p.x - b.x) / b.y, p.y / (1.05 + b.y * 0.5)); float d = length(q) + (n1 - 0.5) * 0.5 + (fine - 0.5) * 0.1; bd = min(bd, d); bare = max(bare, (1.0 - smoothstep(0.86, 0.96, d)) * b.z); } }
   float inBox = smoothstep(B.x - 0.6, B.x + 0.6, p.x) * smoothstep(B.y + 0.6, B.y - 0.6, p.x) * smoothstep(B.z - 0.35, B.z + 0.35, p.y) * smoothstep(B.w + 0.35, B.w - 0.35, p.y);
   // the fighters trample the line z = 0 first; th = when this point thaws
   float lane = exp(-p.y * p.y * 0.3), th = 0.12 + 0.75 * clamp((n1 - 0.22) / 0.56, 0.0, 1.0) - lane * 0.08;
   float wet = smoothstep(0.0, 0.45, v), sl = smoothstep(-0.03, 0.03, v * 1.32 - th) * inBox, gr = smoothstep(-0.025, 0.025, v * 1.32 - 0.36 - th) * inBox;
   float pv = uThawK.y * (v * 0.42 - 0.05), pud = smoothstep(pv - 0.02, pv + 0.015, n2), ring = 1.0 - smoothstep(pv - 0.07, pv - 0.005, n2);
-  pud = (1.0 - pud) * smoothstep(0.1, 0.6, sl + gr * 0.5); ring *= sl * (1.0 - pud);
+  pud = (1.0 - pud) * smoothstep(0.1, 0.6, sl + gr * 0.5) * (1.0 - bare); ring *= sl * (1.0 - pud) * (1.0 - bare);
   vec3 base = diffuseColor.rgb, snow = base, ground, slush = uThawSlush * (0.82 + 0.36 * fine);
   if (uThawK.z < 0.5) ground = mix(uThawGA, uThawGB, smoothstep(0.38, 0.62, mid + (fine - 0.5) * 0.3)) * (0.78 + 0.44 * fine);
   else if (uThawK.z < 1.5) { snow = uThawSnow * (0.84 + 0.12 * mid + 0.16 * fine) * (1.0 - uThawK.w * smoothstep(0.2, 1.0, sin(p.y * 28.0 + sin(p.x * 0.7) * 0.6))); ground = base; float cover = smoothstep(0.35, 0.65, inBox + (n1 - 0.5) * 0.9); sl = max(sl, 1.0 - cover); gr = max(gr, 1.0 - cover); }
   else { slush = base * 0.8; ground = base * 0.72; }
   vec3 old = mix(snow, snow * uThawSlush / max(max(uThawSlush.r, uThawSlush.g), max(uThawSlush.b, 0.01)), wet * 0.35) * (1.0 - wet * 0.12);
+  // in a fight with thaw, the lane of the fighters stays slush: only the grass patches of the simulation are lawn there
+  float lane2 = (1.0 - smoothstep(1.2, 2.3, abs(p.y))) * uThawBare[0].w * inBox; gr *= 1.0 - 0.85 * lane2; sl = max(sl, lane2 * smoothstep(0.45, 0.6, v));
   vec3 c = mix(mix(old, slush, sl), ground, gr);
+  if (bare > 0.0 || bd < 1.2) {
+    // fresh lawn with crocuses (it is March), a muddy rim where the snow just went
+    vec3 lawn = mix(vec3(0.17, 0.36, 0.08), vec3(0.32, 0.55, 0.13), smoothstep(0.3, 0.7, mid + (fine - 0.5) * 0.7)) * (0.78 + 0.44 * fine);
+    float fl = texture2D(tNoise, p * 5.7 + 0.37).a, fk = fract(fl * 53.0);
+    lawn = mix(lawn, fk < 0.4 ? vec3(0.58, 0.34, 0.86) : fk < 0.75 ? vec3(1.0, 0.84, 0.18) : vec3(0.96, 0.95, 0.9), smoothstep(0.885, 0.9, fl) * step(bd, 0.75));
+    float rim = smoothstep(0.62, 0.86, bd) * (1.0 - smoothstep(0.92, 1.12, bd));
+    c = mix(c, lawn, bare); c *= 1.0 - 0.38 * rim;
+    gr = max(gr, bare); sl = max(sl, rim * 0.6);
+  }
   // snow hides the bumps of the ground (cobbles) until it has gone
   if (uThawK.z > 0.5 && uThawK.z < 1.5) normal = normalize(mix(normal, nonPerturbedNormal, (1.0 - gr) * (1.0 - sl * 0.6) * 0.9));
   float edge = smoothstep(0.0, 0.03, v * 1.32 - 0.36 - th) * (1.0 - smoothstep(0.03, 0.09, v * 1.32 - 0.36 - th)) * inBox;
@@ -58,6 +74,7 @@ const FLOOR = /* glsl */ `
   diffuseColor.rgb = mix(c, water, pud);
   roughnessFactor = mix(roughnessFactor, mix(mix(0.42, 0.75, gr), 0.3, ring), max(sl, damp * 0.8));
   roughnessFactor = mix(roughnessFactor, 0.32, pud);
+  roughnessFactor = mix(roughnessFactor, 0.82, bare); normal = normalize(mix(normal, nonPerturbedNormal, bare * 0.8));
   if (pud > 0.01) {
     vec2 rp = p * 3.0 + vec2(uThawT * 0.13, uThawT * -0.09);
     vec3 rip = vec3(texture2D(tNoise, rp).r - texture2D(tNoise, rp + vec2(0.03, 0.0)).r, 0.0, texture2D(tNoise, rp).r - texture2D(tNoise, rp + vec2(0.0, 0.03)).r) * 0.9;
@@ -84,6 +101,10 @@ transformed.y *= 1.0 - uThaw * 0.62;
 #endif
 `;
 
+/** Set by the fight renderer from the simulation (shared by all stages): grass patches (x, half width, strength) and the sun
+ *  hole (x, half width, extra thaw, on). Zero when the fight has no thaw. */
+export const THAW_SIM = { bare: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, hole: { value: new THREE.Vector4() } };
+
 type Kind = 'floor' | 'caps' | 'heaps';
 /** One thaw for a whole stage. */
 export class Thaw {
@@ -100,8 +121,8 @@ export class Thaw {
     d[`SB_THAW_${kind.toUpperCase()}`] = '';
     m.onBeforeCompile = (s, r) => {
       prev(s, r);
-      Object.assign(s.uniforms, { uThaw: this.u, uThawT: this.t, ...extra }); if (!s.uniforms.tNoise?.value) s.uniforms.tNoise = { value: this.noise };
-      const decl = 'uniform float uThaw, uThawT; uniform vec4 uThawK, uThawBox; uniform vec3 uThawSnow, uThawSlush, uThawGA, uThawGB, uThawWater, uThawSky;\n';
+      Object.assign(s.uniforms, { uThaw: this.u, uThawT: this.t, uThawBare: THAW_SIM.bare, uThawHole: THAW_SIM.hole, ...extra }); if (!s.uniforms.tNoise?.value) s.uniforms.tNoise = { value: this.noise };
+      const decl = 'uniform float uThaw, uThawT; uniform vec4 uThawK, uThawBox; uniform vec3 uThawSnow, uThawSlush, uThawGA, uThawGB, uThawWater, uThawSky; uniform vec4 uThawBare[4]; uniform vec4 uThawHole;\n';
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uThaw;`).replace('#include <begin_vertex>', `#include <begin_vertex>${SINK}`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${decl}`).replace(kind === 'floor' ? '#include <emissivemap_fragment>' : '#include <alphatest_fragment>', `${kind === 'floor' ? FLOOR : CAPS}\n#include <${kind === 'floor' ? 'emissivemap' : 'alphatest'}_fragment>`);
       after?.(s);
@@ -161,6 +182,16 @@ export class Weather {
     }
     for (const m of this.m) this.group.add(m.mesh);
   }
-  update(time: number): void { for (const m of this.m) m.update(time); }
+  private alpha: number[] | null = null; private wt = 0; private last = -1;
+  update(time: number): void { for (const m of this.m) m.update(this.last >= 0 ? this.wt : time); }
+  /** Föhn of the simulation: -1..1. The particles fade out while the wind turns, mirror, and come back the other way */
+  setWind(v: number, time: number): void {
+    this.alpha ??= this.m.map((m) => m.uniforms.uAlpha.value as number);
+    const k = Math.min(1, Math.abs(v) * 1.6); this.m.forEach((m, i) => { m.uniforms.uAlpha.value = this.alpha![i] * k; });
+    if (Math.abs(v) > 0.02) this.group.scale.x = v < 0 ? -1 : 1;
+    this.wt += Math.max(0, time - (this.last < 0 ? time : this.last)) * (0.35 + Math.abs(v) * 0.9); this.last = time;
+  }
+  /** how strong it falls (sleet showers) */
+  setStrength(k: number): void { this.alpha ??= this.m.map((m) => m.uniforms.uAlpha.value as number); this.m.forEach((m, i) => { m.uniforms.uAlpha.value = this.alpha![i] * k; }); }
   dispose(): void { for (const m of this.m) m.dispose(); }
 }

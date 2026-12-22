@@ -15,6 +15,8 @@ import { makeEnvironment } from './env.ts';
 import { FighterView } from './fighterView.ts';
 import type { Pipeline } from './pipeline.ts';
 import { Director } from './cine/director.ts';
+import { ClimateView, PILE_SHAPE } from './climate.ts';
+import type { SnowKind } from '../sim/types.ts';
 
 export interface SceneOpts { stage: StageId; heat?: number; voices?: [VoiceSet, VoiceSet] }
 const STATE_FX: Partial<Record<string, { vfx?: VfxKind; sfx?: SfxName; scale?: number; y?: number }>> = {
@@ -26,7 +28,7 @@ const STATE_FX: Partial<Record<string, { vfx?: VfxKind; sfx?: SfxName; scale?: n
   reversal: { vfx: 'guard_break', sfx: 'impact_charge' }, empty: { sfx: 'ui_deny' }, guardbreak: { vfx: 'guard_break', sfx: 'guard_break' },
 };
 
-interface PileView { mesh: THREE.Mesh; x: number; fromX: number; fromY: number; r: number; fly: THREE.Mesh }
+interface PileView { mesh: THREE.Mesh; x: number; fromX: number; fromY: number; r: number; fly: THREE.Mesh; kind: SnowKind }
 interface ProjView { m: ProjectileModel; spin: number; id: string }
 
 export class FightScene {
@@ -63,7 +65,10 @@ export class FightScene {
     this.pileGeo = heap();
     const pm = (c: number) => new THREE.MeshStandardMaterial({ color: 0xf2f8ff, roughness: 0.92, emissive: c, emissiveIntensity: 0.16 });
     this.pileMat = [pm(PAL.p1), pm(PAL.p2)];
+    this.climate = new ClimateView(this.scene, this.vfx, this.pileGeo);
   }
+  /** thaw, snow types, weather, avalanches (M3) */
+  readonly climate: ClimateView;
 
   async load(defs: [FighterDef, FighterDef], o: SceneOpts): Promise<void> {
     this.opts = o; this.voices = o.voices ?? ['snowman', 'snowman'];
@@ -95,6 +100,7 @@ export class FightScene {
       for (const id of ids) if (id !== 'none') g.add(buildProjectile(this.pctx[i], id as Parameters<typeof buildProjectile>[1]).object);
       g.add(new THREE.Mesh(this.pileGeo, this.pileMat[i]), new THREE.Mesh(chunk, this.pileMat[i]));
     });
+    for (const m of this.climate.allMats()) g.add(new THREE.Mesh(this.climate.yellowGeo, m));
     g.traverse((o) => { o.frustumCulled = false; o.castShadow = true; }); g.position.set(0, 1, -0.5); g.scale.setScalar(0.02); this.scene.add(g);
     for (const v of this.views) v.group.visible = true;
     cam.update(-1.2, 0, 1.2, 0, 0, 0); this.vfx.update(0, cam.cam);
@@ -124,7 +130,7 @@ export class FightScene {
     audio.listenX = this.camera.state.x;
     const mx = (a.x + b.x) / 2;
     this.stage.key.target.position.set(mx, 0.6, 0); this.stage.key.position.copy(this.stage.key.target.position).add(this.keyOffset);
-    this.stage.update(dt, time);
+    this.stage.update(dt, time); this.climate.update(w, this.stage, dt, time, this.inCine);
     this.projectiles(w, dt, time); this.snow(w, dt); this.hazards(w, time); this.auras(w, dt); this.audience(w, dt, real); this.naps(w, dt);
     // slow motion of the knock-out: the explosion goes by faster than the fighters, otherwise it hides them for a second
     this.vfx.update(w.phase === 'ko' && dt > 0 ? Math.max(dt, real * 0.6) : dt, this.camera.cam);
@@ -182,6 +188,7 @@ export class FightScene {
       o.position.set(p.x, p.y, 0.05); const s = p.scale; o.scale.set(s * (p.def.kind === 'linear' && Math.sign(p.vx) < 0 ? -1 : 1), s, s);
       if (p.def.kind === 'held' || UPRIGHT.has(p.def.model)) { o.rotation.z = 0; o.scale.x = s * (p.def.kind === 'held' || p.def.kind === 'static' ? w.f[p.owner].facing : Math.sign(w.f[1 - p.owner].x - p.x) || 1); }
       else if (p.def.kind === 'linear' && !p.def.id.startsWith('snowball')) o.rotation.z = Math.atan2(p.vy, Math.abs(p.vx)) * (p.vx < 0 ? -1 : 1);
+      else if (p.def.kind === 'ground' && p.def.id === 'critmass') { q.spin -= dt * 60 * p.vx / Math.max(0.05, p.def.h * s); o.rotation.z = q.spin; o.position.y = p.def.h * s; }
       else if (p.def.kind === 'ground') { o.rotation.z = 0; o.scale.x = s * (p.vx < 0 ? -1 : 1); }
       else if (p.def.model === 'rocket') o.rotation.z = Math.atan2(p.vy, p.vx);
       else { q.spin -= dt * (p.def.id === 'chicken' ? 24 : 11) * Math.sign(p.vx || 1); o.rotation.z = q.spin; }
@@ -200,20 +207,21 @@ export class FightScene {
     if (this.inCine) { for (const v of this.piles.values()) v.mesh.visible = v.fly.visible = false; return; }
     for (const p of w.piles) {
       live.add(p.uid); const v = this.piles.get(p.uid); if (!v) continue;
-      const k = Math.min(1, p.t / SNOW.fly), end = Math.min(1, (SNOW.life - p.t) / 90), r = 0.15 + Math.sqrt(p.amt) * 0.0082;
+      const k = Math.min(1, p.t / SNOW.fly), end = Math.max(0, Math.min(1, (SNOW.life - p.m) / 90)), r = 0.15 + Math.sqrt(p.amt) * 0.0082, [kx, ky] = PILE_SHAPE[v.kind];
       v.r += (r - v.r) * Math.min(1, dt * 10);
       const grow = k < 1 ? 0 : Math.min(1, (p.t - SNOW.fly + 2) / 7), pop = k < 1 ? 0 : 1 + Math.sin(Math.min(1, (p.t - SNOW.fly) / 10) * Math.PI) * 0.25;
       const blink = (end < 1 && p.t % 12 < 5 ? 0.82 : 1) * this.tidy;
-      v.mesh.visible = grow > 0 && this.tidy > 0.01; v.mesh.position.set(p.x, 0, 0.1); v.mesh.scale.set(v.r * grow * end * blink * 1.25, v.r * grow * end * pop * 0.9, v.r * grow * end * blink);
+      v.mesh.visible = grow > 0 && this.tidy > 0.01; v.mesh.position.set(p.x, 0, 0.1); v.mesh.scale.set(v.r * grow * end * blink * 1.25 * kx, v.r * grow * end * pop * 0.9 * ky * (1 - Math.max(0, w.thaw - 0.4) * 0.4), v.r * grow * end * blink * kx);
       v.fly.visible = k < 1; if (k < 1) { v.fly.position.set(v.fromX + (p.x - v.fromX) * k, v.fromY + (0.1 - v.fromY) * k + 4 * 0.75 * k * (1 - k), 0.1); v.fly.rotation.z -= dt * 12; v.fly.scale.setScalar(v.r * 0.42); }
     }
     for (const [uid, v] of this.piles) if (!live.has(uid)) { v.mesh.removeFromParent(); v.fly.removeFromParent(); this.piles.delete(uid); }
   }
-  private addPile(e: Extract<GameEvent, { e: 'pile' }>, owner: 0 | 1) {
+  private addPile(e: Extract<GameEvent, { e: 'pile' }>, owner: 0 | 1, kind: SnowKind = 'snow') {
     if (this.piles.has(e.uid)) { const v = this.piles.get(e.uid)!; v.mesh.scale.multiplyScalar(1.2); return; }
-    const mesh = new THREE.Mesh(this.pileGeo, this.pileMat[owner]); mesh.castShadow = true; mesh.receiveShadow = true; mesh.rotation.y = e.uid * 1.7; mesh.visible = false;
-    const fly = new THREE.Mesh(chunk, this.pileMat[owner]); fly.castShadow = true;
-    this.scene.add(mesh, fly); this.piles.set(e.uid, { mesh, fly, x: e.x, fromX: e.fromX, fromY: e.fromY, r: 0.1 });
+    const mat = this.climate.pileMat(kind, owner, this.pileMat[owner]);
+    const mesh = new THREE.Mesh(kind === 'yellow' ? this.climate.yellowGeo : this.pileGeo, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.rotation.y = e.uid * 1.7; mesh.visible = false;
+    const fly = new THREE.Mesh(chunk, kind === 'yellow' ? this.pileMat[owner] : mat); fly.castShadow = true;
+    this.scene.add(mesh, fly); this.piles.set(e.uid, { mesh, fly, x: e.x, fromX: e.fromX, fromY: e.fromY, r: 0.1, kind });
   }
 
   private hazards(w: World, time: number) {
@@ -306,6 +314,7 @@ export class FightScene {
 
   event(e: GameEvent, w: World): void {
     const C = this.camera, V = this.vfx;
+    if (e.e === 'snow') { this.climate.event(e, w); if (e.what === 'avalanche') { C.shake(0.6); this.flash(0.3); } return; }
     switch (e.e) {
       case 'hit': {
         const v = this.views[e.who], vic = w.f[e.who], s = 0.7 + e.str * 0.17 + (e.counter ? 0.2 : 0);
@@ -360,7 +369,7 @@ export class FightScene {
         const n = e.level === 3 ? 900 : 660; setTimeout(() => { this.darkWant = e.level === 3 ? 0.4 : 0; C.look(null, 14); setTimeout(() => { if (!this.inCine) this.darkWant = 0; }, 500); }, n);
         break;
       }
-      case 'pile': this.addPile(e, w.piles.find((p) => p.uid === e.uid)?.owner ?? 0); break;
+      case 'pile': { const p = w.piles.find((q) => q.uid === e.uid); this.addPile(e, p?.owner ?? 0, p?.kind); break; }
       case 'pickup': V.spawn('snow_pickup', { x: e.x, y: 0.4, z: 0.2, dir: w.f[e.who].facing, scale: 0.8 + e.amt / 1500 }); audio.sfx('snow_pickup', { x: e.x }); this.views[e.who].heal(Math.min(1, e.amt / 1200)); break;
       case 'proj': {
         if (e.what === 'spawn') {
@@ -477,7 +486,7 @@ export class FightScene {
   inCine = false;
 
   dispose(): void {
-    this.director.dispose();
+    this.director.dispose(); this.climate.dispose();
     this.director.end();
     for (const id of Object.keys(this.loops)) this.loops[id]?.stop();
     this.loops = {}; for (const l of this.beams.values()) l.stop(); this.beams.clear();

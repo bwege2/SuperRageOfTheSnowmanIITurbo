@@ -1,0 +1,16 @@
+/* the thermometer under the clock (M3, src/ui/thawHud.ts) */
+.thaw-hud { position:absolute; left:50%; top:calc(var(--u)*12.4); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*.35); pointer-events:none; --heat:0; transition:opacity .3s; }
+.hud.pre .thaw-hud, .thaw-hud.is-off { opacity:0; }
+.th-row { display:flex; align-items:center; gap:calc(var(--u)*.6); }
+.th-bulb { width:calc(var(--u)*2.7); height:calc(var(--u)*2.7); border-radius:50%; border:calc(var(--u)*.3) solid var(--coal); background:color-mix(in srgb, #49b6ff, #ff3a1f calc(var(--heat)*100%)); box-shadow:0 0 calc(var(--u)*1) color-mix(in srgb, #49b6ff, #ff6a1f calc(var(--heat)*100%)); }
+.th-tube { position:relative; width:calc(var(--u)*14); height:calc(var(--u)*1.5); margin-left:calc(var(--u)*-1.1); background:#fff; border:calc(var(--u)*.3) solid var(--coal); border-left:none; border-radius:0 99px 99px 0; overflow:hidden; }
+.th-fill { position:absolute; inset:0; transform-origin:left; background:linear-gradient(90deg,#49b6ff,#9fd4ff 25%,#c7c9d2 50%,#8a9a6a 70%,#4fae38 85%,#ff4a1f); background-size:calc(var(--u)*14) 100%; transition:transform .25s linear; }
+.th-tube u { position:absolute; top:0; bottom:0; width:calc(var(--u)*.22); background:var(--coal); opacity:.55; text-decoration:none; }
+.th-lab { font-family:var(--head); font-size:calc(var(--u)*2.8); line-height:1; letter-spacing:.06em; color:#fff; min-width:calc(var(--u)*8); text-shadow:0 calc(var(--u)*.25) 0 var(--coal), 0 0 calc(var(--u)*.8) #000; }
+.lv-powder .th-lab { color:#d6efff; } .lv-slush .th-lab { color:#c9c3b4; } .lv-grass .th-lab { color:#8ee05a; }
+.th-under { min-height:calc(var(--u)*2); }
+.thaw-hud:not(.has-wx) .th-under { display:none; }
+.th-wx, .th-arrow { font-family:var(--head); font-size:calc(var(--u)*2.1); letter-spacing:.08em; color:var(--coal); background:var(--yel); padding:.05em .6em; transform:skewX(-10deg); }
+.th-arrow { background:var(--ink, var(--coal)); color:var(--yel); min-width:calc(var(--u)*2.6); text-align:center; }
+.thaw-hud.pop .th-lab { animation:th-pop .6s var(--punch, ease-out); }
+@keyframes th-pop { 0% { transform:scale(2.2); color:var(--yel); } 60% { transform:scale(.92); } 100% { transform:scale(1); } }

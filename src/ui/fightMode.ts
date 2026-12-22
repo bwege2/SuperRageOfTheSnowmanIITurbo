@@ -52,7 +52,7 @@ export class FightMode implements Mode {
     const m = new FightMode(o); app.setMode(null); m.scene = new FightScene(app.pipeline);
     const s = m.scene; s.flashes = save.settings.flashes ? 1 : 0; s.camera.shakeAmount = save.settings.shake; s.camera.resize(app.aspect);
     await s.load(o.defs, { stage: o.stage, heat: o.heat, voices: o.voices });
-    m.w = createWorld(o.defs, { time: 99, intro: 1e9, ...o.opts }, o.seed ?? (Math.random() * 1e9) | 0, o.start ?? []);
+    m.w = createWorld(o.defs, { time: 99, intro: 1e9, stage: o.stage, ...o.opts }, o.seed ?? (Math.random() * 1e9) | 0, o.start ?? []);
     m.run = new FightRunner(m.w, s, o.sources(m.w)); m.run.onEvent = (e, w) => m.event(e, w); m.run.onTick = (w) => { input.endTick(); m.aim(w); m.missed(w); m.weather.tick(w); o.onTick?.(w, m); };
     m.hud = new Hud(s, o.defs, o.info, { rounds: o.rounds, boss: o.boss, time: o.time, tag: o.tag }); m.el.append(m.hud.el); m.weather = new Weather([o.info[0].name, o.info[1].name]); m.el.append(m.weather.el);
     o.prepare?.(m); m.tags();

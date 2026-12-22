@@ -4,7 +4,8 @@ import { t, tr, type T } from '../game/lang.ts';
 import type { GameEvent, World } from '../sim/types.ts';
 import { div, h, span } from './dom.ts';
 
-type Kind = 'start' | 'combo' | 'counter' | 'perfect' | 'throw' | 'wall' | 'big' | 'storm' | 'meltdown' | 'taunt' | 'calm' | 'low' | 'snow' | 'theft' | 'melt' | 'ko' | 'time';
+type Kind = 'start' | 'combo' | 'counter' | 'perfect' | 'throw' | 'wall' | 'big' | 'storm' | 'meltdown' | 'taunt' | 'calm' | 'low' | 'snow' | 'theft' | 'melt' | 'ko' | 'time'
+  | 'powder' | 'slush' | 'grass' | 'yellow' | 'avalanche' | 'sleet' | 'wind' | 'sunhole';
 /** {a} = the side it is about, {b} = the other one, {n} = a number */
 const LINES: Record<Kind, T[]> = {
   start: [
@@ -66,6 +67,36 @@ const LINES: Record<Kind, T[]> = {
   melt: [
     tr('Thaw. Temperatures rising, morale falling.', 'Tauwetter. Temperaturen steigen, die Moral sinkt.'),
   ],
+  powder: [
+    tr('The snow turns to powder. Light, dry, and it sticks to whoever walks through it.', 'Der Schnee wird zu Pulver. Leicht, trocken, und er klebt an jedem, der durchläuft.'),
+    tr('Powder conditions. The ski resorts would kill for this. Here it is just lying around.', 'Pulverschnee. Die Skigebiete würden dafür morden. Hier liegt er einfach rum.'),
+  ],
+  slush: [
+    tr('Slush warning: expect longer slides and wet socks.', 'Matschwarnung: Mit längerem Rutschen und nassen Socken ist zu rechnen.'),
+    tr('Temperatures above zero. The floor gives up first.', 'Temperaturen über null. Der Boden gibt als Erster auf.'),
+  ],
+  grass: [
+    tr('First grass sighted. Whatever falls on it is gone for good.', 'Erster Rasen gesichtet. Was da drauf fällt, ist für immer weg.'),
+    tr('Spring has arrived on the stage. Nobody invited it.', 'Der Frühling ist auf der Bühne angekommen. Eingeladen hat ihn keiner.'),
+  ],
+  yellow: [
+    tr('{a} found the yellow snow. Experts advise against it.', '{a} hat den gelben Schnee gefunden. Fachleute raten ab.'),
+    tr('Yellow snow warning for {a}. Too late.', 'Gelbschnee-Warnung für {a}. Zu spät.'),
+  ],
+  avalanche: [
+    tr('Avalanche warning, level 5. {b} is already under it.', 'Lawinenwarnstufe 5. {b} liegt schon drunter.'),
+    tr('Critical mass reached. {b} will be found in spring.', 'Kritische Masse erreicht. {b} wird im Frühjahr gefunden.'),
+  ],
+  sleet: [
+    tr('Sleet. It hurts everybody a little, which is fair, but nobody likes it.', 'Graupel. Tut allen ein bisschen weh. Gerecht, aber beliebt ist es nicht.'),
+  ],
+  wind: [
+    tr('The Föhn turns. Snowmen drift, headaches likely.', 'Der Föhn dreht. Schneemänner treiben ab, Kopfschmerzen wahrscheinlich.'),
+    tr('Warm gusts from the other side. Lean into it.', 'Warme Böen von der anderen Seite. Dagegen lehnen.'),
+  ],
+  sunhole: [
+    tr('A hole in the clouds. Do not stand in the sun if you want to stay in one piece.', 'Ein Loch in den Wolken. Wer am Stück bleiben will, stellt sich nicht in die Sonne.'),
+  ],
   ko: [
     tr('Outlook: {b} will be a puddle by tonight.', 'Aussichten: {b} ist bis heute Abend eine Pfütze.'),
     tr('{b} has been downgraded to slush.', '{b} wurde zu Schneematsch herabgestuft.'),
@@ -76,13 +107,13 @@ const LINES: Record<Kind, T[]> = {
   ],
 };
 /** how important a line is: a more important one may cut a running one short */
-const RANK: Partial<Record<Kind, number>> = { ko: 9, time: 9, storm: 8, meltdown: 7, perfect: 6, combo: 5, start: 4, wall: 4, counter: 3, big: 3, low: 3, throw: 2, theft: 2 };
+const RANK: Partial<Record<Kind, number>> = { ko: 9, time: 9, storm: 8, avalanche: 8, meltdown: 7, perfect: 6, grass: 6, combo: 5, slush: 5, start: 4, wall: 4, yellow: 4, powder: 4, counter: 3, big: 3, low: 3, throw: 2, theft: 2, wind: 2, sleet: 2, sunhole: 2 };
 
 export class Weather {
   readonly el: HTMLElement; private text: HTMLElement;
   /** ticks left for the current line, its rank, ticks of quiet */
   private left = 0; private rank = 0; private quiet = 0; private lowSaid = [false, false]; private said = new Set<Kind>();
-  private names: [string, string];
+  private names: [string, string]; private level = 0; private wxSaid = 0;
   constructor(names: [string, string]) {
     this.names = names; this.text = span('wx-t');
     this.el = div('wx', h('b', { class: 'wx-l' }, span('wx-i', '☁'), t(tr('WEATHER', 'WETTER'))), this.text);
@@ -116,6 +147,11 @@ export class Weather {
       case 'taunt': this.show('taunt', w, e.who); break;
       case 'pickup': if (!e.own && e.amt > 0) this.show('theft', w, e.who); else if (e.amt >= 600) this.show('snow', w, e.who, Math.round(e.amt / 40)); break;
       case 'ko': if (e.who === -1 || e.by === 'time') this.show('time', w, 0); else this.show('ko', w, (1 - e.who) as 0 | 1); break;
+      case 'snow':
+        if (e.what === 'yellow' && e.who !== -1) this.show('yellow', w, e.who);
+        else if (e.what === 'avalanche' && e.who !== -1) this.show('avalanche', w, e.who);
+        else if ((e.what === 'sleet' || e.what === 'wind') && this.wxSaid++ % 3 === 0) this.show(e.what, w, 0);
+        break;
       default: break;
     }
   }
@@ -124,6 +160,9 @@ export class Weather {
     if (w.opts.training) return;
     if (this.left > 0 && --this.left === 0) { this.el.classList.remove('on'); this.rank = 0; }
     if (w.phase !== 'fight') return;
+    // the thaw goes up a level: Powder, Slush, Grass
+    if (w.opts.thaw) { const lv = w.thaw >= 0.8 ? 3 : w.thaw >= 0.5 ? 2 : w.thaw >= 0.25 ? 1 : 0; if (lv > this.level) { this.level = lv; this.show((['melt', 'powder', 'slush', 'grass'] as const)[lv], w, 0); } }
+    if (w.opts.weather === 'sunhole' && w.holeV > 0.15 && !this.said.has('sunhole')) this.show('sunhole', w, 0);
     if (++this.quiet > 60 * 7 && this.left <= 0) this.show('calm', w, 0);
     for (const i of [0, 1] as const) {
       const f = w.f[i], max = w.defs[i].maxHp;

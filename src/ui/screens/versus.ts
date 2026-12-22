@@ -24,6 +24,7 @@ import { award } from '../medals.ts';
 import { CELLS, kitStyle, unlocked } from '../../game/roster.ts';
 import { isKit, kitDef } from '../../sim/moves/roster.ts';
 import { Grid } from './select.ts';
+import { CLIMATES, climateLabel, climateOpts } from '../../game/climate.ts';
 
 export const STAGES: [StageId, T, MusicName][] = [['yard', tr('Front Yard', 'Vorgarten'), 'yard'], ['market', tr('Christmas Market', 'Weihnachtsmarkt'), 'market'], ['factory', tr('Santa\'s Workshop', 'Santas Werkstatt'), 'factory'], ['summit', tr('Climate Summit', 'Klimagipfel'), 'summit'], ['basement', tr('Ruprecht\'s Basement', 'Ruprechts Keller'), 'ruprecht'], ['training', tr('The Freezer', 'Die Tiefkühltruhe'), 'training'], ['suburb', tr('Suburbia in March', 'Vorstadt im März'), 'yard'], ['ski', tr('Ski Resort, Snow Not Included', 'Skigebiet ohne Schnee'), 'market'], ['glacier', tr('The Last Glacier', 'Der letzte Gletscher'), 'summit'], ['easter', tr('Easter Bonfire', 'Osterfeuer'), 'boss']];
 const HATS = ['none', 'tophat', 'santa', 'cone', 'chef', 'ushanka', 'party', 'beer', 'crown', 'halo', 'viking', 'propeller', 'headset', 'bucket', 'duck'] as const;
@@ -76,7 +77,7 @@ export class Picker {
     if (d & IN.U) step(-1); else if (d & IN.D) step(1); else if (d & IN.L) this.press(-1); else if (d & IN.R) this.press(1); else if (d & (IN.LA | IN.SP)) this.press(0); else if (d & (IN.RA | IN.BA | IN.TH)) { if (this.ready) { this.ready = false; audio.sfx('ui_back'); this.draw(); } else if (this.onBack) { audio.sfx('ui_back'); this.onBack(); } }
   }
 }
-const mem: { picks: [Pick, Pick]; stage: number; best: number; level: number } = { picks: [{ who: 'own', load: { ...STARTER } }, { who: 'own', load: randomLoadout() }], stage: 0, best: 2, level: 2 };
+const mem: { picks: [Pick, Pick]; stage: number; best: number; level: number; wx: number } = { picks: [{ who: 'own', load: { ...STARTER } }, { who: 'own', load: randomLoadout() }], stage: 0, best: 2, level: 2, wx: 0 };
 const LEVELS: [number, T][] = [[0.12, tr('Garden gnome', 'Gartenzwerg')], [0.35, tr('Neighbour', 'Nachbar')], [0.55, tr('Bouncer', 'Türsteher')], [0.78, tr('Debt collector', 'Inkasso')], [1, tr('Tax office', 'Finanzamt')]];
 
 /** both fighters of a setup screen in 3D; follows the pickers */
@@ -130,7 +131,7 @@ export async function versusSetup(cpu: boolean): Promise<Screen> {
   const bar = div('vs-bar'); let level = mem.level;
   const drawBar = () => {
     const c = (l: string, v: Child, f: (d: 1 | -1) => void) => h('button', { class: 'vs-opt', click: () => { f(1); audio.sfx('ui_tick'); drawBar(); } }, span('pl', l), h('b', null, v));
-    bar.replaceChildren(c(t(tr('Stage', 'Arena')), t(STAGES[mem.stage][1]), (d) => { mem.stage = (mem.stage + d + STAGES.length) % STAGES.length; }), c(t(tr('Rounds to win', 'Runden zum Sieg')), String(mem.best), () => { mem.best = (mem.best % 3) + 1; }), cpu ? c(t(tr('Computer', 'Computer')), strength(level, LEVELS.length, LEVELS[level][1]), (d) => { level = mem.level = (level + d + LEVELS.length) % LEVELS.length; }) : '');
+    bar.replaceChildren(c(t(tr('Stage', 'Arena')), t(STAGES[mem.stage][1]), (d) => { mem.stage = (mem.stage + d + STAGES.length) % STAGES.length; }), c(t(tr('Rounds to win', 'Runden zum Sieg')), String(mem.best), () => { mem.best = (mem.best % 3) + 1; }), c(t(tr('Weather', 'Wetter')), t(climateLabel(CLIMATES[mem.wx], STAGES[mem.stage][0])), (d) => { mem.wx = (mem.wx + d + CLIMATES.length) % CLIMATES.length; }), cpu ? c(t(tr('Computer', 'Computer')), strength(level, LEVELS.length, LEVELS[level][1]), (d) => { level = mem.level = (level + d + LEVELS.length) % LEVELS.length; }) : '');
   };
   drawBar(); layout(); let started = false, turn = 0; const reader = ['', ''];
   const s: Screen = {
@@ -148,18 +149,19 @@ export async function versusSetup(cpu: boolean): Promise<Screen> {
       };
       if (cpu) { turn = P[0].ready ? 1 : 0; poll(turn as 0 | 1, devices(0, false), 0); P[1 - turn as 0 | 1].el.classList.add('wait'); P[turn].el.classList.remove('wait'); G.el.classList.toggle('turn2', turn === 1); } else { poll(0, devices(0, true), 0); poll(1, devices(1, true), 1); }
       input.endTick(); layout(); pair.frame(dt);
-      if (P[0].ready && P[1].ready && !G.busy) { started = true; audio.sfx('ui_start'); setTimeout(() => void duel({ picks: structuredClone(mem.picks), cpu: cpu ? LEVELS[level][0] : -1, stage: mem.stage, best: mem.best, wins: [0, 0] }), 350); }
+      if (P[0].ready && P[1].ready && !G.busy) { started = true; audio.sfx('ui_start'); setTimeout(() => void duel({ picks: structuredClone(mem.picks), cpu: cpu ? LEVELS[level][0] : -1, stage: mem.stage, best: mem.best, wins: [0, 0], wx: mem.wx }), 350); }
     },
   };
   return s;
 }
 
-export interface Duel { picks: [Pick, Pick]; cpu: number; stage: number; best: number; wins: [number, number] }
+/** wx: index into CLIMATES (thaw and weather), 0 = the forecast of the stage */
+export interface Duel { picks: [Pick, Pick]; cpu: number; stage: number; best: number; wins: [number, number]; wx?: number }
 export async function duel(d: Duel): Promise<void> {
   await app.go(async () => {
     const defs: [FighterDef, FighterDef] = [pickDef(d.picks[0], 'P1'), pickDef(d.picks[1], 'P2')], st = STAGES[d.stage], o1 = d.picks[1].who, round = d.wins[0] + d.wins[1] + 1, info = (i: 0 | 1) => ({ name: pickName(d.picks[i], i), title: d.picks[i].who === 'own' ? '' : t(opponent(d.picks[i].who).title), wins: d.wins[i] }), voice = (i: 0 | 1) => (d.picks[i].who === 'own' ? 'snowman' : opponent(d.picks[i].who).voice);
     const m = await FightMode.create({
-      defs, info: [info(0), info(1)], stage: st[0], music: st[2], voices: [voice(0), voice(1)], intro: 'short', humans: d.cpu < 0 ? [0, 1] : [0], rounds: d.best, round: d.best > 1 ? round : 0,
+      defs, info: [info(0), info(1)], stage: st[0], music: st[2], voices: [voice(0), voice(1)], intro: 'short', humans: d.cpu < 0 ? [0, 1] : [0], opts: climateOpts(CLIMATES[d.wx ?? 0] ?? 'forecast', st[0]), rounds: d.best, round: d.best > 1 ? round : 0,
       sources: () => [new Human(0, d.cpu < 0), d.cpu < 0 ? new Human(1, true) : new Cpu(1, d.cpu, o1 === 'own' ? STYLES.balanced : kitStyle(o1) ?? opponent(o1).style, Date.now() & 0xffff)],
       onEnd: (w) => roundOver(d, w), onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Back to the setup', 'Zurück zur Auswahl')), onQuit: () => void app.go(() => versusSetup(d.cpu >= 0)), defs, restart: () => void duel({ ...d, wins: [0, 0] }) })),
     });
