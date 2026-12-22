@@ -179,7 +179,7 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
   function deadTree(b: Batch, m: THREE.Matrix4, h: number): void {
     b.add(post(h * 0.03, h * 0.045, h * 0.3, 6), 0x6a4a30, m.clone().multiply(M(0, -h * 0.08, 0)));
     for (let i = 0; i < 4; i++) { const t = i / 4, R = h * (0.26 - 0.18 * t); b.add(new THREE.ConeGeometry(R, h * 0.34, 7, 1, true), mixHex(0x8a6a3a, 0x4a6a3a, r() * 0.4), m.clone().multiply(M(0, h * (0.28 + 0.2 * t), 0, 0, r() * 3)), { shade: 0.6 }); }
-    b.add(tube([[-h * 0.2, h * 0.3, h * 0.05], [0, h * 0.42, h * 0.2], [h * 0.15, h * 0.55, h * 0.05]], 0.012, 6, 3), 0xd8dce8); if (r() < 0.6) b.add(sph(0.05, 8, 6), pick(r, [0xd8323c, 0xffc93c, 0x3a8ad8]), m.clone().multiply(M(h * 0.12, h * 0.35, h * 0.16)));
+    b.add(tube([[-h * 0.2, h * 0.3, h * 0.05], [0, h * 0.42, h * 0.2], [h * 0.15, h * 0.55, h * 0.05]], 0.012, 6, 3), 0xd8dce8, m); if (r() < 0.6) b.add(sph(0.05, 8, 6), pick(r, [0xd8323c, 0xffc93c, 0x3a8ad8]), m.clone().multiply(M(h * 0.12, h * 0.35, h * 0.16)));
   }
 
   // ---------------------------------------------------------------------------------------- right end: the neighbour and his leaf blower
