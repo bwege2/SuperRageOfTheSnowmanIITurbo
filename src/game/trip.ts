@@ -212,7 +212,7 @@ export function thawOf(t: Trip, stage: StageId): WorldOpts['thaw'] | undefined {
 export const heatOf = (t: Trip): number => (t.co2 > 1.5 ? Math.round((t.co2 - 1.5) * 4) : 0);
 
 export function fightPlan(t: Trip): FightPlan {
-  const s = stopNow(t)!, id = s.foe!, o = opponent(id), boss = s.kind === 'boss', power = foePower(t) * (boss ? 1.05 : 1), stage = s.stage ?? stageOf(t.places[t.place]);
+  const s = stopNow(t)!, id = s.foe!, o = opponent(id), boss = s.kind === 'boss', first = t.place === 0, power = foePower(t) * (boss ? (first ? 0.9 : 1.05) : 1), stage = s.stage ?? stageOf(t.places[t.place]);
   let def: FighterDef, style: Style;
   if (isKit(id)) {
     // a rival from the roster fights with his own system, scaled like everybody else
@@ -221,7 +221,7 @@ export function fightPlan(t: Trip): FightPlan {
   const thaw = thawOf(t, stage), weather = s.tag === 'sev' || FROZEN.has(stage) ? undefined : STAGE_WEATHER[stage];
   const heat = heatOf(t) + (id === 'heater' ? 10 : 0);
   return {
-    foe: id, o, def, style, stage, music: boss ? (o.music ?? 'boss') : musicOf(stage), boss, rival: isKit(id) && (boss || !!s.tag), level: Math.min(1, aiLevel(t) + (boss ? 0.06 : 0)), power, tag: s.tag,
+    foe: id, o, def, style, stage, music: boss ? (o.music ?? 'boss') : musicOf(stage), boss, rival: isKit(id) && (boss || !!s.tag), level: Math.min(1, aiLevel(t) + (boss ? (first ? -0.05 : 0.06) : 0)), power, tag: s.tag,
     opts: { time: boss ? 120 : 99, ...(thaw ? { thaw } : {}), ...(weather ? { weather } : {}), ...(heat ? { heat } : {}) },
   };
 }
