@@ -5,7 +5,7 @@
 // on a copy of the fight and only presses what really connects.
 import { RAGE_MAX } from '../sim/consts.ts';
 import { step } from '../sim/step.ts';
-import { IN, type Fighter, type Move, type Slot, type World } from '../sim/types.ts';
+import { IN, type Fighter, type KitId, type Move, type Slot, type World } from '../sim/types.ts';
 import { cloneWorld } from '../sim/world.ts';
 
 export type Scheme = 'classic' | 'modern' | 'snowman';
@@ -50,6 +50,9 @@ const RANK: Partial<Record<Slot, number>> = { stL: 1, crL: 1, stB: 2, stH: 3, st
 const GROUND: Slot[] = ['stL', 'crL', 'stB', 'stH', 'stH2', 'x1', 'stH3', 'x2', 'crH', 'crB', 'fwH'];
 const AIR: Slot[] = ['airL', 'airB', 'airH'];
 const SPECIALS: Slot[] = ['spF', 'spN', 'spD', 'spB'];
+/** quick hits in a row before the ladder climbs (2 for everybody else). Bernd's quick arm is most of his combo and
+ *  nothing follows his heavy arm: with five quick hits the auto combo is seven hits, about what mashing does on Classic */
+const LIGHTS: Partial<Record<KitId, number>> = { bernd: 5 };
 
 const fwdOf = (f: Fighter) => (f.facing === 1 ? IN.R : IN.L);
 const backOf = (f: Fighter) => (f.facing === 1 ? IN.L : IN.R);
@@ -107,7 +110,7 @@ export function follow(w: World, side: 0 | 1, lights: number, delay = 0): { bits
   const press = (s: Slot) => (air ? bitsFor(f, s === 'airL' ? 'stL' : s === 'airB' ? 'stB' : 'stH') : bitsFor(f, s));
   const enders: Slot[] = [];
   if (c.chain && allowed(c.chainOn ?? 'contact', f)) {
-    const ladder = (air ? AIR : GROUND).filter((s) => c.chain!.includes(s) && ((RANK[s] ?? 0) > rank || ((RANK[s] ?? 0) === 1 && rank === 1 && lights < 2)));
+    const ladder = (air ? AIR : GROUND).filter((s) => c.chain!.includes(s) && ((RANK[s] ?? 0) > rank || ((RANK[s] ?? 0) === 1 && rank === 1 && lights < (LIGHTS[d.kit!] ?? 2))));
     // a light out of a light keeps its stance
     ladder.sort((a, b) => (RANK[a] ?? 0) - (RANK[b] ?? 0) || (a === mv.slot ? -1 : b === mv.slot ? 1 : 0));
     // builders lead on to more: the first one that connects. Launchers and sweeps end it, they compete with the specials
