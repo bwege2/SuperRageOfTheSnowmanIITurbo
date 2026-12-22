@@ -53,10 +53,10 @@ class Script {
 const L = {
   rew: tr('◀◀ REW', '◀◀ RÜCKSPULEN'), play: tr('PLAY ▶', 'PLAY ▶'), track: tr('TRACKING', 'SPURLAGE'),
   pre1: tr('PREVIOUSLY, ON', 'WAS BISHER GESCHAH'), pre2: tr('RAGE OF THE SNOWMAN', 'bei RAGE OF THE SNOWMAN'),
-  yard: tr('Built by children. Chose violence.', 'Von Kindern gebaut. Für Gewalt entschieden.'),
+  yard: tr('Built by children. Chose violence.', 'Von Kindern gebaut. Hat sich für Gewalt entschieden.'),
   market: tr('He ruined the Christmas market. Nobody noticed.', 'Er hat den Weihnachtsmarkt ruiniert. Keinem fiel es auf.'),
   factory: tr('Santa\'s workshop: unionised. By chainsaw.', 'Santas Werkstatt: Betriebsrat gegründet. Per Kettensäge.'),
-  summit: tr('At the climate summit, he was the only one who took action.', 'Auf dem Klimagipfel hat als Einziger er gehandelt.'),
+  summit: tr('At the climate summit, he was the only one who took action.', 'Auf dem Klimagipfel hat nur einer gehandelt: er.'),
   sun: tr('And then he punched the sun.', 'Und dann hat er die Sonne verhauen.'),
   saved: tr('THE WINTER IS SAVED.', 'DER WINTER IST GERETTET.'), until: tr('(until March)', '(bis März)'),
   rage: tr('RAGE', 'RAGE'),

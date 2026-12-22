@@ -1,5 +1,7 @@
 /* "Previously, on Rage of the Snowman": a worn VHS tape, captions, a tear-off calendar, the RAGE stamp, the title */
-.pv { overflow:hidden; cursor:pointer; animation:none; }
+.pv { position:fixed; inset:0; overflow:hidden; cursor:pointer; animation:none; }
+/* on a phone the back button sits in the top left corner */
+.is-touch .pv-tl { left:calc(env(safe-area-inset-left, 0px) + 14vmin); }
 .pv-over, .pv-osd, .pv-vhs { position:absolute; inset:0; pointer-events:none; }
 .pv-fill { position:absolute; inset:-2%; }
 .pv-blue { background:radial-gradient(ellipse at 50% 45%, #1a2a7a 0%, #0c1240 62%, #04061a 100%); }
@@ -27,7 +29,7 @@
 .pv-card { position:absolute; left:50%; top:47%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*1.2); white-space:nowrap; z-index:2; }
 .pv-card small { font:800 italic calc(var(--u)*4.6)/1 var(--txt); letter-spacing:.22em; text-transform:uppercase; color:#cfe6ff; text-shadow:-.05em 0 0 rgba(255,40,80,.7), .05em 0 0 rgba(40,220,255,.7); }
 .pv-card b { font:400 calc(var(--u)*13)/1 var(--head); text-transform:uppercase; color:#fff; -webkit-text-stroke:.12em var(--coal); paint-order:stroke fill; text-shadow:-.05em 0 0 rgba(255,40,80,.85), .05em 0 0 rgba(40,220,255,.85), .03em .06em 0 var(--coal); }
-html[lang=de] .pv-card small { letter-spacing:.08em; text-transform:none; font-size:calc(var(--u)*4.4); }
+html[lang=de] .pv-card small { order:2; letter-spacing:.08em; text-transform:none; font-size:calc(var(--u)*4.4); }
 
 /* one line per cut, like the subtitles of a recap */
 .pv-cap { position:absolute; left:50%; bottom:17%; translate:-50% 0; transform-origin:50% 100%; width:max-content; max-width:80%; text-wrap:balance; text-align:center; font:400 calc(var(--u)*6.2)/1.08 var(--head); text-transform:uppercase; color:#fff; -webkit-text-stroke:.14em var(--coal); paint-order:stroke fill; text-shadow:.04em .07em 0 var(--coal), -.04em 0 0 rgba(255,40,80,.45), .04em 0 0 rgba(40,220,255,.45); z-index:2; }
