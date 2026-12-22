@@ -42,9 +42,9 @@ export class Cabinet {
         div('cab-coin', h('i'), span('cab-price', t(tr('1 PLAY 1 DM', '1 SPIEL 1 DM'))))));
     this.draw();
   }
-  /** a coin from 1991: the machine takes it and keeps it */
+  /** a coin from 1991: it rattles down the chute into the box, the machine takes it and keeps it */
   coin(): void {
-    this.credits = Math.min(9, this.credits + 1); this.coinT = 0; audio.sfx('ui_coal'); setTimeout(() => audio.sfx(this.credits > 2 ? 'sad_trombone' : 'bell', { gain: 0.5 }), 300);
+    this.credits = Math.min(9, this.credits + 1); this.coinT = 0; audio.sfx('coin_drop'); setTimeout(() => audio.sfx(this.credits > 2 ? 'sad_trombone' : 'bell', { gain: 0.5 }), 560);
     if (this.credits === 3) award({ event: 'coins' });
     if (this.credits === 3) app.toast('coal', t(tr('OUT OF ORDER', 'DEFEKT')), t(tr('Out of order since 1992. The technician is on the way. Your three Marks are not.', 'Defekt seit 1992. Der Techniker ist unterwegs. Deine drei Mark nicht.')));
   }

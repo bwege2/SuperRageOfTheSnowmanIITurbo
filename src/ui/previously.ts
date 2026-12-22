@@ -148,6 +148,8 @@ class Reel implements Mode {
   T = -1; private rew = 0; private cut: Cut | null = null; private shown = ''; private fired = 0;
   private bout: Bout | null = null; private still: World | null = null;
   private loaded = false; private ready = 0; private dead = false; private done: () => void; private ended = false;
+  /** the tape: -1 rewinding (the whirr runs), otherwise the second of the rewind at which the play button went down */
+  private play = -1; private whirring = false;
   frozen = false; quiet = false;
   private grain0: number; private vig0: number;
   private props: { patch: THREE.Mesh; flower: ReturnType<typeof crocus>; drop: THREE.Mesh } | null = null;
@@ -204,7 +206,13 @@ class Reel implements Mode {
   }
   /** one step of the time line; draw = false while seeking */
   advance(dt: number, draw: boolean): void {
-    if (this.T < 0) { this.rew += dt; this.rewind(); if (this.rew > 0.85 && this.ready >= 3) { this.T = 0; sfx('ui_tick', { pitch: 0.7 }); } return; }
+    // rewinding until three stages stand; then the tape stops (clack), PLAY goes down (clunk) and the picture comes a third of a second later
+    if (this.T < 0) {
+      this.rew += dt; this.rewind();
+      if (this.play < 0 && this.rew > 0.85 && this.ready >= 3) { this.play = this.rew; this.whirr(false); sfx('tape_play', { gain: 0.9 }); }
+      if (this.play >= 0 && this.rew > this.play + 0.32) this.T = 0;
+      return;
+    }
     // the tape only plays on when every stage stands
     const card = this.cuts[0].to;
     this.T = !this.loaded && this.T + dt >= card - 0.02 ? card - 0.02 : this.T + dt;
@@ -316,7 +324,9 @@ class Reel implements Mode {
   bout0(): World | null { return this.bout?.w ?? null; }
   /** the moment he snaps */
   rageKick(): void { const sc = this.sets.march.scene; if (!sc) return; const v = sc.views[0]; sc.camera.shake(0.7); sc.vfx.spawn('rage_on', { x: v.headPos.x, y: 1, z: 0.3, dir: 1, scale: 1.4 }); v.flashNow(0xff5a1f, 0.8); }
-  private rewind(): void { this.vhsEl.classList.add('on'); const h = '<div class="pv-fill pv-blue"></div>'; if (this.shown !== h) { this.shown = h; this.over.innerHTML = h; } this.paintOsd(this.cuts[0], 0); }
+  /** the whirr of the rewinding tape (a loop) */
+  private whirr(on: boolean): void { if (!this.quiet) audio.loop('pv-tape', 'tape_rewind', on ? 0.6 : 0); }
+  private rewind(): void { if (this.play < 0 && !this.whirring) { this.whirring = true; this.whirr(true); } this.vhsEl.classList.add('on'); const h = '<div class="pv-fill pv-blue"></div>'; if (this.shown !== h) { this.shown = h; this.over.innerHTML = h; } this.paintOsd(this.cuts[0], 0); }
 
   // ---------------------------------------------------------------------------------------------- the end
   skip(): void { if (this.T < 0 && this.rew < 0.3) return; if (this.T >= 0 && this.T < 0.4) return; audio.sfx('ui_select', { gain: 0.6 }); this.finish(); }
@@ -326,29 +336,28 @@ class Reel implements Mode {
     const go = () => { if (app.busy) setTimeout(go, 50); else this.done(); }; go();
   }
   dispose(): void {
-    this.dead = true; for (const s of Object.values(this.sets)) { s.scene?.dispose(); s.scene = undefined; }
+    this.dead = true; audio.loop('pv-tape', 'tape_rewind', 0); for (const s of Object.values(this.sets)) { s.scene?.dispose(); s.scene = undefined; }
     this.props?.flower.dispose(); const g = app.pipeline.grade; g.grain = this.grain0; g.vignette = this.vig0; audio.muffle(0);
   }
   /** for the screenshots: forward to second T of the time line and stay there (only forwards: finished sets are gone) */
   async seek(T: number): Promise<void> {
     while (!this.loaded) await new Promise((r) => setTimeout(r, 50));
     const keep = { sfx: audio.sfx, voice: audio.voice }; Object.assign(audio, { sfx: () => {}, voice: () => {} }); this.quiet = true;
-    if (this.T < 0) this.T = 0; this.frozen = false;
+    if (this.T < 0) { this.T = 0; audio.loop('pv-tape', 'tape_rewind', 0); } this.frozen = false;
     while (this.T < T - 1e-6) { const d = Math.min(1 / 60, T - this.T); this.T += d; this.draw(d, false); }
     Object.assign(audio, keep); this.quiet = false; this.frozen = true;
   }
 }
 const counter = (k: number) => { const s = Math.max(0, Math.round(k * 1917)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
-// ------------------------------------------------------------------------------------------------ birds, with what the sound designer left us
-function chirps(at: number, kind: number): Cue[] {
-  const out: Cue[] = [];
-  if (kind === 0) for (let i = 0; i < 4; i++) out.push([at + i * 0.07, () => sfx('ui_move', { pitch: 1.55 + i * 0.09, gain: 0.55 })]);
-  else if (kind === 1) for (let i = 0; i < 7; i++) out.push([at + i * 0.034, () => sfx('ui_tick', { pitch: 1.35 + (i % 2) * 0.12, gain: 0.5 })]);
-  else out.push([at, () => sfx('ui_move', { pitch: 1.95, gain: 0.5 })], [at + 0.11, () => sfx('ui_move', { pitch: 1.45, gain: 0.5 })]);
+// ------------------------------------------------------------------------------------------------ birds
+/** spring birds (tools/audio, block "sequel"): three songs that the engine takes turns with, every half second or so,
+ *  some nearer, some a little higher */
+const birds = (from: number, to: number): Cue[] => {
+  const out: Cue[] = []; let x = from, i = 0;
+  while (x < to) { const k = i; out.push([x, () => sfx('bird', { gain: k % 3 === 1 ? 0.55 : 0.8, pitch: 1 + (((k * 7) % 5) - 2) * 0.04 })]); x += 0.55 + ((i * 37) % 5) * 0.1; i++; }
   return out;
-}
-const birds = (from: number, to: number): Cue[] => { const out: Cue[] = []; let x = from, i = 0; while (x < to) { out.push(...chirps(x, i % 3)); x += 0.42 + ((i * 37) % 5) * 0.09; i++; } return out; };
+};
 
 // ------------------------------------------------------------------------------------------------ the cuts
 /** the snowman in March: stands, looks, melts */

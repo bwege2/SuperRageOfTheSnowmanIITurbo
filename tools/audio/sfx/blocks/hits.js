@@ -289,7 +289,7 @@ export const sounds = {
   block_light: { n: 3, gain: 0.75, pitch: 0.06, make: blockLight },
   block_heavy: { n: 3, gain: 0.85, pitch: 0.05, make: blockHeavy },
   parry: { n: 2, gain: 0.8, pitch: 0.03, make: parry },
-  perfect_parry: { n: 2, gain: 0.62, pitch: 0, rms150: -17, make: perfectParry },
+  perfect_parry: { n: 2, gain: 0.95, pitch: 0, rms150: -17, make: perfectParry },
   armor: { n: 2, gain: 0.9, pitch: 0.05, make: armor },
   guard_break: { n: 1, gain: 1, pitch: 0.03, make: guardBreak },
   throw_grab: { n: 2, gain: 0.8, pitch: 0.06, make: throwGrab },

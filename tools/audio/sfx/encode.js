@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const WORK = join(ROOT, '.work/sfx'), OUT = join(ROOT, 'public/audio');
 const all = process.argv.includes('--all');
-const ORDER = ['hits', 'air_snow', 'system', 'announcer', 'voices', 'parts', 'move', 'crowd', 'comedy', 'ui'];
+const ORDER = ['hits', 'air_snow', 'system', 'announcer', 'voices', 'parts', 'move', 'crowd', 'comedy', 'ui', 'sequel'];
 
 /** The synthetic voices and the announcer sounded bad and are left out of the game (20 Dec); SPEECH=1 brings them back. */
 const SPEECH = !!process.env.SPEECH;

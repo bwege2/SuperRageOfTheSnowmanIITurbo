@@ -31,6 +31,8 @@ export const SFX = [
   // menu
   'ui_move', 'ui_select', 'ui_back', 'ui_deny', 'ui_buy', 'ui_equip', 'ui_coal', 'ui_tick', 'ui_perk', 'ui_unlock',
   'ui_start', 'ui_page',
+  // part 2: spring birds and the VHS tape of the cold open, the coin of the 1991 cabinet in the Easter market
+  'bird', 'tape_rewind', 'tape_play', 'coin_drop',
 ] as const;
 export type SfxName = (typeof SFX)[number];
 
