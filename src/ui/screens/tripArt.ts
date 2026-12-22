@@ -2,7 +2,7 @@
 // bold outlines, slanted panels, all SVG made here (no pictures). Words in {English|Deutsch} are translated by tripScreens.
 // Every scene is 1600 × 900 and cut to the screen (slice): what matters sits between y 90 and 810, and on the side of
 // the screen that the cards and texts leave free.
-import type { EventId } from '../../game/trip.ts';
+import type { EventId, StopTag } from '../../game/trip.ts';
 
 const INK = '#15161c';
 const o = (w = 8) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -91,6 +91,36 @@ ${[[30, 300, 150, 110, '#ff8a1e'], [190, 290, 130, 130, '#2f8fe8'], [40, 520, 12
 <path d="M0 860 H1600" ${o(8)}/>`);
 
 export const EVENT_ART: Record<EventId, string> = { shop, indulgence, icecream, heatwave, hitchhiker, suitcase };
+
+// ------------------------------------------------------------------------------------------------ rival dialogues
+// The dialogue stands its two portraits left and right: the scene shows above their heads, between them under the VS
+// and behind the text box. The red and blue halves of the versus screen lie over it as a tint.
+
+/** the rail replacement bus: a stop that is a pole in a concrete block, a timetable of guesses on a post of its own
+ *  (Karen always stands on the right, the timetable sits between her and the VS), and the bus, leaving */
+const sev = svg(`<rect width="1600" height="900" fill="#d3dbe6"/><path d="M0 0 H1600 V170 Q1200 215 800 170 T0 190 Z" fill="#b7c2d1"/>
+${[[300, 250, 1], [1290, 300, 0.85], [800, 105, 0.6]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-150 30 Q-150 -20 -90 -20 Q-70 -70 -10 -60 Q40 -100 90 -50 Q160 -50 150 30 Z" fill="#eef2f7" ${o(7)}/></g>`).join('')}
+${Array.from({ length: 46 }, (_, i) => `<path d="M${(i * 173) % 1600} ${40 + ((i * 97) % 470)} l-12 30" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>`).join('')}
+<path d="M0 575 Q180 500 420 545 T880 530 T1300 505 T1600 550 V620 H0 Z" fill="#8fa38a" ${o(6)}/>
+<path d="M0 575 H1600 V900 H0 Z" fill="#a9b77e" ${o(6)}/>${[-900, -560, -260, 260, 560, 900].map((d) => `<path d="M800 580 L${800 + d * 1.9} 900" stroke="#8a7a4a" stroke-width="7" opacity=".55"/>`).join('')}
+<path d="M782 576 L818 576 L1380 900 L220 900 Z" fill="#6f7480" ${o(6)}/>${[[600, 4, 14], [650, 7, 30], [730, 11, 56], [840, 16, 90]].map(([y, w, h]) => `<rect x="${800 - w / 2}" y="${y}" width="${w}" height="${h}" fill="#fffbd6"/>`).join('')}
+<g transform="translate(800 566)">${[0, 1, 2].map((i) => `<circle class="ta-rise" style="--i:${i * 2}" cx="${-62 - i * 16}" cy="${-8 - i * 10}" r="${12 + i * 6}" fill="#9aa3ad" opacity=".75"/>`).join('')}
+<rect x="-60" y="-96" width="120" height="96" rx="12" fill="#ffd23a" ${o(6)}/><rect x="-47" y="-84" width="94" height="34" rx="5" fill="#8fd6ff" ${o(4)}/><path d="M-40 -80 l14 0 l-20 26 l-10 0 Z" fill="#fff" opacity=".7"/>
+<rect x="-38" y="-44" width="76" height="20" fill="${INK}"/><text x="0" y="-28" text-anchor="middle" font-family="Anton" font-size="17" fill="#ffb000" letter-spacing="2">SEV</text>
+<rect x="-55" y="-20" width="14" height="12" fill="#ff2a3d" ${o(3)}/><rect x="41" y="-20" width="14" height="12" fill="#ff2a3d" ${o(3)}/><rect x="-52" y="-2" width="22" height="10" fill="${INK}"/><rect x="30" y="-2" width="22" height="10" fill="${INK}"/></g>
+<path d="M588 150 V900" ${o(16)}/><path d="M588 150 V900" stroke="#c9d1db" stroke-width="7"/>
+<g transform="translate(588 830)"><path d="M-80 -60 H80 L92 70 H-92 Z" fill="#b8bec7" ${o(7)}/><path d="M-60 -30 H-10 M20 0 H70 M-70 30 H0" stroke="#8a929e" stroke-width="5"/></g>
+<g transform="translate(588 180) rotate(-6)"><rect x="-100" y="-74" width="200" height="132" rx="18" fill="#ffd23a" ${o(8)}/><rect x="-82" y="-58" width="164" height="100" rx="10" fill="#fffdf6" ${o(5)}/>
+<text x="0" y="16" text-anchor="middle" font-family="Anton" font-size="78" fill="${INK}" letter-spacing="4">SEV</text>
+<g transform="translate(0 92)"><rect x="-96" y="-22" width="192" height="40" fill="#fffdf6" ${o(6)}/><text x="0" y="8" text-anchor="middle" font-family="Anton" font-size="24" fill="${INK}" textLength="170" lengthAdjust="spacingAndGlyphs">{REPLACEMENT STOP|ERSATZHALTESTELLE}</text></g></g>
+<g transform="translate(985 0)"><path d="M0 220 V560" ${o(12)}/><path d="M0 220 V560" stroke="#c9d1db" stroke-width="5"/>
+<g transform="translate(0 160) rotate(3) scale(.84)"><rect x="-92" y="-104" width="184" height="196" rx="6" fill="#4a5466" ${o(7)}/><rect x="-78" y="-90" width="156" height="168" fill="#fffdf6" ${o(4)}/><path d="M-78 -90 L-30 -90 L-78 -20 Z" fill="#fff" opacity=".5"/>
+<text x="0" y="-56" text-anchor="middle" font-family="Anton" font-size="28" fill="${INK}" textLength="128" lengthAdjust="spacingAndGlyphs">{TIMETABLE|FAHRPLAN}</text><path d="M-62 -44 H62" ${o(4)}/>
+${['7:00', '8:00', '9:00'].map((h, i) => `<text x="-62" y="${-12 + i * 30}" font-family="Anton" font-size="24" fill="${INK}">{approx.|ca.} ${h}</text>`).join('')}
+<text x="-6" y="70" text-anchor="middle" font-family="Anton" font-size="28" fill="#e01b1b" transform="rotate(-8 -6 70)">{or so|oder so}</text></g></g>
+<path d="M0 0 H905 L690 900 H0 Z" fill="#ff3a24" opacity=".13"/><path d="M905 0 H1600 V900 H690 Z" fill="#2f6fe8" opacity=".13"/><path d="M905 0 L690 900" stroke="#fff" stroke-width="12"/>`);
+/** the scenes behind the rival dialogue, by the tag of the stop; the others keep the plain versus screen */
+export const STOP_ART: Partial<Record<StopTag, string>> = { sev };
 
 // ------------------------------------------------------------------------------------------------ endings
 // The left half lies under the text and a dark veil; the scene and the traveller stand on the right.

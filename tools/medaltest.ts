@@ -2,9 +2,10 @@
 // and an icon that exists, and the medals of part 2 fire on the moments they are meant for and not on others.
 // Called from tools/test.ts.
 import { MEDALS, type Moment } from '../src/game/achievements.ts';
+import { tr } from '../src/game/lang.ts';
 import { defaults, type Save } from '../src/game/save.ts';
 import { newTrip, type Trip } from '../src/game/trip.ts';
-import { TRAVELLERS } from '../src/game/tripTexts.ts';
+import { dialogue, TRAVELLERS } from '../src/game/tripTexts.ts';
 import { buildDef, STARTER } from '../src/sim/loadout.ts';
 import { kitDef } from '../src/sim/moves/roster.ts';
 import { step } from '../src/sim/step.ts';
@@ -73,4 +74,8 @@ export function medalChecks(ok: Ok): void {
   const rm = defaults(); rm.settings.remastered = true; ok(fires('remaster', {}, rm), 'medals: Remastered also from the saved settings');
   // no medal of part 2 fires on an empty moment in a fresh save
   ok(two.every((m) => !m.test({}, defaults())), 'medals: nothing of part 2 in a fresh save');
+  // the rail replacement bus can come on more than one train leg: Karen does not say the same lines twice
+  const buses = (n: number) => trip((t) => { for (let i = 0; i < n; i++) t.legs.push({ from: 'suburb', to: 'ski', by: 'train', day: 1, days: 1, co2: 0.06, news: [{ id: 'sev', text: tr('', '') }] }); });
+  const said = (n: number) => dialogue('karen', buses(n)).map((l) => l.text.en).join('|');
+  ok(said(1) !== said(2) && said(2) !== said(3) && dialogue('karen', buses(2)).length === 5, 'trip: Karen on the second and third replacement bus has new lines');
 }

@@ -70,13 +70,24 @@ export const RIVALS: Record<string, Talk> = {
     M('Just one more cold night.', 'Nur noch eine kalte Nacht.'),
     F('Onto the pile with the Christmas trees. Happy Easter.', 'Ab auf den Haufen zu den Weihnachtsbäumen. Frohe Ostern.'),
   ]),
-  karen: talk([
-    F('Excuse me. EXCUSE ME. This is a bus. I booked a TRAIN.', 'Entschuldigung. ENTSCHULDIGUNG. Das ist ein Bus. Ich habe einen ZUG gebucht.'),
-    M('I am only a passenger.', 'Ich bin nur Fahrgast.'),
-    F('You are wet, you are on my seat, and you look like staff.', 'Sie sind nass, Sie sitzen auf meinem Platz, und Sie sehen aus wie Personal.'),
-    M('I am made of snow.', 'Ich bin aus Schnee.'),
-    F('Then the delay is your fault. MANAGER!', 'Dann sind Sie schuld an der Verspätung. CHEF!'),
-  ]),
+  // Karen rides the rail replacement bus, and the trip can take it more than once: the second time she remembers you
+  karen: (trip) => {
+    const n = trip.legs.filter((l) => l.news.some((x) => x.id === 'sev')).length;
+    return talk(n < 2 ? [
+      F('Excuse me. EXCUSE ME. This is a bus. I booked a TRAIN.', 'Entschuldigung. ENTSCHULDIGUNG. Das ist ein Bus. Ich habe einen ZUG gebucht.'),
+      M('I am only a passenger.', 'Ich bin nur Fahrgast.'),
+      F('You are wet, you are on my seat, and you look like staff.', 'Sie sind nass, Sie sitzen auf meinem Platz, und Sie sehen aus wie Personal.'),
+      M('I am made of snow.', 'Ich bin aus Schnee.'),
+      F('Then the delay is your fault. MANAGER!', 'Dann sind Sie schuld an der Verspätung. CHEF!'),
+    ] : [
+      F('YOU again. Same bus. Same seat. Still wet.', 'SIE schon wieder. Gleicher Bus. Gleicher Platz. Immer noch nass.'),
+      M('The train was cancelled again.', 'Der Zug ist wieder ausgefallen.'),
+      n === 2 ? F('I have a form for this. Form two: repeat offenders.', 'Dafür gibt es ein Formular. Formular zwei: Wiederholungstäter.')
+        : F(`This is replacement bus number ${n}. I am keeping a list. You are on it.`, `Das ist Ersatzbus Nummer ${n}. Ich führe eine Liste. Sie stehen drauf.`),
+      M('Of course you do.', 'Natürlich.'),
+      F('MANAGER! The same one as last time!', 'CHEF! Denselben wie letztes Mal!'),
+    ])(trip);
+  },
   steve: talk([
     F('lol a snowman at a christmas market in march. cringe.', 'lol ein schneemann auf nem weihnachtsmarkt im märz. cringe.'),
     M('The train was diverted.', 'Der Zug wurde umgeleitet.'),

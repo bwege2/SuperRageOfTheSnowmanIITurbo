@@ -15,6 +15,7 @@ import { app } from './app.ts';
 import { FightMode } from './fightMode.ts';
 import { award } from './medals.ts';
 import { Human } from './players.ts';
+import { ownPortrait } from './ownPortrait.ts';
 import { challengerBanner, challengerDuel, challengerPressed } from './challenger.ts';
 import { mapScreen, dateOf, type MapMode } from './screens/map.ts';
 import { menuScreen } from './screens/menu.ts';
@@ -131,10 +132,12 @@ export class Journey {
   private async finish(): Promise<void> {
     const tr0 = this.trip, coal = settle(save, tr0); persist(); award({ trip: tr0 });
     void audio.music('victory', 0.3);
-    await app.go(() => {
-      // every traveller gets a drawn scene of his own ending (tripScreens), no 3D stage behind it
+    await app.go(async () => {
+      // every traveller gets a drawn scene of his own ending (tripScreens), no 3D stage behind it; the own snowman is
+      // photographed with the parts he really wears, behind the wipe
       app.setMode(null);
-      return endingScreen(tr0, coal, () => void app.go(() => menuScreen()));
+      const pic = tr0.who === 'own' ? await ownPortrait(save.loadout) : null;
+      return endingScreen(tr0, coal, () => void app.go(() => menuScreen()), pic);
     });
   }
   /** spring came first, or the player gave up */
