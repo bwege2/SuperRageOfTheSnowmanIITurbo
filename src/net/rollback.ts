@@ -5,6 +5,8 @@ import { step } from '../sim/step.ts';
 import type { GameEvent, World } from '../sim/types.ts';
 import { cloneWorld } from '../sim/world.ts';
 
+/** raise this whenever the simulation or the messages change: two versions would drift apart (replays carry it, too) */
+export const NET_VERSION = 3;
 /** own buttons act this many ticks later on both sides: hides most of the latency inside one country */
 export const DELAY = 2;
 /** never run further ahead of the opponent's last known buttons than this */
@@ -34,6 +36,8 @@ export class Rollback {
   /** statistics for the corner of the screen */
   rtt = 0; rollbacks = 0; maxBack = 0; stalls = 0; lastHeard = 0;
   onDesync: ((frame: number) => void) | null = null;
+  /** the buttons of both fighters per tick as last simulated: final below the last tick both sides agree on (replays) */
+  readonly tape: [number[], number[]] = [[], []];
 
   constructor(side: 0 | 1, match: number, send: (p: Packet) => void, now: () => number = () => performance.now()) {
     this.side = side; this.match = match; this.send = send; this.now = now; this.lastHeard = now();
@@ -76,6 +80,7 @@ export class Rollback {
   private simulate(w: World, f: number): void {
     this.saves[f % RING] = cloneWorld(w);
     const a = this.mine[f] ?? 0, b = f < this.known ? this.theirs[f] : this.theirs[this.known - 1] ?? 0; this.used[f] = b;
+    this.tape[this.side][f] = a; this.tape[1 - this.side][f] = b;
     if (this.side === 0) step(w, a, b); else step(w, b, a);
   }
   private rewind(w: World, late: GameEvent[]): void {
@@ -111,6 +116,8 @@ export class Rollback {
     // forget what both sides know for sure
     const old = Math.min(this.acked, this.cur) - 64; if (old > 0) { delete this.mine[old]; delete this.theirs[old]; delete this.used[old]; }
   }
+  /** the last state that can never change any more: [ticks, hash of the world after them] (replays) */
+  settled(): [number, number] | null { let best: [number, number] | null = null; for (const [f, h] of this.hashes) if (!best || f > best[0]) best = [f, h]; return best; }
   /** keep the line alive while nothing is simulated */
   ping(): void { this.flush(); }
 }

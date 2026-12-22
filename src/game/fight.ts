@@ -25,6 +25,8 @@ export class FightRunner {
   onTick: ((w: World) => void) | null = null;
   /** replaces the local simulation step (online play); returns false while it has to wait for the opponent */
   stepper: ((w: World) => boolean) | null = null;
+  /** the buttons of both sides per tick, for a replay */
+  tape: [number[], number[]] | null = null;
   constructor(w: World, scene: FightScene, sources: [Source, Source]) { this.w = w; this.scene = scene; this.sources = sources; }
 
   slowmo(to: number, seconds: number): void { this.slow = { left: seconds, to }; audio.muffle(0.55); audio.sfx('slowmo_in', { gain: 0.4 }); }
@@ -32,7 +34,7 @@ export class FightRunner {
   tick(): void {
     const w = this.w, v = this.scene.views;
     v[0].before(w.f[0]); v[1].before(w.f[1]);
-    let ran = true; if (this.stepper) ran = this.stepper(w); else step(w, this.sources[0].next(w), this.sources[1].next(w));
+    let ran = true; if (this.stepper) ran = this.stepper(w); else { const a = this.sources[0].next(w), b = this.sources[1].next(w); if (this.tape) { this.tape[0].push(a); this.tape[1].push(b); } step(w, a, b); }
     for (const e of w.events) { this.scene.event(e, w); if (e.e === 'ko') this.slowmo(0.22, 1.15); this.onEvent?.(e, w); }
     if (ran) this.onTick?.(w);
   }

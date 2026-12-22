@@ -15,16 +15,18 @@ import { cap, div, h, span, type Child } from '../dom.ts';
 import { level as strength } from '../level.ts';
 import { FightMode } from '../fightMode.ts';
 import { icon } from '../icon.ts';
-import { devices, Human, touch } from '../players.ts';
+import { devices, Human, schemeOf, touch } from '../players.ts';
 import { Show } from '../show.ts';
 import { menuScreen } from './menu.ts';
 import { pauseScreen } from './pause.ts';
 import { onlineScreen } from './online.ts';
 import { award } from '../medals.ts';
 import { CELLS, kitStyle, unlocked } from '../../game/roster.ts';
-import { isKit, kitDef } from '../../sim/moves/roster.ts';
 import { Grid } from './select.ts';
 import { CLIMATES, climateLabel, climateOpts } from '../../game/climate.ts';
+import { pickDef, type Pick } from '../../game/picks.ts';
+import { addRound, newReplay, simulate, type Replay } from '../../game/replay.ts';
+import { replayButtons, replaysScreen } from '../replay.ts';
 
 export const STAGES: [StageId, T, MusicName][] = [['yard', tr('Front Yard', 'Vorgarten'), 'yard'], ['market', tr('Christmas Market', 'Weihnachtsmarkt'), 'market'], ['factory', tr('Santa\'s Workshop', 'Santas Werkstatt'), 'factory'], ['summit', tr('Climate Summit', 'Klimagipfel'), 'summit'], ['basement', tr('Ruprecht\'s Basement', 'Ruprechts Keller'), 'ruprecht'], ['training', tr('The Freezer', 'Die Tiefkühltruhe'), 'training'], ['suburb', tr('Suburbia in March', 'Vorstadt im März'), 'yard'], ['ski', tr('Ski Resort, Snow Not Included', 'Skigebiet ohne Schnee'), 'market'], ['glacier', tr('The Last Glacier', 'Der letzte Gletscher'), 'summit'], ['easter', tr('Easter Bonfire', 'Osterfeuer'), 'boss'], ['skihall', tr('Indoor Ski Hall, Desert Edition', 'Skihalle in der Wüste'), 'summit'], ['depot', tr('Frozen Goods Distribution Centre', 'Tiefkühl-Logistikzentrum'), 'factory']];
 const HATS = ['none', 'tophat', 'santa', 'cone', 'chef', 'ushanka', 'party', 'beer', 'crown', 'halo', 'viking', 'propeller', 'headset', 'bucket', 'duck'] as const;
@@ -35,10 +37,8 @@ type Row = (typeof ROWS)[number];
 const rnd = <X>(a: readonly X[]): X => a[Math.floor(Math.random() * a.length)];
 export const randomLoadout = (): Loadout => ({ armL: rnd(ARMS), armR: rnd(ARMS), head: rnd(HEADS), base: rnd(BASES), back: rnd(BACKS), hat: rnd(HATS) });
 
-export interface Pick { who: string; load: Loadout }
+export { pickDef, type Pick } from '../../game/picks.ts';
 export const roster = (): string[] => CELLS.filter((id) => id !== 'random' && unlocked(id, save.beaten));
-/** the seven of the start roster fight with their own systems (src/sim/kits.ts); everybody else as in part 1 */
-export const pickDef = (p: Pick, name: string): FighterDef => (p.who === 'own' ? buildDef(name, name, p.load) : isKit(p.who) ? kitDef(p.who) : { ...foeDef(opponent(p.who)), traits: opponent(p.who).boss ? foeDef(opponent(p.who)).traits : [] });
 export const pickName = (p: Pick, i: 0 | 1): string => (p.who === 'own' ? t(i ? tr('PLAYER 2', 'SPIELER 2') : tr('PLAYER 1', 'SPIELER 1')) : t(opponent(p.who).name));
 
 /** one column of the setup: rows for the parts, controlled by its own device */
@@ -156,14 +156,18 @@ export async function versusSetup(cpu: boolean): Promise<Screen> {
 }
 
 /** wx: index into CLIMATES (thaw and weather), 0 = the forecast of the stage */
-export interface Duel { picks: [Pick, Pick]; cpu: number; stage: number; best: number; wins: [number, number]; wx?: number }
+export interface Duel { picks: [Pick, Pick]; cpu: number; stage: number; best: number; wins: [number, number]; wx?: number; rec?: Replay }
 export async function duel(d: Duel): Promise<void> {
+  // every match is recorded: a new replay with the first round, the same one for the rounds after it
+  if (!d.rec || d.wins[0] + d.wins[1] === 0) d.rec = newReplay({ mode: d.cpu < 0 ? 'sofa' : 'cpu', picks: d.picks, names: [pickName(d.picks[0], 0), pickName(d.picks[1], 1)], schemes: [schemeOf(0), d.cpu < 0 ? schemeOf(1) : null], stage: STAGES[d.stage][0], best: d.best });
+  const rec = d.rec, seed = (Math.random() * 1e9) | 0;
   await app.go(async () => {
     const defs: [FighterDef, FighterDef] = [pickDef(d.picks[0], 'P1'), pickDef(d.picks[1], 'P2')], st = STAGES[d.stage], o1 = d.picks[1].who, round = d.wins[0] + d.wins[1] + 1, info = (i: 0 | 1) => ({ name: pickName(d.picks[i], i), title: d.picks[i].who === 'own' ? '' : t(opponent(d.picks[i].who).title), wins: d.wins[i] }), voice = (i: 0 | 1) => (d.picks[i].who === 'own' ? 'snowman' : opponent(d.picks[i].who).voice);
     const m = await FightMode.create({
       defs, info: [info(0), info(1)], stage: st[0], music: st[2], voices: [voice(0), voice(1)], intro: 'short', humans: d.cpu < 0 ? [0, 1] : [0], opts: climateOpts(CLIMATES[d.wx ?? 0] ?? 'forecast', st[0]), rounds: d.best, round: d.best > 1 ? round : 0,
       sources: () => [new Human(0, d.cpu < 0), d.cpu < 0 ? new Human(1, true) : new Cpu(1, d.cpu, o1 === 'own' ? STYLES.balanced : kitStyle(o1) ?? opponent(o1).style, Date.now() & 0xffff)],
-      onEnd: (w) => roundOver(d, w), onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Back to the setup', 'Zurück zur Auswahl')), onQuit: () => void app.go(() => versusSetup(d.cpu >= 0)), defs, restart: () => void duel({ ...d, wins: [0, 0] }) })),
+      seed, prepare: (fm) => { fm.run.tape = [[], []]; },
+      onEnd: (w, fm) => { if (fm.run.tape) { addRound(rec, seed, w, fm.run.tape[0], fm.run.tape[1]); if (import.meta.env.DEV && !simulate(rec, rec.rounds.length - 1).ok) console.warn('replay: the recorded round does not play back to the same world'); } roundOver(d, w); }, onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Back to the setup', 'Zurück zur Auswahl')), onQuit: () => void app.go(() => versusSetup(d.cpu >= 0)), defs, restart: () => void duel({ ...d, wins: [0, 0] }) })),
     });
     return m.screen;
   });
@@ -174,11 +178,11 @@ function roundOver(d: Duel, w: World): void {
   if (d.wins[0] < d.best && d.wins[1] < d.best) { void duel(d); return; }
   const draw = d.wins[0] === d.wins[1], who = d.wins[0] > d.wins[1] ? 0 : 1; void audio.music('victory'); if (!draw) audio.announce(who ? 'player_2' : 'player_1');
   app.push({ el: div('scr finish duel-end', h('h1', null, draw ? t(tr('DRAW. BORING.', 'UNENTSCHIEDEN. LANGWEILIG.')) : t(tr(`${pickName(d.picks[who], who)} WINS`, `${pickName(d.picks[who], who)} GEWINNT`))), h('p', { class: 'obit' }, draw ? t(tr('Two puddles. One winner: the floor.', 'Zwei Pfützen. Ein Sieger: der Boden.')) : t(tr('The other one was having an off decade.', 'Der andere hatte ein schlechtes Jahrzehnt.'))), div('score', `${d.wins[0]} : ${d.wins[1]}`),
-    div('row', h('button', { class: 'btn big is-first', click: () => void duel({ ...d, wins: [0, 0] }) }, t(tr('Rematch', 'Revanche'))), h('button', { class: 'btn', click: () => void app.go(() => versusSetup(d.cpu >= 0)) }, t(tr('Other parts', 'Andere Teile'))), h('button', { class: 'btn', click: () => void app.go(() => menuScreen()) }, t(tr('Menu', 'Menü'))))) });
+    div('row', h('button', { class: 'btn big is-first', click: () => void duel({ ...d, wins: [0, 0] }) }, t(tr('Rematch', 'Revanche'))), h('button', { class: 'btn', click: () => void app.go(() => versusSetup(d.cpu >= 0)) }, t(tr('Other parts', 'Andere Teile'))), h('button', { class: 'btn', click: () => void app.go(() => menuScreen()) }, t(tr('Menu', 'Menü')))), d.rec ? replayButtons(d.rec, { watch: true }) : null) });
 }
 
 export function versusMenu(): Screen {
   const e = (n: T, sub: T, ic: string, f: () => void, first = false) => h('button', { class: `entry${first ? ' is-first' : ''}`, click: () => { audio.sfx('ui_select'); f(); } }, h('i', { class: 'ic', html: icon(ic) }), h('span', null, t(n)), h('small', null, t(sub)));
-  const s: Screen = { el: div('scr sub', div('menu', h('h2', null, t(tr('VERSUS', 'DUELL'))), e(tr('Two players', 'Zwei Spieler'), tr('One sofa, one keyboard, no mercy', 'Ein Sofa, eine Tastatur, keine Gnade'), 'versus', () => void app.go(() => versusSetup(false)), true), e(tr('Against the computer', 'Gegen den Computer'), tr('It does not get tired. You do.', 'Der wird nicht müde. Du schon.'), 'robovac', () => void app.go(() => versusSetup(true))), e(tr('Online', 'Online'), tr('Insult people in other countries', 'Leute in anderen Ländern beleidigen'), 'online', () => void app.go(() => onlineScreen())), e(tr('Back', 'Zurück'), tr('Chicken', 'Feigling'), 'arrow', () => app.close(s)))), back: () => app.close(s) };
+  const s: Screen = { el: div('scr sub', div('menu', h('h2', null, t(tr('VERSUS', 'DUELL'))), e(tr('Two players', 'Zwei Spieler'), tr('One sofa, one keyboard, no mercy', 'Ein Sofa, eine Tastatur, keine Gnade'), 'versus', () => void app.go(() => versusSetup(false)), true), e(tr('Against the computer', 'Gegen den Computer'), tr('It does not get tired. You do.', 'Der wird nicht müde. Du schon.'), 'robovac', () => void app.go(() => versusSetup(true))), e(tr('Online', 'Online'), tr('Insult people in other countries', 'Leute in anderen Ländern beleidigen'), 'online', () => void app.go(() => onlineScreen())), e(tr('Replays', 'Replays'), tr('Watch it again. With the VAR.', 'Noch mal ansehen. Mit Videobeweis.'), 'book', () => app.push(replaysScreen())), e(tr('Back', 'Zurück'), tr('Chicken', 'Feigling'), 'arrow', () => app.close(s)))), back: () => app.close(s) };
   return s;
 }

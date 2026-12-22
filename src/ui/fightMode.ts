@@ -37,6 +37,10 @@ export interface FightSetup {
   humans?: (0 | 1)[];
   /** called right before the first frame, e.g. to replace the stepper */
   prepare?(m: FightMode): void;
+  /** the letters of the control schemes where the sources do not know them (the opponent online, a replay) */
+  schemes?: [Scheme | null, Scheme | null];
+  /** nobody plays, everybody watches (replays): no buttons on the screen */
+  watch?: boolean;
 }
 const LINES = { ready: tr('READY?', 'BEREIT?'), fight: tr('FIGHT!', 'LOS!'), round: tr('ROUND', 'RUNDE'), final: tr('FINAL ROUND', 'LETZTE RUNDE'), ko: 'K.O.', dko: tr('DOUBLE K.O.', 'DOPPEL-K.O.'), time: tr('TIME UP', 'ZEIT UM'), perfect: tr('PERFECT', 'MAKELLOS'), boss: tr('BOSS FIGHT', 'BOSSKAMPF'), skip: tr('press any button to skip', 'beliebige Taste zum Überspringen') };
 
@@ -82,6 +86,7 @@ export class FightMode implements Mode {
   private schemeAt(i: 0 | 1): Scheme | null {
     const src = this.run.sources[i], H = this.o.humans ?? [0];
     if (src instanceof Human) return src.scheme;
+    if (this.o.schemes) return this.o.schemes[i];
     return H.includes(i) ? schemeOf(H.length > 1 ? i : 0) : null;
   }
   tags(): void {
@@ -151,7 +156,8 @@ export class FightMode implements Mode {
     else { h.announce(t(LINES.ready), 'round', 750); audio.announce('ready'); }
     audio.sfx('round_start');
   }
-  private begin(): void { this.started = true; this.w.opts.intro = this.w.phaseT; this.scene.camera.look(null, 6); }
+  /** the fight starts with the next tick; written so that a replay with this value from the start does the same */
+  private begin(): void { this.started = true; this.w.opts.intro = this.w.phaseT + 1; this.scene.camera.look(null, 6); }
   /** any button during the entrance */
   skip(): void { if (this.started || this.it < 0.5 || this.stepNo > 10) return; this.stepNo = 10; this.it = Math.max(this.it, 4.6); }
 

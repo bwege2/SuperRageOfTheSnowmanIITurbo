@@ -70,7 +70,7 @@ class TouchPad {
   private frame(): void {
     this.refresh(); this.build();
     const m = app.mode as FightMode | null, fight = !!m && 'run' in m && 'hud' in m ? m : null;
-    const show = touch.on && !!fight && app.top === fight.screen && !app.busy;
+    const show = touch.on && !!fight && app.top === fight.screen && !app.busy && !fight.o.watch;
     if (show !== this.shown || fight !== this.fight) { this.shown = show; this.fight = fight; this.el.classList.toggle('on', show); if (!show) this.release(); }
     // the back button of the menus: wherever a screen can be left
     this.back.classList.toggle('on', touch.on && !show && !app.busy && !!app.top?.back && !(fight && app.top === fight.screen));

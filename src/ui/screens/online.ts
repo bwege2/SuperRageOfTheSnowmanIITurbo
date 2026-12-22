@@ -6,7 +6,7 @@ import { FOES, opponent } from '../../game/opponents.ts';
 import { persist, save } from '../../game/save.ts';
 import { INSULTS, nameOf, randomName, type NameId } from '../../net/insults.ts';
 import { anybody, CODE_LETTERS, host, join, LinkError, type Link, type Msg, type NetError } from '../../net/link.ts';
-import { DELAY, Rollback, type Packet } from '../../net/rollback.ts';
+import { DELAY, NET_VERSION, Rollback, type Packet } from '../../net/rollback.ts';
 import { IN, type Loadout, type World } from '../../sim/types.ts';
 import { STARTER } from '../../sim/loadout.ts';
 import { app, type Screen } from '../app.ts';
@@ -19,8 +19,6 @@ import { award } from '../medals.ts';
 import { LISTS, Pair, pickDef, Picker, roster, STAGES, type Pick } from './versus.ts';
 import { climateOpts } from '../../game/climate.ts';
 
-/** raise this whenever the simulation changes: two versions would drift apart */
-export const NET_VERSION = 2;
 const INTRO = 150;
 const ERR: Record<NetError, T> = {
   nobody: tr('Nobody there. Check the code, or your friendships.', 'Da ist niemand. Prüf den Code oder deine Freundschaften.'),
