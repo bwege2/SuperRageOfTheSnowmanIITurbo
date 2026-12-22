@@ -2,7 +2,7 @@
 // every hint comes from the moment it is meant for and from nothing else, it never changes the fight, and an old save
 // without the new fields still loads. Called from tools/test.ts.
 import { arena, D, IN } from './lab.ts';
-import { calm, HINTS, HintWatch, type HintId } from '../src/game/hints.ts';
+import { calm, FLOW, HINTS, HintFlow, HintWatch, lifeOf, type HintId } from '../src/game/hints.ts';
 import { defaults } from '../src/game/save.ts';
 import { kitDef } from '../src/sim/moves/roster.ts';
 import { step } from '../src/sim/step.ts';
@@ -105,5 +105,23 @@ export function hintChecks(ok: Ok): void {
     for (let i = 0; i < 1800; i++) { const x = rnd(), y = rnd() ^ 0x55; step(a, x, y); t.run(1, rnd2(), rnd2() ^ 0x55); }
     ok(hashWorld(a) === hashWorld(b), 'watching for hints does not change a single snowflake');
     void cloneWorld;
+  }
+  {
+    // when the card comes and goes: Föhn is asked a moment after FIGHT!, the card waits for a calm moment, a hit takes it away
+    const w = live({ weather: 'foehn' }), read: [HintId, boolean][] = [], log: string[] = [];
+    const f = new HintFlow(new HintWatch([0], () => false), { show: (a, again) => log.push(`${again ? 'again' : 'show'} ${a.id}`), hide: (cut) => log.push(cut ? 'cut' : 'gone'), read: (id, full) => read.push([id, full]) });
+    const run = (n: number) => { for (let i = 0; i < n; i++) { step(w, 0, 0); for (const e of w.events) f.event(e, w); f.tick(w); } };
+    run(FLOW.FIRST + FLOW.QUIET - 2); ok(log.length === 0, 'no card in the first second of a fight');
+    run(4); ok(log[0] === 'show wx:foehn' && f.cur?.id === 'wx:foehn', 'then the weather card, in a calm moment');
+    run(30); const had = f.shown; f.event({ e: 'hit', by: 1, to: 0, dmg: 10, x: 0, y: 1, kind: 'light', blocked: false } as unknown as GameEvent, w);
+    ok(log[1] === 'cut' && !f.cur && read.length === 0, 'a hit takes the card away at once, before it was read');
+    for (let i = 0; i < FLOW.QUIET + 5 && !f.cur; i++) run(1);
+    ok(log[2] === 'again wx:foehn', 'it comes back in the next calm moment, without the page sound');
+    run(lifeOf({ id: 'wx:foehn', side: 0 }) - had - 2); ok(f.cur?.id === 'wx:foehn', 'and stays for the time it had left');
+    run(3); ok(log[3] === 'gone' && read[0]?.[0] === 'wx:foehn' && read[0][1], 'then it fades out and counts as read');
+    run(FLOW.GAP + FLOW.QUIET + 10); ok(log.length === 4, 'one hint per moment, and nothing more to say');
+    const g = new HintFlow(new HintWatch([0], () => false), { show: () => {}, hide: () => {}, read: (id, full) => read.push([id, full]) }), x = live({ weather: 'sleet' });
+    for (let i = 0; i < FLOW.TRIES * 200; i++) { step(x, 0, 0); f.tick(x, false); g.tick(x); if (g.cur && g.shown === 10) g.event({ e: 'hit' } as GameEvent, x); }
+    ok(read.length === 2 && read[1][0] === 'wx:sleet' && !read[1][1], `a card cut short ${FLOW.TRIES} times gives up for this fight, unread`);
   }
 }

@@ -5,7 +5,7 @@ import { THAW } from '../sim/consts.ts';
 import { CRIT } from '../sim/moves/critmass.ts';
 import { levelAt } from '../sim/thaw.ts';
 import type { GameEvent, KitId, Slot, SnowKind, World } from '../sim/types.ts';
-import { tr, type T } from './lang.ts';
+import { t, tr, type T } from './lang.ts';
 
 export interface Hint {
   /** a short name, shown next to the key caps */
@@ -110,4 +110,47 @@ export class HintWatch {
 /** a moment in which a card can come up: nobody is hit, frozen or in a film */
 export function calm(w: World): boolean {
   return w.phase === 'fight' && !w.cine && w.freeze <= 0 && w.f.every((f) => f.hitstop <= 0 && f.combo === 0 && f.state !== 'hit' && f.state !== 'airhit' && f.state !== 'thrown');
+}
+
+/** in ticks: a card counts as read after READ, waits GAP after the last one, FIRST after FIGHT! and QUIET after the last hit;
+ *  a card cut short by a hit comes back in the next calm moment with the time it had, at most TRIES times */
+export const FLOW = { READ: 100, GAP: 130, QUIET: 36, FIRST: 60, TRIES: 5 };
+/** about as long as it takes to read the line twice, 5 to 8 seconds */
+export const lifeOf = (a: Ask): number => Math.round(60 * Math.min(8, Math.max(5, 2.5 + t(HINTS[a.id].line).length / 25)));
+/** what the flow asks of the card: draw it (`again` after a hit cut it short), take it away (at once or fading), keep it as read (`full`: it was on long enough) */
+export interface FlowUi { show(a: Ask, again: boolean): void; hide(cut: boolean): void; read(id: HintId, full: boolean): void }
+/** When a card comes and goes: one at a time, only in a calm moment, gone after its time, at once with a hit, a super flash, a
+ *  film or the end of the round. Counts in ticks of the fight, so a pause stops it. The card itself only draws (ui/hints.ts). */
+export class HintFlow {
+  readonly watch: HintWatch; cur: Ask | null = null; shown = 0;
+  private life = 0; private gap = FLOW.FIRST; private quiet = 0; private tries = new Map<HintId, number>(); private had = new Map<HintId, number>();
+  private ui: FlowUi;
+  constructor(watch: HintWatch, ui: FlowUi) { this.watch = watch; this.ui = ui; }
+  event(e: GameEvent, w: World): void {
+    this.watch.event(e, w);
+    // gone at once, before the hit-stop shows anything
+    if (e.e === 'hit') { this.quiet = 0; this.end(true); }
+  }
+  /** `on` = the switch in the options */
+  tick(w: World, on = true): void {
+    this.watch.tick(w);
+    if (!on) { this.end(false); return; }
+    if (this.cur) {
+      this.shown++;
+      if (w.phase !== 'fight' || w.cine || w.freeze > 0) this.end(true); else if (this.shown >= this.life) this.end(false);
+      return;
+    }
+    if (this.gap > 0) { this.gap--; return; }
+    if (!calm(w)) { this.quiet = 0; return; }
+    if (++this.quiet < FLOW.QUIET) return;
+    const a = this.watch.next(); if (!a) return;
+    this.cur = a; this.shown = 0; this.life = lifeOf(a) - (this.had.get(a.id) ?? 0); this.ui.show(a, this.tries.has(a.id));
+  }
+  private end(cut: boolean): void {
+    const a = this.cur; if (!a) return; this.cur = null; this.ui.hide(cut);
+    // cut short before anybody could read it: back in the next calm moment with the time it had, but not for ever
+    const n = (this.tries.get(a.id) ?? 0) + 1, had = (this.had.get(a.id) ?? 0) + this.shown; this.tries.set(a.id, n); this.had.set(a.id, had);
+    const full = had >= FLOW.READ; this.gap = full ? FLOW.GAP : 0;
+    if (full || n >= FLOW.TRIES) this.ui.read(a.id, full); else this.watch.again(a);
+  }
 }
