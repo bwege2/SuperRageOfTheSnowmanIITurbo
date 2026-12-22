@@ -572,6 +572,8 @@ html.is-touch, html.is-touch body { touch-action:pan-x pan-y; -webkit-text-size-
 /* the buttons stay above the Rage bars: they move up by the letterbox of the 16:9 picture plus the height of the bar */
 .t-keys { transform:translateY(calc(-1 * (max(0px, (100vh - 56.25vw) / 2) + min(8vh, 4.5vw)))); }
 /* four small buttons in one row under the main menu (part 2) */
+/* in windows wider than 16:9 (phones held sideways, browsers with toolbars) the logo grows with the width and pushed the small buttons under the news ticker: it stays as big as in 16:9 */
+.main .logo { max-width:calc(var(--u)*50); }
 .main .menu-small { gap:calc(var(--u)*.9); } .main .menu-small .btn { flex:1 1 auto; min-width:0; padding-left:calc(var(--u)*.9); padding-right:calc(var(--u)*.9); font-size:calc(var(--u)*2.05); }
 /* the badge of the trip entry sits like a sticker on its top left corner: the slanted right end would cut it off */
 .entry .trip-badge { left:calc(var(--u)*.2); right:auto; top:calc(var(--u)*.2); transform:rotate(-9deg); font-size:calc(var(--u)*1.55); z-index:2; }
