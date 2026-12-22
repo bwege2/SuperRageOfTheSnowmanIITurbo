@@ -1,5 +1,5 @@
 // The playable roster against each other: computer against computer, same level, both sides played equally often.
-//   node tools/roster.ts [n=40] [level=0.6] [only=bernd,karen]
+//   node tools/roster.ts [n=40] [level=0.6] [only=bernd,karen] [wx=off|forecast|thaw|foehn|sleet|sunhole] [stage=id] (thaw and weather of M3)
 // Prints the matrix of win rates (row against column), the average of each row, and how often each system
 // event and each special that hit happened per fight (so that a system the computer never uses shows up).
 import { D } from './lab.ts';
@@ -10,21 +10,22 @@ import { KITS, kitDef } from '../src/sim/moves/roster.ts';
 import { step } from '../src/sim/step.ts';
 import type { FighterDef, KitId } from '../src/sim/types.ts';
 import { createWorld } from '../src/sim/world.ts';
+import { climate } from './duel.ts';
 
 const arg = (k: string, d: string) => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1) ?? d;
-const n = Number(arg('n', '40')), level = Number(arg('level', '0.6')), only = arg('only', '').split(',').filter(Boolean);
+const n = Number(arg('n', '40')), level = Number(arg('level', '0.6')), only = arg('only', '').split(',').filter(Boolean), wx = arg('wx', 'off'), stage = arg('stage', '');
 const ids = ['own', ...KITS];
 const style = (id: string): Style => (id === 'own' ? STYLES.balanced : kitStyle(id) ?? opponent(id).style);
 const def = (id: string): FighterDef => (id === 'own' ? D() : kitDef(id as KitId));
 
 function fight(a: string, b: string, seed: number) {
-  const w = createWorld([def(a), def(b)], { time: 99 }, seed), A = new Cpu(0, level, style(a), seed), B = new Cpu(1, level, style(b), seed + 5);
+  const w = createWorld([def(a), def(b)], { time: 99, ...climate(wx, stage, seed) }, seed), A = new Cpu(0, level, style(a), seed), B = new Cpu(1, level, style(b), seed + 5);
   const ev: [Record<string, number>, Record<string, number>] = [{}, {}];
   for (let i = 0; i < 99 * 60 + 900 && w.phase !== 'over'; i++) {
     step(w, A.next(w), B.next(w));
     for (const e of w.events) {
       if (e.e === 'trait') ev[e.who][e.id] = (ev[e.who][e.id] ?? 0) + 1;
-      else if (e.e === 'flash' && e.level === 3) ev[e.who].rage3 = (ev[e.who].rage3 ?? 0) + 1;
+      else if (e.e === 'flash' && e.level >= 2) ev[e.who][`rage${e.level}`] = (ev[e.who][`rage${e.level}`] ?? 0) + 1;
       else if (e.e === 'hit') { const s = Object.entries(w.defs[e.by].moves).find(([, m]) => m?.id === e.move || m?.proj?.some(([, p]) => p !== 'random' && (p.id === e.move || p.alt?.some((q) => q.id === e.move))))?.[0]; if (s?.startsWith('sp')) ev[e.by][s] = (ev[e.by][s] ?? 0) + 1; }
     }
   }

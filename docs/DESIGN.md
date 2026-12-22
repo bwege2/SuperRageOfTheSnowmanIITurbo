@@ -154,7 +154,18 @@ blow, wall splat), Melt Reversal (get out of blocking), Overdrive specials. Empt
 chip damage, no gauge moves until it has refilled.
 
 ### Rage gauge (3 bars)
-Level 1 **Snowball Effect**: turn into a giant rolling snowball. Level 3: cinematic finisher of the right weapon.
+Level 1 **Snowball Effect**: turn into a giant rolling snowball. Level 2 **Critical Mass** (part 2, forward + Rage, everybody):
+a bowled snowball rolls the opponent up, grows with every hit and ends as a small avalanche that buries him for a moment.
+Level 3: cinematic finisher of the right weapon. Rage alone takes the biggest one the gauge pays for.
+
+### Thaw, kinds of snow, weather (part 2, M3)
+A versus round starts in winter and ends in March: the thaw goes from 0 to about 0.75 in 99 s, hits and fire speed it up.
+Snow → powder → slush (everything slides further) → grass (patches where no pile can lie, deterministic from the seed).
+Piles come in kinds, decided by stage, thaw and the hit: powder (walk through it to pick it up), packing snow (next
+snowball or special +30 %), artificial snow (a lot, melts twice as fast), yellow snow (never pick it up). Each stage has
+its forecast (Föhn: wind pushes fighters and projectiles; sleet: showers that hurt both a little; sun hole: one place
+thaws much faster), the versus bar can change it, indoors nothing thaws. Thermometer in the HUD, all of it in the sim
+state (`src/sim/thaw.ts`), so online and replays stay in step. Balance with thaw: `tools/roster.ts wx=forecast`.
 
 ### Combos
 Lights chain into each other and into the right arm, normals cancel into specials, specials into Rage moves. Powder Rush
