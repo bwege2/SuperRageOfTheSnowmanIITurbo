@@ -48,7 +48,7 @@ export class Rollback {
     if (p.m !== this.match) return; const t = this.now(); this.lastHeard = t;
     for (let i = 0; i < p.v.length; i++) {
       const f = p.f + i; if (f !== this.known) continue;
-      this.theirs[f] = p.v[i]; this.known++;
+      this.theirs[f] = p.v[i]; this.tape[1 - this.side][f] = p.v[i]; this.known++;
       if (f < this.cur && this.used[f] !== p.v[i]) this.wrong = Math.min(this.wrong, f);
     }
     if (p.a > this.acked) this.acked = p.a;
@@ -116,6 +116,8 @@ export class Rollback {
     // forget what both sides know for sure
     const old = Math.min(this.acked, this.cur) - 64; if (old > 0) { delete this.mine[old]; delete this.theirs[old]; delete this.used[old]; }
   }
+  /** ticks whose buttons are known on both sides: they never change any more (spectators get them) */
+  get confirmed(): number { return Math.min(this.known, this.cur); }
   /** the last state that can never change any more: [ticks, hash of the world after them] (replays) */
   settled(): [number, number] | null { let best: [number, number] | null = null; for (const [f, h] of this.hashes) if (!best || f > best[0]) best = [f, h]; return best; }
   /** keep the line alive while nothing is simulated */

@@ -2,7 +2,9 @@
 // directly between the two browsers. A second kind of link (BroadcastChannel) connects two tabs for tests.
 import type { DataConnection, Peer } from 'peerjs';
 
-export interface Link { host: boolean; send(m: unknown): void; on: (m: Msg) => void; closed: () => void; close(): void }
+export interface Link { host: boolean; send(m: unknown): void; on: (m: Msg) => void; closed: () => void; close(): void; viewers?: Viewers }
+/** the host's room also lets people in who only watch: whoever handles them sets on */
+export interface Viewers { on: ((l: Link) => void) | null }
 export type Msg = { k: string } & Record<string, any>;
 export type NetError = 'nobody' | 'broker' | 'busy' | 'blocked';
 export class LinkError extends Error { readonly why: NetError; constructor(why: NetError) { super(why); this.why = why; } }
@@ -30,6 +32,21 @@ function wrap(p: Peer, c: DataConnection, host: boolean): Link {
   return l;
 }
 export interface Waiting { code: string; link: Promise<Link>; cancel(): void }
+/** a spectator's line: closing it leaves the room of the host open */
+function viewerLink(c: DataConnection): Link {
+  let dead = false; const l: Link = { host: true, send: (m) => { if (c.open && !dead) c.send(m); }, on: () => {}, closed: () => {}, close: () => { dead = true; c.close(); } };
+  const bye = () => { if (dead) return; dead = true; l.closed(); };
+  c.on('data', (m) => { if (!dead) l.on(m as Msg); }); c.on('close', bye); c.on('error', bye);
+  return l;
+}
+/** connections to a room: the first player is the opponent, everybody who knocks with watch: true is a spectator */
+function door(p: Peer, ok: (l: Link) => void): void {
+  const hub: Viewers = { on: null }; let first = true;
+  p.on('connection', (c) => { c.once('open', () => {
+    if ((c.metadata as { watch?: boolean } | undefined)?.watch) { if (hub.on) hub.on(viewerLink(c)); else c.close(); return; }
+    if (!first) { c.close(); return; } first = false; const l = wrap(p, c, true); l.viewers = hub; ok(l);
+  }); });
+}
 const OPT = { reliable: false, serialization: 'json' } as const;
 
 /** open a room and wait for somebody */
@@ -38,7 +55,7 @@ export async function host(code = newCode()): Promise<Waiting> {
   for (let i = 0; ; i++) {
     try {
       const p = await peer(PREFIX + code); let no: (e: Error) => void = () => {};
-      const link = new Promise<Link>((ok, bad) => { no = bad; p.on('connection', (c) => { c.once('open', () => { ok(wrap(p, c, true)); }); }); p.on('error', () => bad(new LinkError('broker'))); });
+      const link = new Promise<Link>((ok, bad) => { no = bad; door(p, ok); p.on('error', () => bad(new LinkError('broker'))); });
       link.catch(() => {}); return { code, link, cancel: () => { p.destroy(); no(new LinkError('nobody')); } };
     } catch (e) { if ((e as LinkError).why !== 'busy' || i > 3) throw e; code = newCode(); }
   }
@@ -48,6 +65,16 @@ export async function join(code: string, patience = 12000): Promise<Link> {
   const p = await peer();
   return new Promise((ok, no) => {
     const c = p.connect(PREFIX + code.toUpperCase(), OPT), t = setTimeout(() => { p.destroy(); no(new LinkError('nobody')); }, patience);
+    p.on('error', (e) => { clearTimeout(t); p.destroy(); no(new LinkError((e as { type?: string }).type === 'peer-unavailable' ? 'nobody' : 'broker')); });
+    c.once('open', () => { clearTimeout(t); ok(wrap(p, c, false)); });
+  });
+}
+/** a spectator: knocks at a room and only listens */
+export async function watchRoom(code: string, patience = 12000): Promise<Link> {
+  if (local()) return localWatch(code);
+  const p = await peer();
+  return new Promise((ok, no) => {
+    const c = p.connect(PREFIX + code.toUpperCase(), { ...OPT, metadata: { watch: true } }), t = setTimeout(() => { p.destroy(); no(new LinkError('nobody')); }, patience);
     p.on('error', (e) => { clearTimeout(t); p.destroy(); no(new LinkError((e as { type?: string }).type === 'peer-unavailable' ? 'nobody' : 'broker')); });
     c.once('open', () => { clearTimeout(t); ok(wrap(p, c, false)); });
   });
@@ -70,7 +97,7 @@ export async function anybody(say: (waiting: boolean) => void, signal: AbortSign
 async function hostExact(code: string): Promise<Waiting> {
   if (local()) return localHost(code);
   const p = await peer(PREFIX + code); let no: (e: Error) => void = () => {};
-  const link = new Promise<Link>((ok, bad) => { no = bad; p.on('connection', (c) => { c.once('open', () => ok(wrap(p, c, true))); }); }); link.catch(() => {});
+  const link = new Promise<Link>((ok, bad) => { no = bad; door(p, ok); }); link.catch(() => {});
   return { code, link, cancel: () => { p.destroy(); no(new LinkError('nobody')); } };
 }
 
@@ -87,9 +114,15 @@ function tabLink(ch: BroadcastChannel, host: boolean): Link {
   return l;
 }
 async function localHost(code: string): Promise<Waiting> {
-  const ch = new BroadcastChannel(PREFIX + code); let stop = () => {};
-  const link = new Promise<Link>((ok, no) => { stop = () => { ch.close(); no(new LinkError('nobody')); }; ch.onmessage = (e) => { if (e.data.knock) { ch.postMessage({ from: 'h', open: true }); ok(tabLink(ch, true)); } }; }); link.catch(() => {});
+  const ch = new BroadcastChannel(PREFIX + code), hub: Viewers = { on: null }; let stop = () => {};
+  // spectators knock with a number and get a channel of their own
+  ch.addEventListener('message', (e) => { if (!e.data.knock || !e.data.watch) return; const v = new BroadcastChannel(`${PREFIX}${code}-v${e.data.watch}`); if (!hub.on) { v.close(); return; } v.postMessage({ from: 'h', open: true }); hub.on(tabLink(v, true)); });
+  const link = new Promise<Link>((ok, no) => { stop = () => { ch.close(); no(new LinkError('nobody')); }; ch.onmessage = (e) => { if (e.data.knock && !e.data.watch) { ch.postMessage({ from: 'h', open: true }); const l = tabLink(ch, true); l.viewers = hub; ok(l); } }; }); link.catch(() => {});
   return { code, link, cancel: () => stop() };
+}
+function localWatch(code: string): Promise<Link> {
+  const id = Math.floor(Math.random() * 1e9).toString(36), v = new BroadcastChannel(`${PREFIX}${code.toUpperCase()}-v${id}`), main = new BroadcastChannel(PREFIX + code.toUpperCase());
+  return new Promise((ok, no) => { const t = setTimeout(() => { v.close(); no(new LinkError('nobody')); }, 1500); v.onmessage = (e) => { if (e.data.open) { clearTimeout(t); ok(tabLink(v, false)); } }; main.postMessage({ knock: true, watch: id }); setTimeout(() => main.close(), 1000); });
 }
 function localJoin(code: string): Promise<Link> {
   const ch = new BroadcastChannel(PREFIX + code.toUpperCase());
