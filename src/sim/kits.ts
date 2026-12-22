@@ -44,11 +44,11 @@ export const TILT = { max: 3, gap: 0.15, speed: 0.08, dmg: 0.1, slop: 3 };
 /** Steve's lag switch: frames, frame of the jump, distance behind the opponent; muted after a report */
 export const LAG = { total: 27, at: 10, behind: 0.95 }, MUTE = 300;
 /** Steve's salt water on the floor: width, frames, damage per second */
-export const BRINE = { w: 0.75, life: 600, dps: 240 };
+export const BRINE = { w: 0.9, life: 600, dps: 300 };
 /** states in which the plug can be pulled */
 const PLUG = new Set(['hit', 'airhit', 'crumple', 'wallsplat', 'dizzy']);
 /** Harald: stacks of the season, six percent each */
-export const SEASON = { max: 5, per: 0.08 };
+export const SEASON = { max: 5, per: 0.1 };
 /** Harald's gold foil: blows it takes, frames it lasts, frames until the next one, share of the damage that gets through */
 export const FOIL = { hits: 2, life: 480, cd: 720, take: 0.33, at: 20 };
 /** the stolen nose lies behind him for 15 seconds; eggs: frame, distances, frames on the floor, reach of a dud */

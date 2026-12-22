@@ -323,7 +323,7 @@ export class Cpu {
   private kitReact(w: World, me: Fighter, d: FighterDef): number {
     const p = w.proj.find((q) => q.owner !== me.id && q.hitsLeft > 0 && q.def.kind !== 'static' && Math.abs(q.x - me.x) < 2.2 && Math.sign(me.x - q.x) === Math.sign(q.vx || 0));
     if (!p) return -1;
-    if (d.kit === 'klaus' && this.ball.uid !== p.uid && this.can(w, me, d, 'spB')) { this.ball.uid = p.uid; if (this.chance(lerp(0.2, 0.8, this.level))) return this.start(me, d, ['spB']); }
+    if (d.kit === 'klaus' && this.ball.uid !== p.uid && this.can(w, me, d, 'spB')) { this.ball.uid = p.uid; if (this.chance(lerp(0.4, 0.95, this.level))) return this.start(me, d, ['spB']); }
     return -1;
   }
   /** what the hints say, for every roster character; then what only one of them knows. -1 = nothing special to do */
@@ -340,6 +340,8 @@ export class Cpu {
     if (h.approach && dist > 1.5 && dist < 3.4 && this.chance(0.06 + 0.08 * st.special)) {
       const k = h.approach.filter((x) => this.can(w, me, d, x)); if (k.length) return this.start(me, d, [k[Math.floor(this.r() * k.length)]]);
     }
+    // a full bar: the level 3 of the roster falls on whoever stands still on the floor
+    if (me.rage >= RAGE_MAX && op.y <= 0 && op.state !== 'attack' && op.state !== 'dashF' && dist < 3.6 && this.chance(0.03 + 0.06 * lv)) return this.start(me, d, ['rage3']);
     switch (d.kit) {
       // keep them out: scream or roll away, call the manager when they come
       case 'karen':
@@ -371,10 +373,10 @@ export class Cpu {
         if (dist > 1.4 && dist < 3.2 && this.can(w, me, d, 'spD') && safe && this.chance(0.08)) return this.start(me, d, [me.frost > 3000 && this.chance(0.3) ? 'spD+' : 'spD']);
         if (dist < 2.4 && me.k3 === 0 && this.can(w, me, d, 'spB') && (op.state === 'dashF' || op.state === 'walkF' || op.state === 'air') && this.chance(0.15)) return this.start(me, d, ['spB']);
         break;
-      // glue down against people who keep their distance, get loose when they run away for good
+      // glue down where his long arms reach, get loose when they keep their distance
       case 'klaus':
-        if (me.k1 === 0 && dist > 1.3 && dist < 3.2 && safe && this.chance(0.12 + 0.1 * st.zoning)) return this.start(me, d, ['spD']);
-        if (me.k1 === 1 && dist > 3.6 && safe && this.chance(0.03)) return this.start(me, d, ['spD']);
+        if (me.k1 === 0 && dist > 1.1 && dist < 1.9 && safe && this.chance(0.12 + 0.1 * st.zoning)) return this.start(me, d, ['spD']);
+        if (me.k1 === 1 && dist > 2.7 && safe && this.chance(0.05)) return this.start(me, d, ['spD']);
         if (me.k1 === 1 && dist < 1.9 && op.y <= 0 && this.chance(0.3)) return this.start(me, d, this.string(d, me));
         if (dist > 1.6 && dist < 3.4 && this.can(w, me, d, 'spF') && this.chance(0.06)) return this.start(me, d, ['spF']);
         break;

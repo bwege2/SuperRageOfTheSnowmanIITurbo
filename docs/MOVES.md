@@ -586,7 +586,7 @@ Mass 9000, walks 3.5 m/s, jump 0.2
 
 ### Salty Steve
 
-Mass 10800, walks 2.8 m/s, jump 0.205
+Mass 11000, walks 2.8 m/s, jump 0.205
 
 | Input | Move | clip id | Startup | Active | Recovery | Damage | Level | Hit / block | Hit box (m) | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -612,7 +612,7 @@ Mass 10800, walks 2.8 m/s, jump 0.205
 
 ### Harald
 
-Mass 9600, walks 3.4 m/s, jump 0.226
+Mass 9800, walks 3.4 m/s, jump 0.226
 
 | Input | Move | clip id | Startup | Active | Recovery | Damage | Level | Hit / block | Hit box (m) | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|

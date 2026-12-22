@@ -29,14 +29,15 @@ function costume(id: CostumeId, name: string, l: { armL: ArmId; armR: ArmId; hea
   return d;
 }
 /** a boss body with the boss normals */
-function boss(id: BossId, name: string, hp: number, own: Set): FighterDef {
+function boss(id: BossId, name: string, hp: number, own: Set, dmg?: number): FighterDef {
   const b = BOSS_STATS[id], m = bossMoves(id);
   for (const s of OWN) delete m[s];
-  return {
+  const d: FighterDef = {
     key: id, name, boss: id, kit: id as KitId, loadout: { ...STARTER }, moves: { ...m, ...own }, maxHp: hp,
     walkF: 0.047 * b.speed, walkB: 0.035 * b.speed, dashF: { dur: 20, dist: 1.6 * b.speed }, dashB: { dur: 24, dist: 1.2 * b.speed, inv: 12 }, jumpV: 0.205, jumpG: 0.0107, jumpX: 0.055, airJumps: 0,
-    half: b.half, tall: b.tall, mods: { ...baseMods(), dmg: b.dmg ?? 1 }, traits: [], ...b.def, hints: undefined,
+    half: b.half, tall: b.tall, mods: { ...baseMods(), dmg: dmg ?? b.dmg ?? 1 }, traits: [], ...b.def, hints: undefined,
   };
+  return d;
 }
 
 // ------------------------------------------------------------------------------------------------ Bernd
@@ -46,7 +47,7 @@ function bernd(): FighterDef {
   const plane = (o: Partial<ProjDef> = {}) => shot('form', 'plane', { x: 0.65, y: 1.32, vx: 0.05, vy: -0.0004, w: 0.13, h: 0.08, life: 240, hp: 2, scale: 1.7, ...o }, { dmg: 640, stun: [27, 20], push: [0.45, 0.5], sfx: 'hit_slap', word: 'FORM 27B!' });
   const app = finalize({
     id: 'bernd.spf', name: 'Application', slot: 'spF', stance: 'stand', part: 'armL', clip: 'u.throw', total: 46, hits: [], motion: [[3, 8, 0.45]],
-    grab: { from: 9, to: 11, range: 1.2, dmg: 1650, id: 'stamp', fx: 'stamp', word: 'APPROVED!' }, hurt: [[7, 28, [0.1, 0.8, 0.95, 1.4]]], cues: [{ f: 3, sfx: 'throw_grab' }],
+    grab: { from: 9, to: 11, range: 1.1, dmg: 1650, id: 'stamp', fx: 'stamp', word: 'APPROVED!' }, hurt: [[7, 28, [0.1, 0.8, 0.95, 1.4]]], cues: [{ f: 3, sfx: 'throw_grab' }],
     info: 'Command grab: stamped and thrown out. Jump, or hit him first',
   });
   const filed = finalize({ id: 'bernd.spd', name: 'Resubmission', slot: 'spD', stance: 'stand', part: 'armL', clip: 'r.pan.sp', total: 44, hits: [], counter: { from: 4, to: 22, into: 'x1' }, cues: [{ f: 2, sfx: 'printer' }], info: 'Catches a blow. Three seconds later it comes back as a stamp. Throws beat it' });
@@ -163,7 +164,7 @@ function steve(): FighterDef {
   const salt = move('spD', 'steve.brine', 'Salt the Earth', { f: [18, 1, 24], part: 'body', clip: 'steve.sp', cancel: SP, proj: [[18, brine]], cues: [{ f: 12, sfx: 'salt_spray' }], info: 'Salt water on the floor: it melts whoever stands in it, and every snow pile of the other one' });
   const plug = move('spB', 'steve.plug', 'Pull the Plug', { f: [6, 5, 30], part: 'body', clip: 'steve.rage', inv: [[1, 18, 'all']], reload: 0, hit: { box: [-0.7, 0, 1.45, 2.3], dmg: 250, str: 4, push: [1.6, 1.6], launch: [0.09, 0.1], kd: 'soft', jug: [1, 1, 99], word: 'ALT+F4!', sfx: 'hit_electric', fx: 'hit_electric' }, cues: [{ f: 1, sfx: 'modem' }], info: 'Once per round, even in the middle of a combo against him: back and special' });
   const report = drop('report', 'report', 1.5, { dmg: 1700, str: 4, launch: [0.03, 0.15], kd: 'hard', stun: [40, 30], sfx: 'stamp', word: 'REPORTED!', stop: 18 }, { y: 4.2, vy: -0.13, life: 44, track: 10 });
-  return boss('steve', 'Salty Steve', 10800, {
+  return boss('steve', 'Salty Steve', 11000, {
     spN: b.spN, 'spN+': b['spN+'],
     spF: lag, 'spF+': spike,
     spD: salt, 'spD+': od(salt, 'spD+', 'Dead Sea Scrolls', { proj: [[18, brine], [24, { ...brine, vx: 0.04 }], [30, { ...brine, vx: 0.085 }]] }),
@@ -185,13 +186,13 @@ function bunny(): FighterDef {
   const eggs = finalize({ id: 'bunny.eggs', name: 'Egg Hunt', slot: 'spD', stance: 'crouch', part: 'body', clip: 'bunny.spd', total: 40, hits: [], cues: [{ f: 8, sfx: 'egg_throw' }, { f: 14, sfx: 'bunny_hop' }], info: 'Hides three eggs on the floor in front of him. One of them explodes. Jump, or guess' });
   const foil = finalize({ id: 'bunny.foil', name: 'Gold Foil', slot: 'spB', stance: 'stand', part: 'body', clip: 'u.taunt', total: 34, hits: [], cues: [{ f: 4, sfx: 'gift_open' }, { f: 20, sfx: 'cash_register' }], info: 'Wrapped in gold foil for eight seconds: the next two blows only do a third. Not again for twelve seconds' });
   const bomb = drop('hollow', 'hollow', 2.4, { dmg: 2700, str: 4, launch: [0.06, 0.18], kd: 'hard', stun: [40, 30], fx: 'explosion', sfx: 'explosion', word: 'EASTER IS CANCELLED!', stop: 20 }, { y: 4.4, vy: -0.11, life: 50, track: 14, w: 0.5, h: 0.5 });
-  return boss('bunny', 'Harald', 9600, {
+  return boss('bunny', 'Harald', 9800, {
     spN: b.spN, 'spN+': b['spN+'],
     spF: heist, 'spF+': { ...heist, id: 'bunny.heist+', slot: 'spF+', name: 'Grand Carrot Heist', cost: { frost: 2000 }, inv: [[1, 16, 'strike']], grab: { ...heist.grab!, range: 1.35, dmg: 1000 }, cues: [{ f: 1, sfx: 'ex', vfx: 'ex', y: 1 }, ...heist.cues!] },
     spD: eggs, 'spD+': { ...eggs, id: 'bunny.eggs+', slot: 'spD+', name: 'Egg Hunt Deluxe', cost: { frost: 2000 }, cues: [{ f: 1, sfx: 'ex', vfx: 'ex', y: 1 }, ...eggs.cues!], info: 'The same, but two of the three explode' },
     spB: foil,
     rage3: rage3('bunny.rage3', 'Easter Is Cancelled', { total: 80, part: 'armR', clip: 'u.throw', proj: [[12, bomb]], cues: [{ f: 8, voice: 'laugh' }], info: 'Level 3. A hollow chocolate bomb falls where you stand. Move' }),
-  });
+  }, 1.22);
 }
 
 // ------------------------------------------------------------------------------------------------ all of them
