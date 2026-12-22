@@ -156,9 +156,11 @@ Höchstens zwei Helfer arbeiten gleichzeitig, jeder an eigenen Dateien.
 
 | Welle | Wann | Helfer 1 | Helfer 2 |
 |---|---|---|---|
-| 1 | Abend | M2 Kader mit eigenen Systemen | M5 Bühnen (Vorstadt im März, Skigebiet, Gletscher, Osterfeuer), Boden kann tauen |
-| 2 | Nacht | M3 Tauwetter in der Simulation | M4 Die Reise nach Norden |
-| 3 | Morgen | M6 Steuerungen und Touch | M7 Replays, Ränge, Parodie-Menü |
+| 1 | Abend | M2 Kader mit eigenen Systemen ✔ | M5 Bühnen (Vorstadt im März, Skigebiet, Gletscher, Osterfeuer), Boden kann tauen ✔ |
+| 2 | Nacht | M3 Tauwetter in der Simulation | M6 Steuerungen (Classic, Modern, Schneemann) und Touch |
+| 3 | Nacht/Morgen | M4 Die Reise nach Norden | M7 Replays, Zuschauen, Ränge; Skihalle und Tiefkühllager |
 | – | Vormittag | Zusammenbau, Feinschliff, Testlauf wie ein neuer Spieler, Werbefilm, itch-Seite | |
+
+Schon dazwischen erledigt: Patch Notes, Season Pass, Schalter „Remastered“, Wetterbericht statt Kommentator, Schnee-TV im März.
 
 Musik danach zusammen mit bwege2.
