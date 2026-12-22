@@ -45,7 +45,10 @@ export async function titleScreen(): Promise<Screen> {
   const go = () => { if (gone) return; gone = true; audio.unlock(); audio.sfx('ui_start'); audio.announce('title', 0.1); s.el.classList.add('bye'); setTimeout(() => { app.close(s); if (!save.tutorial && save.runs === 0) app.open(firstScreen(show)); else app.open(menu(show)); }, 520); };
   const s: Screen = { el: h('div', { class: 'scr title', click: go }, logo(), h('p', { class: 'press' }, touch.on ? t(tr('TAP ANYWHERE', 'IRGENDWO TIPPEN')) : t(tr('PRESS ANY KEY', 'BELIEBIGE TASTE DRÜCKEN')), h('small', null, touch.on ? t(tr('(gently, it is a phone)', '(sanft, es ist ein Handy)')) : t(tr('(not that one)', '(nicht die)')))), div('legal', t(tr('A comic fighting game about weather. No snowmen were harmed. Many were melted.', 'Ein Comic-Prügelspiel übers Wetter. Kein Schneemann wurde verletzt. Viele sind geschmolzen.')))), nav: () => { go(); return true; } };
   // really any key
-  const off = (await import('../../game/input.ts')).input.onKey(() => { if (app.top === s && !app.busy) go(); }); s.closed = off;
+  const off = (await import('../../game/input.ts')).input.onKey(() => { if (app.top === s && !app.busy) go(); });
+  // nobody there: the game plays itself, like a cabinet in an arcade (src/ui/attract.ts)
+  const idle = window.setTimeout(() => { if (app.top === s && !gone && !app.busy) void import('../attract.ts').then((a) => a.attract(() => void app.go(() => titleScreen()))); }, 25000);
+  s.closed = () => { off(); clearTimeout(idle); };
   return s;
 }
 /** the very first start: who are you, and do you know how this works? */

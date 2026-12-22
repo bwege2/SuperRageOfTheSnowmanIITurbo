@@ -1,0 +1,4 @@
+/* attract mode: the DEMO tag under the timer and the blinking invitation (src/ui/attract.ts) */
+.attract { position:absolute; inset:0; pointer-events:none; z-index:6; }
+.attract .demo { position:absolute; left:50%; top:19%; translate:-50% 0; rotate:-4deg; padding:.12em .55em .05em; font:400 calc(var(--u)*5.4)/1 var(--head); letter-spacing:.12em; color:#fff; background:var(--rage, #e8322a); border:calc(var(--u)*.45) solid var(--ink, #10121f); box-shadow:calc(var(--u)*.7) calc(var(--u)*.8) 0 rgba(6,8,20,.6); }
+.attract .press { position:absolute; left:50%; bottom:21%; translate:-50% 0; white-space:nowrap; font:400 calc(var(--u)*4.4)/1 var(--head); animation:rs-blink 1s steps(1) infinite; }

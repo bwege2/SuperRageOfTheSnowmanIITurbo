@@ -76,6 +76,8 @@ export async function jump(go: string, q: URLSearchParams): Promise<void> {
       if (q.has('t')) await (globalThis as unknown as { __previously: { seek(t: number): Promise<void> } }).__previously.seek(Number(q.get('t')));
       break;
     }
+    // the demo of the title screen: /?go=attract&stage=glacier&who=karen,chad
+    case 'attract': { const w = q.get('who')?.split(','); await (await import('../ui/attract.ts')).attract(() => void app.go(() => titleScreen()), { stage: q.get('stage') ?? undefined, who: w?.length === 2 ? [w[0], w[1]] : undefined }); break; }
     case 'options': await sub(() => app.push(optionsScreen())); break; case 'controls': await sub(() => app.push(controlsScreen())); break; case 'notes': await sub(() => app.push(patchNotesScreen())); break; case 'pass': await sub(() => app.push(seasonPassScreen())); break; case 'credits': await sub(() => app.push(creditsScreen())); break;
     case 'medals': save.achievements = MEDALS.filter((_, i) => i % 3 === 0).map((m) => m.id); await sub(() => app.push(medalScreen())); break;
     case 'moves': { const who = q.get('who') ?? ''; await sub(() => app.push(moveScreen(isKit(who) ? kitDef(who) : buildDef('you', 'You', save.loadout), { tab: Number(q.get('tab') ?? 1) }))); break; }
