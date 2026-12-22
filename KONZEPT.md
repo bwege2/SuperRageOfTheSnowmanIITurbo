@@ -159,13 +159,15 @@ Höchstens zwei Helfer arbeiten gleichzeitig, jeder an eigenen Dateien.
 | 1 | Abend | M2 Kader mit eigenen Systemen ✔ | M5 Bühnen (Vorstadt im März, Skigebiet, Gletscher, Osterfeuer), Boden kann tauen ✔ |
 | 2 | Nacht | M3 Tauwetter in der Simulation ✔ | M6 Steuerungen (Classic, Modern, Schneemann) und Touch ✔ |
 | 3 | Nacht | M4 Die Reise nach Norden ✔ | M7 Replays, Ränge, Osterstand-Lobby, Zuschauen ✔; Skihalle und Tiefkühllager ✔ |
-| 4 | Nacht | Vorspann „Was bisher geschah“ und Demo-Modus am Titelbild ✔ | Testlauf wie ein neuer Spieler mit Fehlerjagd |
-| 5 | Nacht/Morgen | Computer-KI nutzt Kritische Masse und die eigenen Systeme; eigene Bilder für Reise-Ereignisse und Enden | |
+| 4 | Nacht | Vorspann „Was bisher geschah“ und Demo-Modus am Titelbild ✔ | Testlauf wie ein neuer Spieler mit Fehlerjagd ✔ |
+| 5 | Nacht | Computer-KI nutzt Kritische Masse und die eigenen Systeme; eigene Bilder für Reise-Ereignisse und Enden ✔ | itch-Seite: Text, Titelbild, Bildschirmfotos ✔ |
+| 6 | Nacht/Morgen | Trophäen für Teil 2, Vogelgezwitscher und VHS-Geräusche, Bild für den Schienenersatzverkehr | Zweite Korrekturrunde: Reisekarte, Sprachwechsel im Kampf, Laptop-Tasten für Spieler 2, Farben im Spiegelduell |
 | – | Vormittag | Feinschliff, Bilder für die itch-Seite | |
 
 Schon dazwischen erledigt:
 - Patch Notes, Season Pass, Schalter „Remastered“
 - Wetterbericht statt Kommentator, Schnee-TV im März
 - README und itch-Text für Teil 2
+- Musikvorschläge für Teil 2 in `docs/SUNO_PROMPTS_3.md` (noch nichts erzeugt)
 
 Musik danach zusammen mit bwege2.
