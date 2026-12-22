@@ -108,6 +108,8 @@ export class Pair {
     void this.build();
   }
 }
+/** alone against the computer the arrows and Enter work on the grid as in every other menu (with two players they belong to player 2) */
+const MENU_KEYS: Device = { kind: 'keys', map: { L: ['ArrowLeft'], R: ['ArrowRight'], U: ['ArrowUp'], D: ['ArrowDown'], LA: ['Enter', 'NumpadEnter'], RA: [], BA: [], SP: [], TH: [], IM: [], PA: [], RG: [], DASH: [], TAUNT: [] } };
 export async function versusSetup(cpu: boolean): Promise<Screen> {
   if (mem.picks[0].who === 'own' && mem.picks[0].load.armR === 'twig') mem.picks[0].load = { ...save.loadout };
   const pair = new Pair(mem.picks); await pair.build(); void audio.music('title');
@@ -148,7 +150,7 @@ export async function versusSetup(cpu: boolean): Promise<Screen> {
         if (reader[d] !== now) { reader[d] = now; if (grid) G.hold(c); else P[c].hold(); }
         if (grid) G.poll(c, dev, dt); else P[c].poll(dev, dt);
       };
-      if (cpu) { turn = P[0].ready ? 1 : 0; poll(turn as 0 | 1, devices(0, false), 0); P[1 - turn as 0 | 1].el.classList.add('wait'); P[turn].el.classList.remove('wait'); G.el.classList.toggle('turn2', turn === 1); } else { poll(0, devices(0, true), 0); poll(1, devices(1, true), 1); }
+      if (cpu) { turn = P[0].ready ? 1 : 0; poll(turn as 0 | 1, [...devices(0, false), MENU_KEYS], 0); P[1 - turn as 0 | 1].el.classList.add('wait'); P[turn].el.classList.remove('wait'); G.el.classList.toggle('turn2', turn === 1); } else { poll(0, devices(0, true), 0); poll(1, devices(1, true), 1); }
       input.endTick(); layout(); pair.frame(dt);
       if (P[0].ready && P[1].ready && !G.busy) { started = true; audio.sfx('ui_start'); setTimeout(() => void duel({ picks: structuredClone(mem.picks), cpu: cpu ? LEVELS[level][0] : -1, stage: mem.stage, best: mem.best, wins: [0, 0], wx: mem.wx }), 350); }
     },

@@ -383,6 +383,9 @@ html.calm .hp-crack, html.calm .frost-melt, html.calm .bind.listen, html.calm .t
 /* ------------------------------------------------------------------------------------------ select screen (part 2) */
 .is-out { display:none !important; }
 .vs-setup.has-grid .vs-bar { left:22%; right:22%; bottom:calc(var(--u)*8.5); flex-direction:row; } .vs-setup.has-grid .vs-opt { flex:1; }
+/* the options under the grid: name small above, value in one line, so that a long weather or stage never grows the bar over the last row of faces */
+.vs-setup.has-grid .vs-opt { min-width:0; flex-direction:column; justify-content:center; align-items:flex-start; gap:calc(var(--u)*.2); padding:calc(var(--u)*.5) calc(var(--u)*1.4); line-height:1.05; } .vs-setup.has-grid .vs-bar { left:16%; right:16%; } .vs-setup.has-grid .vs-opt:first-child { flex:1.4; } .vs-setup.has-grid .vs-opt:nth-child(2) { flex:.8; } .vs-setup.has-grid .vs-opt:nth-child(3) { flex:1.3; }
+.vs-setup.has-grid .vs-opt .pl { font-size:calc(var(--u)*1.5); opacity:.7; text-transform:uppercase; letter-spacing:.05em; } .vs-setup.has-grid .vs-opt > b { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .sel { position:absolute; inset:0; pointer-events:none; } .sel > * { pointer-events:auto; }
 .sel-head { position:absolute; left:0; right:0; top:calc(var(--u)*2.2); text-align:center; font-family:var(--head); font-weight:400; font-size:calc(var(--u)*7.4); line-height:1; color:#fff; -webkit-text-stroke:calc(var(--u)*1.2) var(--ink); paint-order:stroke fill; transform:skewX(-8deg) rotate(-1.5deg); text-transform:uppercase; pointer-events:none; }
 .sel-sub { display:block; margin-top:calc(var(--u)*.6); font-family:var(--txt); font-weight:800; font-size:calc(var(--u)*2.8); color:var(--yel); -webkit-text-stroke:calc(var(--u)*.5) var(--ink); transform:rotate(3deg); text-transform:none; }
