@@ -108,12 +108,17 @@ class App {
   get top(): Screen | undefined { return this.stack[this.stack.length - 1]; }
   /** hands that still hammer the quick arm after the knock-out must not wave the win quote away or pick a present or an
    *  event card unseen: for a moment after a fight (and a shorter one after every change of screen) confirming does nothing */
-  private calm = 0; private fightLeft = -1e9;
-  private settle(fromFight: boolean): void { const now = performance.now(); if (fromFight) this.fightLeft = now; this.calm = now + (now - this.fightLeft < 6000 ? 1000 : 300); }
+  private calm = 0; private still = 0; private fightLeft = -1e9;
+  private settle(fromFight: boolean): void {
+    const now = performance.now(); if (fromFight) this.fightLeft = now; const hot = now - this.fightLeft < 6000; this.calm = now + (hot ? 1000 : 300);
+    // right after a fight nothing moves for that second: a key still held from the fight (walking forward, crouching) does not repeat
+    // on the new screen, and a stray direction or Escape cannot pick "No, I melt" on the continue screen
+    if (hot) { this.still = this.calm; this.held.clear(); }
+  }
   private fromFight(): boolean { return !!this.top?.el.classList.contains('fight'); }
   nav(n: Nav, repeat = false): void {
     if (this.busy) return; const s = this.top; if (!s) return;
-    if ((n === 'ok' || n === 'start') && performance.now() < this.calm) return;
+    const now = performance.now(); if (now < this.still || ((n === 'ok' || n === 'start') && now < this.calm)) return;
     if (!repeat && this.secret(n)) return;
     if (s.nav?.(n)) return;
     if (repeat && (n === 'ok' || n === 'back')) return;
