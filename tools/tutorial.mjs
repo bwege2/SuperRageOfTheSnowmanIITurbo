@@ -21,7 +21,7 @@ const DO = [
   async () => { await near(1.3); await K.down('ShiftLeft'); await p.waitForTimeout(1500); await K.up('ShiftLeft'); await p.waitForTimeout(200); }, async () => { await near(0.95); await tap('KeyP'); await p.waitForTimeout(1500); },
 ];
 try {
-  await p.goto(`http://127.0.0.1:5199/?go=tutorial&lang=${process.argv[2] ?? 'de'}&wait=0`); await p.waitForFunction(() => window.__ready === true && document.querySelector('.tut-t small'), null, { timeout: 40000 });
+  await p.goto(`http://127.0.0.1:5299/?go=tutorial&lang=${process.argv[2] ?? 'de'}&wait=0`); await p.waitForFunction(() => window.__ready === true && document.querySelector('.tut-t small'), null, { timeout: 40000 });
   for (let n = 0; n < DO.length; n++) {
     const t0 = Date.now(); let tries = 0, done = false;
     while (Date.now() - t0 < 45000) { const i = await info(); if (!i || i.phase === 'over' || i.hp <= 0) { done = true; break; } const at = parseInt(i.step) - 1; if (at > n || (at === n && i.ok)) { done = true; break; } if (at === n) { if (tries === 0) { await p.waitForTimeout(450); if ([0, 4, 8, 10].includes(n)) await p.screenshot({ path: `.work/tut_${n}.png` }); } await DO[n](tries++); } else await p.waitForTimeout(80); }

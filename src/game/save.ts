@@ -26,7 +26,7 @@ export interface Save {
   learned: string[];
   settings: Settings;
 }
-const KEY = 'rage-of-the-snowman-1';
+const KEY = 'super-rage-of-the-snowman-2';
 export const defaults = (): Save => ({
   v: 1, coal: 0, owned: ['arm:twig', 'head:carrot', 'base:ball', 'back:scarf', 'hat:none'], loadout: { ...STARTER }, seen: [], runs: 0, wins: 0, best: 0, bestLoop: 0, kos: 0, spent: 0, heads: 0, learned: [],
   tutorial: false, firstFree: false, beaten: [], achievements: [], records: { combo: 0, comboDmg: 0, parries: 0 }, nick: null,

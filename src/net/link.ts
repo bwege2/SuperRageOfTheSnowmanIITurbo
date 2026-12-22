@@ -7,7 +7,7 @@ export type Msg = { k: string } & Record<string, any>;
 export type NetError = 'nobody' | 'broker' | 'busy' | 'blocked';
 export class LinkError extends Error { readonly why: NetError; constructor(why: NetError) { super(why); this.why = why; } }
 
-const PREFIX = 'rots26a-', LETTERS = 'BCDFGHKLMNPQRSTVWXZ';
+const PREFIX = 'srots2a-', LETTERS = 'BCDFGHKLMNPQRSTVWXZ';
 export const newCode = (): string => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 export const CODE_LETTERS = LETTERS;
 

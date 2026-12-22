@@ -20,7 +20,7 @@ for (let i = 2; i < process.argv.length; i++) {
   if (k.startsWith('--')) a[k.slice(2)] = process.argv[i + 1]?.startsWith('--') || process.argv[i + 1] === undefined ? true : process.argv[++i];
 }
 const [w, h] = (a.size || '1280x720').split('x').map(Number);
-const base = a.base || 'http://127.0.0.1:5199';
+const base = a.base || 'http://127.0.0.1:5299';
 const url = /^https?:/.test(a.url || '') ? a.url : base + (a.url || '/');
 const out = a.out || '.work/shot.png';
 mkdirSync(dirname(out), { recursive: true });

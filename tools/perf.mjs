@@ -7,7 +7,7 @@ while (!lock) { for (const l of ['.work/shot.lock0', '.work/shot.lock1']) { try 
 process.on('exit', () => { try { rmdirSync(lock); } catch { /* gone */ } });
 const b = await chromium.launch({ executablePath: '/usr/bin/chromium-browser', headless: true, args: ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio', '--disable-gpu-vsync', '--disable-frame-rate-limit'] });
 const p = await (await b.newContext({ viewport: { width: W, height: H } })).newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
-await p.goto(`http://127.0.0.1:5199/dev/fight.html?${q}`); await p.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
+await p.goto(`http://127.0.0.1:5299/dev/fight.html?${q}`); await p.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
 const r = await p.evaluate(async () => {
   const gl = document.querySelector('canvas').getContext('webgl2'), info = gl.getExtension('WEBGL_debug_renderer_info'), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   const t = [], gpu = [], open = []; let last = performance.now(); const end = last + 9000;

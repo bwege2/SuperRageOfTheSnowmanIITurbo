@@ -1,23 +1,24 @@
-# Rage of the Snowman
+# Super Rage of the Snowman II Turbo
 
-> You are three angry snowballs with a chainsaw. Punch your way up to the sun.
+> Same game, new hats. (Not really.)
 
-A comic 3D fighting game with roguelite elements, made for the [WinterGenJam 2026](https://itch.io/jam/wintergenjam2026).
-Theme: **snowball**. Your body is three snowballs, and that snow is your life: every hit knocks some of it off, it lies on
-the floor, and whoever dashes through it first gets it. Everything else is bolted on.
+The sequel to [Rage of the Snowman](https://github.com/bwege2/RageOfTheSnowman), a comic 3D fighting game with roguelite
+elements made for the [WinterGenJam 2026](https://itch.io/jam/wintergenjam2026). It is March now, the snow is melting,
+and everybody the snowman beat up in part 1 wants to be playable. The plan, in German: [KONZEPT.md](KONZEPT.md).
 
-![The title picture](docs/page/cover.png)
+**Work in progress.** It starts from the code of part 1, whose history this repository keeps. Your body is three
+snowballs, and that snow is your life: every hit knocks some of it off, it lies on the floor, and whoever dashes through
+it first gets it.
 
-**Film:** [docs/film/pylon.mp4](docs/film/pylon.mp4), 65 seconds about the game and about pylon, with sound.
+**Film of part 1:** [docs/film/pylon.mp4](docs/film/pylon.mp4), 65 seconds about the game and about pylon, with sound.
 
-Runs in the browser (WebGL 2) with keyboard or gamepad. English and German. Controls and the page text:
-[docs/ITCH.md](docs/ITCH.md).
+Runs in the browser (WebGL 2) with keyboard or gamepad. English and German.
 
 ## Start it
 
 ```sh
 npm install
-npm run dev      # http://127.0.0.1:5199
+npm run dev      # http://127.0.0.1:5299
 npm run check    # types
 npm test         # rules of the fight, a few seconds, no browser needed
 npm run build    # finished game in dist/
@@ -57,9 +58,9 @@ Good places to start reading: [docs/DESIGN.md](docs/DESIGN.md) (ideas and rules 
 ## Who made what
 
 Idea, direction and test playing: [bwege2](https://github.com/bwege2), a human. Code, jokes and assets: Claude Opus 5.5 and Claude Fable 5.2. Music: Suno. The
-exact split is in [docs/ASSET_AUTHORS.md](docs/ASSET_AUTHORS.md). The conversations in which the game was made are
-recorded with pylon. Pictures, mail addresses and everything that the human's own browser showed are taken out first
-(`tools/clean_sessions.py`).
+exact split is in [docs/ASSET_AUTHORS.md](docs/ASSET_AUTHORS.md). The conversations in which part 1 was made were
+recorded with pylon (pictures, mail addresses and everything that the human's own browser showed taken out first,
+`tools/clean_sessions.py`). Part 2 is not recorded.
 
 ## License
 

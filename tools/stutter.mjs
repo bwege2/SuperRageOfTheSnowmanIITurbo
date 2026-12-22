@@ -2,7 +2,7 @@
 // Where does the picture stop? Plays the real game for a while and lists every long frame with its cause.
 // All translated shaders are forgotten at the start, like on the computer of somebody who plays for the first time.
 // Run it alone, anything else on the computer spoils the numbers:
-//   node tools/stutter.mjs ["go=arena&auto=1&diff=1"] [seconds] [--warm] [--ms 40] [--size 1280x720] [--slow 4]      BASE=http://127.0.0.1:5200 for the fixed build
+//   node tools/stutter.mjs ["go=arena&auto=1&diff=1"] [seconds] [--warm] [--ms 40] [--size 1280x720] [--slow 4]      BASE=http://127.0.0.1:5300 for the fixed build
 // --slow 4 pretends that the processor is four times slower (only after loading; the graphics card stays as it is)
 // --soft draws without the graphics card, that is a very weak one: take a small --size with it
 import { chromium } from 'playwright-core';
@@ -33,7 +33,7 @@ await p.addInitScript((limit) => {
   };
   raf(step);
 }, limit);
-await p.goto(`${process.env.BASE ?? 'http://127.0.0.1:5199'}/?${query}`); await p.waitForFunction(() => globalThis.__ready === true, null, { timeout: 60000 });
+await p.goto(`${process.env.BASE ?? 'http://127.0.0.1:5299'}/?${query}`); await p.waitForFunction(() => globalThis.__ready === true, null, { timeout: 60000 });
 const slow = Number(opt('--slow', 1)); if (slow > 1) { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: slow }); }
 // how the time of the fight runs against the clock: 1 = full speed
 const pace = []; for (let i = 0; i < seconds; i++) { const q = () => p.evaluate(() => [performance.now(), globalThis.app?.mode?.w?.frame ?? -1, globalThis.app?.mode?.w?.phase ?? '', globalThis.app?.pipeline?.resScale ?? 1, globalThis.app?.pipeline?.quality ?? '']); pace.push(await q()); await p.waitForTimeout(1000); }

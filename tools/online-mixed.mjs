@@ -1,7 +1,7 @@
 // Online duel between two different browsers, the real thing with PeerJS and WebRTC, but without the internet:
 //   node tools/firefox.mjs --steps tools/online-mixed.mjs --size 800x450
 // First Chromium opens the room and Firefox joins, a whole duel; then the other way round until the fight runs.
-// BASE=http://127.0.0.1:5200 uses another server, REMATCH=3 plays that many rematches,
+// BASE=http://127.0.0.1:5300 uses another server, REMATCH=3 plays that many rematches,
 // ONLY=firefox leaves out the first half.
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -18,7 +18,7 @@ export default async ({ go, run, until, shot, key, wait, log }) => {
   const click = (b, sel, i = 0) => b.run(`(document.querySelectorAll('${sel}')[${i}].click(), 1)`), both = (f) => Promise.all([f(C), f(F)]).then((r) => r.every((x) => x !== false));
   const duel = async (host, guest, whole) => {
     log(`--- ${host.name} opens the room, ${guest.name} joins`);
-    await both((b) => b.open(`${process.env.BASE ?? 'http://127.0.0.1:5199'}/?go=online&broker=${PORT}&lang=${b === host ? 'en' : 'de'}&wait=0`)); check('both pages ready', await both((b) => b.until('window.__ready === true', 60000)));
+    await both((b) => b.open(`${process.env.BASE ?? 'http://127.0.0.1:5299'}/?go=online&broker=${PORT}&lang=${b === host ? 'en' : 'de'}&wait=0`)); check('both pages ready', await both((b) => b.until('window.__ready === true', 60000)));
     await click(host, '.entry'); check('room opened', await host.until("/^[A-Z]{4}$/.test(document.querySelector('.code')?.textContent ?? '')", 20000)); const code = await host.run("document.querySelector('.code').textContent");
     await click(guest, '.entry', 1); await guest.until("document.querySelector('.codeb')", 10000); for (const c of code) { await guest.key(c.toLowerCase()); await wait(60); }
     check('both in the lobby', await both((b) => b.until("document.querySelector('.lobby')", 25000)), code); await wait(1200);

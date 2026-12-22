@@ -5,7 +5,7 @@
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmdirSync } from 'node:fs';
-const rtc = process.argv[2] === 'rtc', lag = rtc ? 0 : Number(process.argv[2] ?? 80), base = process.env.BASE ?? 'http://127.0.0.1:5199'; let lock = '';
+const rtc = process.argv[2] === 'rtc', lag = rtc ? 0 : Number(process.argv[2] ?? 80), base = process.env.BASE ?? 'http://127.0.0.1:5299'; let lock = '';
 while (!lock) { for (const l of ['.work/shot.lock0', '.work/shot.lock1']) { try { mkdirSync(l); lock = l; break; } catch { /* taken */ } } if (!lock) await new Promise((r) => setTimeout(r, 300)); }
 const broker = rtc ? spawn('node', ['tools/broker.mjs', '9000'], { stdio: ['ignore', 'inherit', 'inherit'] }) : null;
 process.on('exit', () => { broker?.kill(); try { rmdirSync(lock); } catch { /* gone */ } });

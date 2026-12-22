@@ -1,89 +1,151 @@
-# Rage of the Snowman – Grobkonzept
+# Super Rage of the Snowman II Turbo – Konzept
 
-Beitrag zum Winter GenJam 2026, Thema **„snowball“**. 3D-Prügler mit Roguelite-Elementen im Browser.
-Abgabe: 24.12.2026, voraussichtlich 16:00 Uhr deutscher Zeit (mit dem Countdown der Jam-Seite abgleichen).
+Nachfolger von *Rage of the Snowman* (Winter GenJam 2026). Gleicher Code, gleiche Regeln für den Humor
+(`docs/DESIGN.md`, Abschnitt 2), Teil 1 steht in `docs/KONZEPT_TEIL1.md`.
+
+> **Der Titel ist der Witz, das Spiel ist es nicht.** „Same game, new hats“ steht auf der Packung, drin ist ein
+> richtiger Nachfolger.
 
 ## Idee in einem Satz
 
-Du bist ein wütender Schneemann aus drei Schneebällen, schraubst dir Kettensäge, Räder und Laseraugen an
-und prügelst dich die Arena hoch, bis du schmilzt.
+Es ist März. Der Winter ist gerettet – bis eben. Der Schneemann hat 30 Tage, um es bis zum letzten Gletscher zu
+schaffen, und alle, die er in Teil 1 verprügelt hat, sind jetzt spielbar.
 
-## Themenbezug: Schnee ist dein Leben
+## Was aus Teil 1 schon da ist
 
-- Der Körper besteht fest aus Schneebällen. Treffer schlagen sichtbar Schnee ab, der Schneemann schrumpft.
-- Wer durch Schnee rollt, wächst wieder.
-- Groß: mehr Wucht, aber langsam. Klein: flink, aber zerbrechlich.
-- Jeder kann immer einen Schneeball werfen. Das kostet etwas eigene Masse.
+Schnee ist Leben (Masse, Schneehaufen, Klauen durch Dash), Frost-Leiste (Parry, Perfect Parry, Powder Rush,
+Snow Impact, Melt Reversal, Meltdown), Rage (Snowball Effect, Finisher), Baukasten mit 10 Waffen, Köpfen, Unterteilen
+und Rucksäcken, Ruprechts Laden, Kohle, Geschenke pro Lauf, Rollback-Online über PeerJS, Combo-Schule, Training,
+deterministische Simulation. Das alles bleibt und wird ausgebaut, nicht ersetzt.
 
-## Spielablauf
+## Die fünf Säulen
 
-1. **Werkstatt:** Schneemann aus gekauften Teilen zusammenbauen.
-2. **Arena:** Kämpfe mit steigender Schwierigkeit, jeder fünfte ist ein Boss.
-3. **Niederlage:** Der Lauf ist vorbei. Geld gibt es nach Fortschritt und Stil.
-4. **Laden:** *Knecht Ruprechts Tools for Destruction*. Gekaufte Teile bleiben für immer.
-5. Nächster Lauf.
+1. **Kader und Charakterauswahl** – die Bosse und Gegner aus Teil 1 werden spielbar
+2. **Tauwetter** – die Bühne taut während des Kampfes, Schnee wird knapp
+3. **Die Reise nach Norden** – Roguelite als Reise, die eigenen Abgase machen das Ende heißer
+4. **Mehr Prügelspiel-Parodie** – Steuerungen, Ränge, Vorgarten-Tour, Wetterbericht als Kommentar
+5. **Online 2.0** – Replays, Zuschauen, Touch-Steuerung
 
-## Baukasten
+---
 
-| Platz | Teile zum Start | Später, wenn Zeit ist |
+## 1. Kader
+
+### Der Auswahl-Gag
+
+Der Auswahlbildschirm zeigt 18 Plätze. 17 davon sind der Schneemann mit anderen Hüten, darüber steht
+„18 Kämpfer!“. Nach zwei Sekunden bekommt der Bildschirm einen Sprung, zerspringt, und dahinter liegt die echte
+Auswahl. Beim zweiten Besuch kommt der Gag nicht mehr (nur noch mit gedrückter Taste).
+
+### Start-Kader (8)
+
+Nur der Schneemann hat den Baukasten. Alle anderen haben feste Movesets, dafür jeweils ein eigenes System.
+Tasten wie in Teil 1: `LA RA BA SP(+Richtung) TH IM PA RG`.
+
+| Figur | Typ | Eigenes System | Specials | Rage Stufe 3 | Schwäche |
+|---|---|---|---|---|---|
+| **Schneemann** | Allrounder | der Baukasten | je nach Teilen | je nach Waffe | kann alles ein bisschen |
+| **Bernd**, Beamter | Grappler | **Mittagspause**: einmal pro Runde stoppt die Uhr 3 s, beide frieren ein, Bernd bekommt 5 % zurück | → *Antrag* (Kommandowurf, Stempel), ↓ *Wiedervorlage* (fängt einen Schlag ab, der Schaden kommt 3 s später zurück), ← *Formular* (langsamer Papierflieger) | *Antrag abgelehnt* | springt wie ein Aktenschrank |
+| **Karen Coldfront** | Zonerin | **Der Manager** als Helfer: kommt auf Befehl ins Bild, blockt oder schubst, lange Abklingzeit | ← *Ein-Stern-Bewertung* (Projektil in drei Höhen), → *Ich will Ihren Chef sprechen* (Helfer), ↓ *Gutschein* (stiehlt Frost) | *Bewertungslawine* | nah dran hilflos, Kreischen hat lange Erholung |
+| **HODL Harry** | Glücksspiel | **Kurs-Chart** im HUD: schwankt jede Sekunde (aus dem Sim-Zufall, also gleich auf beiden Rechnern), Schaden ×0,6 bis ×1,6 | ↓ *HODL* (Haltung: Super-Rüstung, kann nicht laufen), → *Pump* (Dash-Schlag, Kurs steigt), ← *Airdrop* (Münze von oben) | *Rug Pull*: zieht dem Gegner einen echten Teppich weg, danach crasht sein eigener Kurs | der Kurs kann unten hängen bleiben |
+| **frostine_official** | Fallenstellerin | **Follower**: Konter, Combos und Perfect Parrys bringen Follower und Schaden, Treffer kosten Follower | ↓ *Ringlicht* (Falle, blendet kurz), → *Selfie-Stick* (langer Stoß), ← *Story* (filmt sich 2 s, danach stärker) | *Collab*: ein Schwarm Fan-Schneemänner | ohne Follower schwach |
+| **Gluey Klaus**, Aktivist | Festung | **Kleben**: festgeklebt kein Rückstoß, nicht werfbar, große Reichweite, aber keine Bewegung; gelöst langsam | ↓ kleben (20 Frames) / lösen (40 Frames, „Lösungsmittel“), → *Kleberpfütze* (wer reintritt, klebt 1 s), ← *Transparent* (Schild-Konter) | *Sitzblockade*: klebt den Gegner fest, fünf Kumpels setzen sich dazu | Sprungangriffe, Overheads |
+| **Salty Steve** | Teleporter | **Tilt**: wer verliert, wird schneller, aber schlampiger | → *Lag-Switch* (Teleport, Bild ruckelt wirklich), ↓ *Salz streuen* (lässt Schneehaufen sofort schmelzen: der Gegner kann nicht nachtanken), ← *Rage Quit* (zieht den Stecker: Befreiung aus Combos) | *Report!*: der Gegner wird 5 s stummgeschaltet, keine Specials | Tilt |
+| **Harald**, der Osterhase | Rushdown | **Saison**: im März (also im ganzen Spiel) jeden Kampf etwas stärker. Endboss der Reise | → *Karottenklau* (nimmt die Nase: keine Frost-Erholung, bis man sie zurückholt), ↓ *Eierlegen* (drei Eier, eins explodiert), ← *Goldfolie* (Rüstung) | *Ostern fällt aus*: Hohlkörper-Bombe | wenig Leben, kurze Reichweite |
+
+### Freischaltbar
+
+| Figur | Typ | Idee |
 |---|---|---|
-| Linker / rechter Arm | Astarm, Baseballschläger, Schwert, Kettensäge | Boxhandschuh, Zuckerstangen-Hammer |
-| Kopf | Karottennase, Laseraugen | Topfhelm, Karotten-Gatling |
-| Unterbau | Schneekugel, Räder, Schneeketten | Sprungfeder |
-| Rücken | leer, Raketenrucksack | Lichterketten-Tesla-Spule |
+| **Santa**, CEO | großer Brocken | „You're fired“ als Wurf, Phase 2 als Install |
+| **Glühwein-Günther** | Drunken Master | Taumeln ist Ausweichen, trinkt zum Heilen, wird dabei ungenauer |
+| **Sunny** | Bühnenkontrolle | heizt die Bühne auf, alle schmelzen, er selbst am wenigsten |
+| **Knecht Ruprecht** | Händler | kauft mitten im Kampf mit Kohle Items aus dem Katalog |
+| **Der Kunstschnee-Mann** | der Pflicht-Klon | jedes Prügelspiel braucht den Klon der Hauptfigur: gleiche Moves, reich, aus dem Skigebiet, Feuer-Uppercut, bei dem er selbst schmilzt |
+| **Matsch** (geheim) | der böse Zwilling | grauer Streusalz-Schnee vom Straßenrand, gleiche Moves wie der Schneemann, nur dreckiger |
 
-Jedes Teil ist ein Datensatz (Preis, Schaden, Tempo, Gewicht, Reichweite, Spezialangriff) plus ein 3D-Modell
-aus Code. Neue Teile brauchen so keinen Umbau am Kampfsystem.
+### Neue Gegner auf der Reise (nicht spielbar)
 
-## Kampf
+Après-Ski-Animateur (Mikrofon, Schlager-Projektile), Eismann (Kugel-Projektile, Waffeleisen), Heizpilz-Wirt
+(Biergarten im März), Hausmeister mit Streusalz, Gletscher-Touristin (Selfie, Gletscherdecke), Schneekanonen-Betreiber,
+Nachhaltigkeitsbeauftragter (Topfpflanze, Zertifikate), Lieferroboter.
 
-- Feste Kamera schräg von oben, beide Kämpfer immer im Bild.
-- Bewegen, linker Arm, rechter Arm, Spezial (Kopf/Rücken), Ausweichrolle.
-- Tastatur und Gamepad.
-- Wucht durch kurzes Einfrieren bei Treffern, Kamerawackeln, Schneespritzer und abfallende Teile.
+### Technik dazu
 
-## Multiplayer
+Die Simulation behandelt beide Seiten gleich, Bosse und Kostüm-Gegner sind schon vollständige `FighterDef`s mit
+Moves und Traits. Spielbar machen heißt: Steuerung auf ihre Slots legen, fehlende Moves ergänzen, Frame-Daten
+für Menschen statt für die KI tunen, Balancing per `tools/duel.ts`.
 
-itch.io liefert nur Dateien aus und stellt keine Spielserver.
+---
 
-1. **Lokal 1 gegen 1** an einem Rechner: fest eingeplant.
-2. **Online 1 gegen 1 per Raumcode** (WebRTC, direkt von Browser zu Browser): nur, wenn der Rest Spaß macht.
-   Die Verbindung wird über einen fremden Dienst vermittelt und klappt nicht in jedem Netz.
+## 2. Tauwetter (Schnee 2.0)
 
-Damit Stufe 2 möglich bleibt, bekommt der Kampf seine Eingaben immer als Daten, egal ob von Tastatur, KI oder Netz.
+- **Die Bühne taut während der Runde:** Schnee → Pulver → Matsch → Rasen. Haufen schmelzen schneller, Matsch ist
+  rutschig (längeres Nachrutschen, weiterer Rückstoß), auf Rasenflecken liegt nichts mehr zum Nachtanken.
+  Klimawandel in 99 Sekunden.
+- **Schneearten** als Haufen: Pulverschnee (schnell aufgenommen), Pappschnee (bessere Schneebälle), Kunstschnee
+  (viel, schmilzt doppelt so schnell), gelber Schnee (nicht aufheben).
+- **Kritische Masse** (neue Rage-Stufe 2): ein Schneeball rollt durch den Combo, wird mit jedem Treffer größer und
+  endet als Lawine.
+- **Wetter** pro Bühne: Föhn (Wind schiebt), Graupel (leichter Schaden für beide), Sonnenloch (ein Streifen der
+  Bühne schmilzt schneller).
 
-## Technik
+## 3. Die Reise nach Norden (Roguelite 2.0)
 
-- Three.js, TypeScript, Vite. Modelle, Effekte und Geräusche entstehen im Code.
-- Spielstand im `localStorage`, mit Rückfall, falls der Browser ihn im itch.io-Fenster sperrt.
-- Build mit relativen Pfaden, `index.html` oben im ZIP.
+- Die Karte aus dem Werbefilm: Etappen von der Vorstadt bis zum letzten Gletscher. **30 Tage** sind das Budget.
+- **Pro Etappe ein Verkehrsmittel:**
+  - Flugzeug: 1 Tag, aber der CO₂-Zähler steigt, und die späteren Kämpfe werden wärmer
+  - Zug: 3 Tage, Ereignisse wie Ausfall, Umleitung, Schienenersatzverkehr (Kampf im Bus)
+  - zu Fuß: 5 Tage, mehr Kämpfe, mehr Kohle
+- So wird aus „eine Runde wärmer“ in Teil 1 etwas, das der Spieler selbst verursacht.
+- **Akte:** Vorstadt im März → Skigebiet ohne Schnee → (Abstecher per Flug: Skihalle in der Wüste) →
+  Tiefkühl-Logistikzentrum → Gletscher → Finale am Osterfeuer gegen Harald.
+- **Ereignisse:** Ruprechts fahrender Laden, Ablasshandel (CO₂-Zertifikate gegen Kohle kaufen), Eisdiele (heilt,
+  aber gefährlich), Hitzewelle.
+- Geschenke pro Lauf bleiben, dazu Reise-Gepäck mit Gewicht (mehr Gepäck = langsamer).
 
-## Reihenfolge
+## 4. Mehr Prügelspiel-Parodie
 
-| Schritt | Fertig, wenn … |
+- **Drei Steuerungen:** *Classic* (alle Tasten wie in Teil 1, „für Spieler mit Daumen“), *Modern*
+  (Auto-Combo auf einer Taste, Specials mit Richtung + Taste) und *Schneemann* (eine Taste: tippen, halten, Richtung).
+- **Ränge:** Matsch → Pulverschnee → Neuschnee → Firn → Gletscher → Permafrost. *Permafrost taut zum Ende jeder
+  Saison ein Stück ab.*
+- **Vorgarten-Tour:**
+  - eigener Schneemann im Editor (drei Kugeln, Regler „Kugelgröße“)
+  - offene Nachbarschaft, jeder kann herausgefordert werden
+  - Meister bringen Moves bei: der alte Schneemann im Tiefkühlfach, der Hausmeister mit dem Streusalz
+- **Lobby:** ein Ostermarkt. Dort steht ein Automat mit Teil 1 („Rage of the Snowman, 1991“).
+- **Wetterbericht statt Kommentator:** ein Laufband, „örtlich Treffer, gegen Abend Konter“. Nur Text, keine
+  synthetischen Stimmen.
+- **Rivalen und Siegerzitate:** kurze Dialoge vor jedem Bosskampf, ein Zitat nach jedem Sieg (wie im Werbefilm).
+- **Arcade-Enden:** für jede Figur ein Standbild mit Text.
+- **Bonus-Stages:** Privatjet zerlegen, Heizpilz-Allee am Glühweinstand, die Laubbläser-Sammlung vom Nachbarn.
+- **Menü:** Patch Notes („v1.01: Schneemann um 3 % geschmolzen, nicht beabsichtigt“), Season Pass („Enthält:
+  Frühling. Nicht enthalten: Frühling verhindern.“), ein Schalter „Remastered“, der nichts ändert.
+
+## 5. Online 2.0
+
+- **Replays:** ein Kampf ist eine Liste von Eingaben, also eine kleine Datei zum Teilen
+- **Zuschauen:** ein dritter Browser bekommt die Eingaben mit
+- **Ränge:** ohne eigenen Server nur auf dem eigenen Rechner gespeichert, in der Lobby angezeigt. Ehrensache.
+- **Touch-Steuerung** fürs Handy, auf Basis der Ein-Tasten-Steuerung
+
+---
+
+## Meilensteine
+
+| | Inhalt |
 |---|---|
-| 1. Ein Kampf | Schlagen, Treffer und Schrumpfen fühlen sich gut an |
-| 2. Baukasten | alle Startteile sind ansteckbar und spielen sich verschieden |
-| 3. Arena, Geld, Laden | ein kompletter Lauf mit Einkauf funktioniert |
-| 4. Testupload | das Spiel läuft auf itch.io und ist beim Jam eingereicht |
-| 5. Lokaler Multiplayer | zwei Leute können an einem Rechner kämpfen |
-| 6. Online, Feinschliff | nur noch, was bis zur Abgabe sicher fertig wird |
+| **M1** | Umbenennen, Titel „Super … II Turbo“, Charakterauswahl mit Hut-Gag, Versus (CPU und lokal) mit den ersten spielbaren Figuren |
+| **M2** | Restlicher Start-Kader mit eigenen Systemen, Frame-Daten in `docs/MOVES.md`, Balancing per Simulation |
+| **M3** | Tauwetter: Bühnen-Temperatur, Schneearten, Kritische Masse |
+| **M4** | Die Reise: Karte, Verkehrsmittel, CO₂, Ereignisse |
+| **M5** | Neue Bühnen: Vorstadt im März, Skigebiet, Gletscher, Osterfeuer |
+| **M6** | Steuerungen (Modern, Schneemann), Touch |
+| **M7** | Replays, Zuschauen, Ränge |
+| **M8** | Musik (neue Suno-Runde, bwege2 wählt aus), Werbefilm, itch.io-Seite |
 
-Wird die Zeit knapp, fällt zuerst der Online-Modus weg, dann die Teile der Spalte „Später“.
+## Offene Fragen
 
-## Arbeiten mit pylon
-
-Regeln: kein Hintergrunddienst, kein globaler pylon-Skill, keine Änderung an Claude Code.
-
-Pro Schritt:
-
-1. Prompt an Claude, warten bis die Antwort fertig ist, Ergebnis ausprobieren.
-2. In einem zweiten Terminal `tools/step.sh` starten, **vor dem nächsten Prompt**. Das Skript bereinigt die
-   Sitzungen, zeigt, was für den Upload ansteht, und hält den Stand mit `pylon record` als Commit fest.
-
-Während Claude arbeitet, zeichnet `pylon record` nichts auf. Eine ausgelassene Runde holt es nicht nach.
-
-Nach jedem fertigen Baustein: `pylon push`. Erst das lädt Code und KI-Gespräche hoch.
-
-Pylon liest über die Einstellung `projects_dir` nur die bereinigte Kopie (offline geprüft mit pylon 0.4.9).
-Den Dienst (`pylon -detach`) nicht starten.
+- Musik: Wann die nächste Suno-Runde? Teil 1 hat gezeigt: nicht zu hart.
+- Assets: neue Körper (Eismann, Kunstschnee-Mann …) von Fable oder selbst gemacht?
+- Ziel und Zeitrahmen: nächster Jam, eigenes Release auf itch.io, oder einfach fertig, wenn es fertig ist?

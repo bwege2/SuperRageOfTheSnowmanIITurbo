@@ -1,13 +1,13 @@
 {
-  "name": "rage-of-the-snowman",
+  "name": "super-rage-of-the-snowman-ii-turbo",
   "private": true,
   "version": "0.1.0",
   "license": "SEE LICENSE IN LICENSE.md",
   "author": "bwege2 (https://github.com/bwege2)",
-  "repository": "github:bwege2/RageOfTheSnowman",
+  "repository": "github:bwege2/SuperRageOfTheSnowmanIITurbo",
   "type": "module",
   "scripts": {
-    "dev": "vite --port 5199 --strictPort --host 127.0.0.1",
+    "dev": "vite --port 5299 --strictPort --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings tools/test.ts",

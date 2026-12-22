@@ -16,7 +16,7 @@ function licenses(): Plugin {
         for (const d of Object.keys(p.dependencies ?? {})) add(d);
       };
       for (const d of Object.keys(JSON.parse(read('./package.json')).dependencies)) add(d);
-      const head = `Rage of the Snowman\n\nThe game itself is under the PolyForm Noncommercial License 1.0.0, see LICENSE.md.\nThe songs are not covered by it: all rights reserved, they may not be passed on outside of the game.\nThe following parts were made by others and keep their own licenses.\n`;
+      const head = `Super Rage of the Snowman II Turbo\n\nThe game itself is under the PolyForm Noncommercial License 1.0.0, see LICENSE.md.\nThe songs are not covered by it: all rights reserved, they may not be passed on outside of the game.\nThe following parts were made by others and keep their own licenses.\n`;
       this.emitFile({ type: 'asset', fileName: 'LICENSE.md', source: read('./LICENSE.md') });
       this.emitFile({ type: 'asset', fileName: 'THIRD_PARTY_LICENSES.txt', source: [head, ...parts].join('\n') });
     },

@@ -10,7 +10,7 @@ const FREEZE = (o) => {
   };
 };
 export default async ({ page, shot, log, arg }) => {
-  const go = async (q) => { await page.goto(`http://127.0.0.1:5199/?${q}`, { waitUntil: 'load', timeout: 120000 }); };
+  const go = async (q) => { await page.goto(`http://127.0.0.1:5299/?${q}`, { waitUntil: 'load', timeout: 120000 }); };
   // --arg green: only the sun, 18 ticks after he has painted himself green
   if (arg === 'green') {
     for (let k = 0; k < 4; k++) {
@@ -38,7 +38,7 @@ export default async ({ page, shot, log, arg }) => {
     }
   }
   // the finishing film of the rubber chicken, 36 ticks after the big squeak
-  await page.goto('http://127.0.0.1:5199/dev/fight.html?a=armR:chicken,armL:pan&b=base:wheels&rage=3000&sa=0:RG&sb=0:LA*0&stage=yard&dist=1.2&frame=290', { waitUntil: 'load', timeout: 120000 });
+  await page.goto('http://127.0.0.1:5299/dev/fight.html?a=armR:chicken,armL:pan&b=base:wheels&rage=3000&sa=0:RG&sb=0:LA*0&stage=yard&dist=1.2&frame=290', { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => globalThis.__ready, null, { timeout: 120000 }); await page.waitForTimeout(300); await shot('p_film');
   await go('go=shop&lang=en&coal=640&free=1&wear=armR:chainsaw,armL:pan,hat:cone&beaten=steve,paul,dennis');
   await page.waitForFunction(() => globalThis.__ready, null, { timeout: 120000 }); await page.waitForTimeout(2500); await shot('p_shop');

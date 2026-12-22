@@ -20,7 +20,7 @@ try {
         const o = P[k]; P[k] = function (...a) { const t = performance.now(), r = o.apply(this, a), d = performance.now() - t, e = G.log[k] ??= [0, 0, 0]; e[0]++; e[1] += d; e[2] += size(a); return r; };
       }
     });
-    await p.goto(`${process.env.BASE ?? 'http://127.0.0.1:5199'}/dev/fight.html?a=armR:${weapon},armL:pan&b=base:wheels&rage=3000&sa=90:RG&sb=0:LA*0&stage=yard&dist=1.2`); await p.waitForFunction(() => globalThis.__ready === true, null, { timeout: 120000 });
+    await p.goto(`${process.env.BASE ?? 'http://127.0.0.1:5299'}/dev/fight.html?a=armR:${weapon},armL:pan&b=base:wheels&rage=3000&sa=90:RG&sb=0:LA*0&stage=yard&dist=1.2`); await p.waitForFunction(() => globalThis.__ready === true, null, { timeout: 120000 });
     const r = await p.evaluate(() => new Promise((done) => {
       const w = globalThis.__world, seen = { before: [], flash: [], start: [], film: [], end: [] }; let last = performance.now(), phase = 'before', n = 0, late = 0; const t0 = last;
       const known = new Set((globalThis.__gl?.info.programs ?? []).map((q) => q.id)), fresh = () => {
