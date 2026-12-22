@@ -51,8 +51,8 @@ class TouchPad {
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
     this.back.addEventListener('click', (e) => { e.stopPropagation(); audio.unlock(); app.nav('back'); });
     const loop = () => { this.frame(); requestAnimationFrame(loop); }; this.refresh(); requestAnimationFrame(loop);
-    // phones like to scroll and zoom: not here
-    document.addEventListener('touchmove', (e) => { if (touch.on) e.preventDefault(); }, { passive: false });
+    // phones like to scroll and zoom: not in a fight (the lists of the menus still scroll, see .is-touch in skin.css)
+    document.addEventListener('touchmove', (e) => { if (this.shown) e.preventDefault(); }, { passive: false });
   }
   /** on or off, following the setting */
   private refresh(): void {
