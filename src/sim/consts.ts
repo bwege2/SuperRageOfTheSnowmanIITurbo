@@ -80,3 +80,10 @@ export const SNOW = {
 export const RELOAD = 110;
 /** light fighters are quicker, full ones hit a bit harder */
 export const MASS = { speedLow: 1.12, speedHigh: 0.98, dmgHigh: 1.04, dmgLow: 1.0 };
+
+// ---- thaw (milestone M3): the stage melts during a round. World.thaw 0..1, levels from these values on
+export const THAW = { powder: 0.25, slush: 0.5, grass: 0.8 };
+/** versus: fresh snow at the start, about 0.75 after 99 seconds */
+export const THAW_VERSUS = { at: 0, rate: 0.75 / 99 };
+export type ThawLevel = 'snow' | 'powder' | 'slush' | 'grass';
+export const thawLevel = (v: number): ThawLevel => (v >= THAW.grass ? 'grass' : v >= THAW.slush ? 'slush' : v >= THAW.powder ? 'powder' : 'snow');

@@ -19,7 +19,7 @@ export function createWorld(defs: [FighterDef, FighterDef], o: Partial<WorldOpts
   const opts: WorldOpts = { time: 99, wall: WALL, intro: 0, ...o };
   return {
     frame: 0, rng: (seed >>> 0) || 1, uid: 0, phase: 'intro', phaseT: 0, timer: opts.time * 60, winner: -1, freeze: 0, freezeBy: -1, cine: null,
-    f: [createFighter(0, defs[0], start[0]), createFighter(1, defs[1], start[1])], proj: [], piles: [], haz: [], events: [], defs, opts,
+    f: [createFighter(0, defs[0], start[0]), createFighter(1, defs[1], start[1])], proj: [], piles: [], haz: [], thaw: Math.min(1, Math.max(0, opts.thaw?.at ?? 0)), events: [], defs, opts,
   };
 }
 
@@ -37,7 +37,7 @@ export function cloneWorld(w: World): World {
 export function hashWorld(w: World): number {
   let h = 2166136261;
   const add = (n: number) => { const v = Math.round(n * 1e6) | 0; h ^= v & 0xffff; h = Math.imul(h, 16777619); h ^= v >>> 16; h = Math.imul(h, 16777619); };
-  add(w.frame); add(w.rng / 1e3); add(w.freeze); add(w.phaseT); add(w.timer);
+  add(w.frame); add(w.rng / 1e3); add(w.freeze); add(w.phaseT); add(w.timer); add(w.thaw);
   for (const f of w.f) { add(f.x); add(f.y); add(f.vx); add(f.vy); add(f.hp); add(f.frost); add(f.rage); add(f.t); add(f.mt); add(f.state.length * 31 + f.state.charCodeAt(0)); add(f.hitstop); add(f.combo); add(f.juggle); add(f.reload); add(f.k1); add(f.k2); add(f.k3); add(f.k4); add(f.mute); add(f.stuck); }
   for (const p of w.proj) { add(p.x); add(p.y); add(p.uid); }
   for (const p of w.piles) { add(p.x); add(p.amt); }

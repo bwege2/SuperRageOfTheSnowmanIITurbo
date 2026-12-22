@@ -354,7 +354,13 @@ export interface WorldOpts {
   /** heat of the stage: both lose mass (points per second) */
   heat?: number;
   noPiles?: boolean;
+  /** the stage thaws during the fight: start value (0 = fresh snow, 1 = all thawed) and gain per second. Without it the stage
+   *  stays as it is (training, tutorial, part 1). See THAW in consts.ts for the levels and THAW_VERSUS for the default of versus. */
+  thaw?: { at: number; rate: number };
+  /** weather of the stage: warm wind that pushes (Föhn), sleet that hurts both a little, a hole in the clouds where the floor thaws much faster */
+  weather?: WeatherId;
 }
+export type WeatherId = 'foehn' | 'sleet' | 'sunhole';
 
 export interface World {
   frame: number;
@@ -371,6 +377,8 @@ export interface World {
   proj: Projectile[];
   piles: Pile[];
   haz: Hazard[];
+  /** thaw of the stage 0..1: snow, powder, slush (from 0.5), grass patches (from 0.8) */
+  thaw: number;
   events: GameEvent[];
   /** static data, shared between snapshots */
   defs: [FighterDef, FighterDef];
