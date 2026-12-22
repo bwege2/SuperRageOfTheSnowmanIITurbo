@@ -285,3 +285,5 @@
 .tm-next em { background:none; padding:0; opacity:.85; }
 /* trophies won by losing ("that was quick") popped up right over the countdown of the continue screen: there they sit on the picture */
 .ui:has(.scr.tcont:not(.is-under):not(.bye)) .toasts { right:auto; left:7%; top:9%; align-items:flex-start; }
+/* the card of the next stop sat on the Easter bonfire, the goal of the whole trip: it hugs the travel cards now and is a little lower */
+.tm-foot .tm-next { margin-bottom:0; } .tm-foot .tm-next b { font-size:calc(var(--u)*4.1); }
