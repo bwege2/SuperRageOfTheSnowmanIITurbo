@@ -2,7 +2,7 @@
 import type { ArmId, BackId, BaseId, HatId, HeadId } from '../assets/contracts.ts';
 import type { Loadout } from '../sim/types.ts';
 import { STARTER } from '../sim/loadout.ts';
-import { PAD, PRESETS, type KeyMap, type PadMap } from './input.ts';
+import { keys2Default, PAD, PRESETS, type KeyMap, type PadMap } from './input.ts';
 import type { Scheme } from './schemes.ts';
 import type { Trip } from './trip.ts';
 import type { RankState } from './ranks.ts';
@@ -49,7 +49,7 @@ export const defaults = (): Save => ({
   tutorial: false, firstFree: false, beaten: [], achievements: [], records: { combo: 0, comboDmg: 0, parries: 0 }, nick: null,
   settings: {
     lang: (globalThis.navigator?.language ?? 'en').toLowerCase().startsWith('de') ? 'de' : 'en', quality: 'auto', shake: 1, flashes: true, kg: false, hitboxes: false, master: 0.8, music: 0.55, sfx: 0.9, voice: 0.9, difficulty: 1,
-    keys1: structuredClone(PRESETS.wasd), keys2: structuredClone(PRESETS.numpad), pad: structuredClone(PAD), layout: 'wasd', fullscreen: false, rumble: true, remastered: false,
+    keys1: structuredClone(PRESETS.wasd), keys2: keys2Default(), pad: structuredClone(PAD), layout: 'wasd', fullscreen: false, rumble: true, remastered: false,
     schemes: ['classic', 'classic'], touch: 'auto', touchScheme: 'snowman',
   },
 });

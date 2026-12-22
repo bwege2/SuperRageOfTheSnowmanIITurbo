@@ -7,11 +7,15 @@ export type KeyMap = Record<Action, string[]>;
 export type PadMap = Record<Btn, number[]>;
 
 /** physical keys (KeyboardEvent.code), so that it works on every keyboard layout */
-export const PRESETS: Record<'wasd' | 'arrows' | 'numpad', KeyMap> = {
+export const PRESETS: Record<'wasd' | 'arrows' | 'numpad' | 'laptop', KeyMap> = {
   wasd: { L: ['KeyA'], R: ['KeyD'], U: ['KeyW'], D: ['KeyS'], LA: ['KeyJ'], RA: ['KeyK'], BA: ['KeyL'], SP: ['KeyI'], TH: ['KeyU'], IM: ['KeyO'], PA: ['ShiftLeft', 'Semicolon'], RG: ['KeyP'], DASH: ['Space'], TAUNT: ['KeyT'] },
   arrows: { L: ['ArrowLeft'], R: ['ArrowRight'], U: ['ArrowUp'], D: ['ArrowDown'], LA: ['KeyA'], RA: ['KeyS'], BA: ['KeyD'], SP: ['KeyW'], TH: ['KeyQ'], IM: ['KeyE'], PA: ['ShiftLeft'], RG: ['KeyR'], DASH: ['Space'], TAUNT: ['KeyT'] },
+  // player 2 on a laptop without a number pad: the arrows, and the keys to the left of them, clear of WASD + JKL
+  laptop: { L: ['ArrowLeft'], R: ['ArrowRight'], U: ['ArrowUp'], D: ['ArrowDown'], LA: ['Comma'], RA: ['Period'], BA: ['Slash'], SP: ['Quote'], TH: ['KeyM'], IM: ['BracketLeft'], PA: ['ShiftRight'], RG: ['BracketRight'], DASH: ['Enter'], TAUNT: ['Backslash'] },
   numpad: { L: ['ArrowLeft'], R: ['ArrowRight'], U: ['ArrowUp'], D: ['ArrowDown'], LA: ['Numpad4'], RA: ['Numpad5'], BA: ['Numpad6'], SP: ['Numpad8'], TH: ['Numpad7'], IM: ['Numpad9'], PA: ['Numpad0', 'ControlRight'], RG: ['NumpadAdd'], DASH: ['NumpadEnter', 'Enter'], TAUNT: ['NumpadDecimal'] },
 };
+/** player 2 by default: the laptop keys and the number pad at the same time, so that it works on every keyboard */
+export const keys2Default = (): KeyMap => Object.fromEntries(ACTIONS.map((a) => [a, [...new Set([...PRESETS.laptop[a], ...PRESETS.numpad[a]])]])) as KeyMap;
 /** standard gamepad: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 back, 9 start, 10 L3, 11 R3, 12-15 d-pad */
 export const PAD: PadMap = { LA: [2], RA: [3], BA: [0], SP: [1], TH: [4], IM: [5], PA: [6], RG: [7], DASH: [10], TAUNT: [8] };
 
@@ -113,8 +117,10 @@ export class PadNav {
 /** readable name of a key for the current layout */
 export function keyName(code: string): string {
   const m: Record<string, string> = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlRight: 'R-Ctrl', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Enter: 'Enter', Semicolon: ';', Comma: ',', Period: '.', NumpadAdd: 'Num +', NumpadEnter: 'Num ⏎', NumpadDecimal: 'Num .' };
-  return m[code] ?? layout.get(code) ?? code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
+  return m[code] ?? layout.get(code) ?? FALLBACK[code] ?? code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
 }
+/** when the browser does not tell the layout: the US one */
+const FALLBACK: Record<string, string> = { Slash: '/', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=' };
 const layout = new Map<string, string>();
 export async function readLayout(): Promise<void> {
   const kb = (navigator as unknown as { keyboard?: { getLayoutMap(): Promise<Map<string, string>> } }).keyboard;

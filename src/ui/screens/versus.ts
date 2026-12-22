@@ -40,6 +40,11 @@ export const randomLoadout = (): Loadout => ({ armL: rnd(ARMS), armR: rnd(ARMS),
 
 export { pickDef, type Pick } from '../../game/picks.ts';
 export const roster = (): string[] => CELLS.filter((id) => id !== 'random' && unlocked(id, save.beaten));
+/** two people at one keyboard: the OK and back keys of both, player 2 with the second set */
+const keysOf2 = (): Child[] => {
+  const two: Device = { kind: 'keys', map: save.settings.keys2 }, back = t(tr(' = back', ' = zurück'));
+  return [' ', span('vs-who p1', 'P1'), cap('LA'), ' = OK ', cap('RA'), back, '  ', span('vs-who p2', 'P2'), cap('LA', two), ' = OK ', cap('RA', two), back];
+};
 export const pickNameT = (p: Pick, i: 0 | 1): T => (p.who === 'own' ? (i ? tr('PLAYER 2', 'SPIELER 2') : tr('PLAYER 1', 'SPIELER 1')) : opponent(p.who).name);
 export const pickName = (p: Pick, i: 0 | 1): string => t(pickNameT(p, i));
 
@@ -139,7 +144,7 @@ export async function versusSetup(cpu: boolean): Promise<Screen> {
   };
   drawBar(); layout(); let started = false, turn = 0; const reader = ['', ''];
   const s: Screen = {
-    el: div('scr vs-setup has-grid', G.el, P[0].el, P[1].el, bar, div('vs-hint', cpu ? t(tr('Pick yourself first, then your victim. Prices do not apply here. Ruprecht is crying.', 'Erst dich aussuchen, dann dein Opfer. Hier ist alles umsonst. Ruprecht weint.')) : t(tr('Everybody uses their own buttons.', 'Jeder benutzt seine eigenen Tasten.')), ...(touch.on ? [' ', t(tr('Tap = OK, ◀ = back', 'Tippen = OK, ◀ = zurück'))] : [' ', cap('LA'), ' = OK  ', cap('RA'), t(tr(' = back', ' = zurück'))]))),
+    el: div('scr vs-setup has-grid', G.el, P[0].el, P[1].el, bar, div('vs-hint', cpu ? t(tr('Pick yourself first, then your victim. Prices do not apply here. Ruprecht is crying.', 'Erst dich aussuchen, dann dein Opfer. Hier ist alles umsonst. Ruprecht weint.')) : t(tr('Everybody uses their own buttons.', 'Jeder benutzt seine eigenen Tasten.')), ...(touch.on ? [' ', t(tr('Tap = OK, ◀ = back', 'Tippen = OK, ◀ = zurück'))] : cpu ? [' ', cap('LA'), ' = OK  ', cap('RA'), t(tr(' = back', ' = zurück'))] : keysOf2()))),
     nav: (n) => { if (n === 'back' && app.navFrom === 'pad') return true; return n !== 'back' && n !== 'prev' && n !== 'next' ? true : n === 'back' ? false : (n === 'prev' ? (mem.stage = (mem.stage + STAGES.length - 1) % STAGES.length) : (mem.stage = (mem.stage + 1) % STAGES.length), drawBar(), audio.sfx('ui_tick'), true); },
     back: () => void app.go(() => menuScreen()),
     shown: () => void G.gag(),
