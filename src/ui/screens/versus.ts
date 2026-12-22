@@ -40,7 +40,8 @@ export const randomLoadout = (): Loadout => ({ armL: rnd(ARMS), armR: rnd(ARMS),
 
 export { pickDef, type Pick } from '../../game/picks.ts';
 export const roster = (): string[] => CELLS.filter((id) => id !== 'random' && unlocked(id, save.beaten));
-export const pickName = (p: Pick, i: 0 | 1): string => (p.who === 'own' ? t(i ? tr('PLAYER 2', 'SPIELER 2') : tr('PLAYER 1', 'SPIELER 1')) : t(opponent(p.who).name));
+export const pickNameT = (p: Pick, i: 0 | 1): T => (p.who === 'own' ? (i ? tr('PLAYER 2', 'SPIELER 2') : tr('PLAYER 1', 'SPIELER 1')) : opponent(p.who).name);
+export const pickName = (p: Pick, i: 0 | 1): string => t(pickNameT(p, i));
 
 /** one column of the setup: rows for the parts, controlled by its own device */
 export class Picker {
@@ -165,12 +166,12 @@ export async function duel(d: Duel): Promise<void> {
   if (!d.rec || d.wins[0] + d.wins[1] === 0) d.rec = newReplay({ mode: d.cpu < 0 ? 'sofa' : 'cpu', picks: d.picks, names: [pickName(d.picks[0], 0), pickName(d.picks[1], 1)], schemes: [schemeOf(0), d.cpu < 0 ? schemeOf(1) : null], stage: STAGES[d.stage][0], best: d.best });
   const rec = d.rec, seed = (Math.random() * 1e9) | 0;
   await app.go(async () => {
-    const defs: [FighterDef, FighterDef] = [pickDef(d.picks[0], 'P1'), pickDef(d.picks[1], 'P2')], st = STAGES[d.stage], o1 = d.picks[1].who, round = d.wins[0] + d.wins[1] + 1, info = (i: 0 | 1) => ({ name: pickName(d.picks[i], i), title: d.picks[i].who === 'own' ? '' : t(opponent(d.picks[i].who).title), wins: d.wins[i] }), voice = (i: 0 | 1) => (d.picks[i].who === 'own' ? 'snowman' : opponent(d.picks[i].who).voice);
+    const defs: [FighterDef, FighterDef] = [pickDef(d.picks[0], 'P1'), pickDef(d.picks[1], 'P2')], st = STAGES[d.stage], o1 = d.picks[1].who, round = d.wins[0] + d.wins[1] + 1, info = (i: 0 | 1) => ({ name: pickNameT(d.picks[i], i), title: d.picks[i].who === 'own' ? '' : opponent(d.picks[i].who).title, wins: d.wins[i] }), voice = (i: 0 | 1) => (d.picks[i].who === 'own' ? 'snowman' : opponent(d.picks[i].who).voice);
     const m = await FightMode.create({
       defs, info: [info(0), info(1)], stage: st[0], music: st[2], voices: [voice(0), voice(1)], intro: 'short', humans: d.cpu < 0 ? [0, 1] : [0], opts: climateOpts(CLIMATES[d.wx ?? 0] ?? 'forecast', st[0]), rounds: d.best, round: d.best > 1 ? round : 0,
       sources: () => [new Human(0, d.cpu < 0), d.cpu < 0 ? new Human(1, true) : new Cpu(1, d.cpu, o1 === 'own' ? STYLES.balanced : kitStyle(o1) ?? opponent(o1).style, Date.now() & 0xffff)],
       seed, prepare: (fm) => { fm.run.tape = [[], []]; },
-      onEnd: (w, fm) => { if (fm.run.tape) { addRound(rec, seed, w, fm.run.tape[0], fm.run.tape[1]); if (import.meta.env.DEV && !simulate(rec, rec.rounds.length - 1).ok) console.warn('replay: the recorded round does not play back to the same world'); } roundOver(d, w); }, onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Back to the setup', 'Zurück zur Auswahl')), onQuit: () => void app.go(() => versusSetup(d.cpu >= 0)), defs, restart: () => void duel({ ...d, wins: [0, 0] }) })),
+      onEnd: (w, fm) => { if (fm.run.tape) { addRound(rec, seed, w, fm.run.tape[0], fm.run.tape[1]); if (import.meta.env.DEV && !simulate(rec, rec.rounds.length - 1).ok) console.warn('replay: the recorded round does not play back to the same world'); } roundOver(d, w); }, onPause: (fm) => app.push(pauseScreen(fm, { quit: tr('Back to the setup', 'Zurück zur Auswahl'), onQuit: () => void app.go(() => versusSetup(d.cpu >= 0)), defs, restart: () => void duel({ ...d, wins: [0, 0] }) })),
     });
     return m.screen;
   });

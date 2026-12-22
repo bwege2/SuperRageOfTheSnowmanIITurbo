@@ -1,6 +1,6 @@
 // No commentator, a weather report: a strip at the bottom of the screen describes the fight as a forecast.
 // Lines are picked by the clock of the fight, so both screens of an online duel show the same weather.
-import { t, tr, type T } from '../game/lang.ts';
+import { t, tr, txt, type T, type Txt } from '../game/lang.ts';
 import type { GameEvent, World } from '../sim/types.ts';
 import { div, h, span } from './dom.ts';
 
@@ -113,17 +113,20 @@ export class Weather {
   readonly el: HTMLElement; private text: HTMLElement;
   /** ticks left for the current line, its rank, ticks of quiet */
   private left = 0; private rank = 0; private quiet = 0; private lowSaid = [false, false]; private said = new Set<Kind>();
-  private names: [string, string]; private level = 0; private wxSaid = 0;
-  constructor(names: [string, string]) {
-    this.names = names; this.text = span('wx-t');
-    this.el = div('wx', h('b', { class: 'wx-l' }, span('wx-i', '☁'), t(tr('WEATHER', 'WETTER'))), this.text);
+  private names: [Txt, Txt]; private level = 0; private wxSaid = 0; private label: HTMLElement; private now: [T, 0 | 1, number] | null = null;
+  constructor(names: [Txt, Txt]) {
+    this.names = names; this.text = span('wx-t'); this.label = span('', t(tr('WEATHER', 'WETTER')));
+    this.el = div('wx', h('b', { class: 'wx-l' }, span('wx-i', '☁'), this.label), this.text);
   }
+  private put(l: T, a: 0 | 1, n: number): void { this.now = [l, a, n]; this.text.textContent = t(l).replace('{a}', txt(this.names[a])).replace('{b}', txt(this.names[1 - a])).replace('{n}', String(n)); }
+  /** the language was switched in the pause menu: the same line in the other language */
+  relang(): void { this.label.textContent = t(tr('WEATHER', 'WETTER')); if (this.now) this.put(...this.now); }
   private show(k: Kind, w: World, a: 0 | 1, n = 0): void {
     const r = RANK[k] ?? 1;
     if (this.left > 0 && r <= this.rank && k !== 'ko') return;
-    const l = LINES[k], line = t(l[(w.frame * 7 + a * 3 + (this.said.has(k) ? 1 : 0)) % l.length]);
+    const l = LINES[k];
+    this.put(l[(w.frame * 7 + a * 3 + (this.said.has(k) ? 1 : 0)) % l.length], a, n);
     this.said.add(k);
-    this.text.textContent = line.replace('{a}', this.names[a]).replace('{b}', this.names[1 - a]).replace('{n}', String(n));
     this.el.classList.remove('on'); void this.el.offsetWidth; this.el.classList.add('on');
     this.left = 60 * 4.2; this.rank = r; this.quiet = 0;
   }

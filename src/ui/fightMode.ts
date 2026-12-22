@@ -4,7 +4,7 @@ import { audio } from '../audio/engine.ts';
 import type { AnnouncerLine, MusicName, VoiceSet } from '../audio/names.ts';
 import type { StageId } from '../assets/contracts.ts';
 import { FightRunner, type Source } from '../game/fight.ts';
-import { pickOne, t, tr } from '../game/lang.ts';
+import { pickOne, t, tr, type Txt } from '../game/lang.ts';
 import type { Opponent } from '../game/opponents.ts';
 import { TAUNTS } from '../game/opponents.ts';
 import { INSULTS } from '../net/insults.ts';
@@ -28,7 +28,7 @@ export interface FightSetup {
   /** entrance: opponent introduces himself / short / nothing at all / exactly opts.intro ticks (online) */
   intro: 'story' | 'short' | 'none' | 'fixed';
   foe?: Opponent;
-  boss?: boolean; rounds?: number; round?: number; tag?: string; time?: boolean;
+  boss?: boolean; rounds?: number; round?: number; tag?: Txt; time?: boolean;
   onEvent?(e: GameEvent, w: World, m: FightMode): void;
   onTick?(w: World, m: FightMode): void;
   /** called once when everything has been said */
@@ -206,6 +206,8 @@ export class FightMode implements Mode {
     if (n === 'start' || (n === 'back' && app.navFrom === 'keys')) this.o.onPause?.(this);
     return true;
   }
+  /** the language was switched in the pause menu: the HUD and the weather report follow */
+  relang(): void { this.hud.relang(); this.weather.relang(); }
   pause(v: boolean): void { this.paused = v; audio.muffle(v ? 0.7 : 0); if (v) audio.stopLoops(); else input.release(); }
   dispose(): void { this.run.paused = true; this.scene.dispose(); audio.muffle(0); }
 }

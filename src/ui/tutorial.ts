@@ -51,7 +51,7 @@ export function startTutorial(): void {
     // the lessons name the buttons of part 1; on a touch screen its own layout is taught instead (the caps follow)
     const me = new Human(0, false, 0, touch.on ? undefined : 'classic');
     const m = await FightMode.create({
-      defs, info: [{ name: t(tr('YOU', 'DU')), title: t(tr('Freshly built', 'Frisch gebaut')) }, { name: 'Paul', title: t(FOES.paul.title) }], stage: 'yard', music: 'yard', foe: FOES.paul, voices: ['snowman', 'tiny'], intro: 'none', time: false, opts: { training: true, time: 0 },
+      defs, info: [{ name: tr('YOU', 'DU'), title: tr('Freshly built', 'Frisch gebaut') }, { name: 'Paul', title: FOES.paul.title }], stage: 'yard', music: 'yard', foe: FOES.paul, voices: ['snowman', 'tiny'], intro: 'none', time: false, opts: { training: true, time: 0 },
       sources: () => [me, paul],
       onEvent: (e, w, fm) => { const s = cur(); if (s && wait <= 0 && s.event?.(e, w)) next(fm); },
       onTick: (w, fm) => {
@@ -62,7 +62,7 @@ export function startTutorial(): void {
       },
       // afterwards the main menu, where the trip north waits as the first entry (the shop of part 1 hands out its free bat on the first visit anyway)
       onEnd: () => { save.tutorial = true; persist(); award({ mode: 'tutorial' }); void app.go(() => menuScreen()); },
-      onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Skip school', 'Schule schwänzen')), onQuit: () => { save.tutorial = true; persist(); void app.go(() => menuScreen()); }, defs })),
+      onPause: (fm) => app.push(pauseScreen(fm, { quit: tr('Skip school', 'Schule schwänzen'), onQuit: () => { save.tutorial = true; persist(); void app.go(() => menuScreen()); }, defs })),
     });
     m.hud.extra.append(box); return m.screen;
   });

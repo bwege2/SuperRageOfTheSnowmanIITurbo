@@ -133,7 +133,7 @@ export async function watch(r: Replay, k: number): Promise<void> {
   let hash = 0;
   await app.go(async () => {
     const m = await FightMode.create({
-      defs: [pickDef(r.picks[0], 'P1'), pickDef(r.picks[1], 'P2')], info: [0, 1].map((i) => ({ name: r.names[i], title: title(r.picks[i], r.names[i]), wins: wins[i] })) as [SideInfo, SideInfo], stage: st[0], music: st[2], voices: [voice(r.picks[0]), voice(r.picks[1])],
+      defs: [pickDef(r.picks[0], 'P1'), pickDef(r.picks[1], 'P2')], info: [0, 1].map((i) => ({ name: r.names[i], title: () => title(r.picks[i], r.names[i]), wins: wins[i] })) as [SideInfo, SideInfo], stage: st[0], music: st[2], voices: [voice(r.picks[0]), voice(r.picks[1])],
       intro: 'fixed', humans: [], watch: true, schemes: r.schemes, opts: R.opts, seed: R.seed, start: R.start, rounds: r.best, round: r.best > 1 ? k + 1 : 0,
       sources: () => [new Feed(R.a), new Feed(R.b)],
       onTick: (w: World) => { if (w.frame === R.n) { hash = hashWorld(w); done[k] = hash === R.hash; bar.classList.add(done[k] ? 'is-ok' : 'is-bad'); varLine.textContent = done[k] ? t(tr('VAR: checked. Every snowflake in the same place.', 'VAR: geprüft. Jede Schneeflocke am selben Platz.')) : t(tr('VAR: this is not the fight that was played!', 'VAR: Das ist nicht der Kampf, der gespielt wurde!')); } },

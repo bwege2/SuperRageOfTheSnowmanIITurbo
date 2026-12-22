@@ -76,7 +76,7 @@ export class Watcher {
     const voice = (p: Pick) => (p.who === 'own' ? 'snowman' as const : opponent(p.who).voice), title = (p: Pick) => (p.who === 'own' ? '' : t(opponent(p.who).name));
     await go(async () => {
       const m = await FightMode.create({
-        defs: [pickDef(g.p[0], 'P1'), pickDef(g.p[1], 'P2')], info: [0, 1].map((i) => ({ name: g.n[i], title: title(g.p[i]), wins: g.w[i] })) as [SideInfo, SideInfo], stage: st[0], music: st[2], voices: [voice(g.p[0]), voice(g.p[1])],
+        defs: [pickDef(g.p[0], 'P1'), pickDef(g.p[1], 'P2')], info: [0, 1].map((i) => ({ name: g.n[i], title: () => title(g.p[i]), wins: g.w[i] })) as [SideInfo, SideInfo], stage: st[0], music: st[2], voices: [voice(g.p[0]), voice(g.p[1])],
         intro: 'fixed', humans: [], watch: true, schemes: g.sc, opts: { intro: INTRO, ...climateOpts(CLIMATES[g.x] ?? 'forecast', st[0]) }, seed: g.seed >>> 0, rounds: g.b, round: g.b > 1 ? round : 0, sources: () => [{ next: () => 0 }, { next: () => 0 }],
         prepare: (fm) => {
           fm.run.stepper = (w) => {

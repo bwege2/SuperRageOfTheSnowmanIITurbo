@@ -20,7 +20,7 @@ import { award } from './medals.ts';
 
 export const perkIcons = (ids: string[]): { icon: string; n: number }[] => { const m = new Map<string, number>(); for (const i of ids) m.set(perkOf(i).icon, (m.get(perkOf(i).icon) ?? 0) + 1); return [...m].map(([icon, n]) => ({ icon, n })); };
 export const YOU: SideInfo = { name: '' };
-export const playerInfo = (r: Run | null): SideInfo => ({ name: t(tr('YOU', 'DU')), title: r ? t(titleFor(save.wins, save.kos)) : '', perks: perkIcons(r?.perks ?? []) });
+export const playerInfo = (r: Run | null): SideInfo => ({ name: tr('YOU', 'DU'), title: r ? titleFor(save.wins, save.kos) : '', perks: perkIcons(r?.perks ?? []) });
 function titleFor(wins: number, kos: number) {
   if (wins > 2) return tr('Climate Legend', 'Klimalegende'); if (wins > 0) return tr('Saved the World (Temporarily)', 'Weltretter (befristet)');
   if (kos > 60) return tr('Court-Appointed Snowman', 'Gerichtsbekannter Schneemann'); if (kos > 25) return tr('Repeat Offender', 'Wiederholungstäter'); if (kos > 8) return tr('Local Problem', 'Problem im Viertel'); if (kos > 0) return tr('Promising Youth', 'Hoffnungsvoller Nachwuchs');
@@ -37,12 +37,12 @@ export class Arena {
     await app.go(async () => {
       const a = playerDef(save, r), b = currentDef(r), foe = this.foe, act = ACTS[n.act - 1], lv = aiLevel(r);
       const m = await FightMode.create({
-        defs: [a, b], info: [playerInfo(r), { name: t(foe.name), title: t(foe.title) }], stage: n.stage, music: n.music, foe, boss: n.boss, voices: ['snowman', foe.voice], heat: n.foe === 'sun' ? 1 : r.loop > 0 ? 0.4 : 0,
+        defs: [a, b], info: [playerInfo(r), { name: foe.name, title: foe.title }], stage: n.stage, music: n.music, foe, boss: n.boss, voices: ['snowman', foe.voice], heat: n.foe === 'sun' ? 1 : r.loop > 0 ? 0.4 : 0,
         opts: { time: n.boss ? 120 : 99, heat: n.foe === 'sun' ? 1 : 0 }, start: [{ hp: a.maxHp * r.mass, rage: startRage(r) }, {}], intro: 'story',
-        tag: n.ambush ? t(tr('AMBUSH', 'ÜBERFALL')) : `${act ? t(act.name) : t(tr('Basement', 'Keller'))} · ${r.at + 1}/${r.nodes.length}${r.loop ? ` · +${r.loop}°` : ''}`,
+        tag: n.ambush ? tr('AMBUSH', 'ÜBERFALL') : () => `${act ? t(act.name) : t(tr('Basement', 'Keller'))} · ${r.at + 1}/${r.nodes.length}${r.loop ? ` · +${r.loop}°` : ''}`,
         sources: () => [new Human(), new Cpu(1, lv, foe.style, r.seed + r.at * 17)],
         onEnd: (w, fm) => this.end(w, fm),
-        onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Give up', 'Aufgeben')), onQuit: () => this.lose(fm.w, true), defs: fm.o.defs })),
+        onPause: (fm) => app.push(pauseScreen(fm, { quit: tr('Give up', 'Aufgeben'), onQuit: () => this.lose(fm.w, true), defs: fm.o.defs })),
       });
       return m.screen;
     });

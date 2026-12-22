@@ -39,7 +39,7 @@ export async function attract(back: () => void, o: { stage?: string; who?: [stri
   await app.go(async () => {
     const defs: [FighterDef, FighterDef] = [pickDef({ who: a, load: save.loadout }, 'P1'), pickDef({ who: b, load: save.loadout }, 'P2')];
     const m = await FightMode.create({
-      defs, info: [{ name: t(opponent(a).name), title: t(opponent(a).title) }, { name: t(opponent(b).name), title: t(opponent(b).title) }], stage: st[0], music: st[2],
+      defs, info: [{ name: opponent(a).name, title: opponent(a).title }, { name: opponent(b).name, title: opponent(b).title }], stage: st[0], music: st[2],
       voices: [opponent(a).voice, opponent(b).voice], intro: 'short', humans: [], watch: true,
       sources: () => [new Cpu(0, 0.78, style(a), (Math.random() * 0xffff) | 0), new Cpu(1, 0.78, style(b), (Math.random() * 0xffff) | 0)],
       onEnd: () => leave(), onPause: () => leave(),

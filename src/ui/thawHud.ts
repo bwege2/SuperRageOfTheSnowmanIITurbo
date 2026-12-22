@@ -15,6 +15,8 @@ export class ThawHud {
     const ticks = [THAW.powder, THAW.slush, THAW.grass].map((v) => h('u', { style: `left:${(v * 100).toFixed(0)}%` }));
     this.el = div('thaw-hud is-off', div('th-row', span('th-bulb', ''), div('th-tube', this.fill, ...ticks), this.lab), div('th-row th-under', this.arrow, this.wx));
   }
+  /** the language was switched: the level now, the weather with the next update */
+  relang(): void { if (this.lv) this.lab.textContent = t(LEVEL_NAMES[this.lv]); }
   update(w: World): void {
     const on = !!w.opts.thaw || !!w.opts.weather; this.el.classList.toggle('is-off', !on); if (!on) return;
     const v = w.thaw;

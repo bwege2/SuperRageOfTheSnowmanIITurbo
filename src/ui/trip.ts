@@ -79,14 +79,14 @@ export class Journey {
     await app.go(async () => {
       const a = playerDef(save, tr0), lv = plan.level;
       const m = await FightMode.create({
-        defs: [a, plan.def], info: [{ name: tr0.who === 'own' ? t(tr('YOU', 'DU')) : t(opponent(tr0.who).name), title: tr0.who === 'own' ? t(tr('On the way north', 'Auf dem Weg nach Norden')) : t(opponent(tr0.who).title), perks: perkIcons(tr0.perks) }, { name: t(plan.o.name), title: t(plan.o.title) }],
+        defs: [a, plan.def], info: [{ name: tr0.who === 'own' ? tr('YOU', 'DU') : opponent(tr0.who).name, title: tr0.who === 'own' ? tr('On the way north', 'Auf dem Weg nach Norden') : opponent(tr0.who).title, perks: perkIcons(tr0.perks) }, { name: plan.o.name, title: plan.o.title }],
         stage: plan.stage, music: plan.music, foe: plan.o, boss: plan.boss, voices: [tr0.who === 'own' ? 'snowman' : opponent(tr0.who).voice, plan.o.voice],
         heat: plan.foe === 'sun' ? 1 : Math.min(0.8, tr0.co2 / 4), opts: plan.opts, start: [{ hp: a.maxHp * tr0.mass, rage: startRage(tr0) }, {}], intro: plan.boss || plan.rival ? 'short' : 'story',
         tag: `${s.tag ? t(TAGS[s.tag]) : t(place.name)} · ${dateOf(tr0.day)}`,
         sources: () => [new Human(), new Cpu(1, lv, plan.style, tr0.seed + tr0.place * 101 + tr0.at * 17 + tr0.continues * 7)],
         onEnd: (w, fm) => this.end(plan, w, fm),
         onTick: (w, fm) => { if (!this.duel && fm.started && !fm.paused && w.phase !== 'over' && app.top === fm.screen && challengerPressed()) this.challenge(plan, fm); },
-        onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Save and quit', 'Speichern und beenden')), onQuit: () => { this.keep(); void app.go(() => menuScreen()); }, defs: fm.o.defs })),
+        onPause: (fm) => app.push(pauseScreen(fm, { quit: tr('Save and quit', 'Speichern und beenden'), onQuit: () => { this.keep(); void app.go(() => menuScreen()); }, defs: fm.o.defs })),
       });
       return m.screen;
     });

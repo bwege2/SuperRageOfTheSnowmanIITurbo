@@ -33,6 +33,8 @@ export class KitWidget {
     body.push(this.extra);
     this.el = div(`kit k-${this.kit ?? 'none'}`, this.kit ? div('kit-box', ...body) : null, this.status);
   }
+  /** the language was switched: the name now, the values with the next update */
+  relang(): void { this.tag.textContent = this.kit ? t(NAME[this.kit]) : ''; this.last = ''; }
   update(w: World): void {
     const f = w.f[this.i], k = this.kit;
     let val = '', fill = -1, cls = '', extra = '';

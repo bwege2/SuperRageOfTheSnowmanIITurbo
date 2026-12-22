@@ -209,7 +209,7 @@ export class Room {
       const st = STAGES[this.stage], me = this.me, round = this.wins[0] + this.wins[1] + 1, net = div('net-stat'), slow = div('net-slow', t(tr('Waiting for the other one ...', 'Warte auf den anderen ...'))), human = new Human(0, false, me);
       // the scheme translates on this side only, with the latency the own buttons have; the other computer gets classic bits
       human.delay = DELAY;
-      const voice = (i: 0 | 1) => (this.picks[i].who === 'own' ? 'snowman' as const : opponent(this.picks[i].who).voice), info = (i: 0 | 1) => ({ name: t(nameOf(this.names[i])), title: this.picks[i].who === 'own' ? (i === me ? t(tr('You', 'Du')) : '') : t(opponent(this.picks[i].who).name), wins: this.wins[i] });
+      const voice = (i: 0 | 1) => (this.picks[i].who === 'own' ? 'snowman' as const : opponent(this.picks[i].who).voice), info = (i: 0 | 1) => ({ name: nameOf(this.names[i]), title: this.picks[i].who === 'own' ? (i === me ? tr('You', 'Du') : '') : opponent(this.picks[i].who).name, wins: this.wins[i] });
       let n = 0, over = false;
       const m = await FightMode.create({
         defs: [pickDef(this.picks[0], 'P1'), pickDef(this.picks[1], 'P2')], info: [info(0), info(1)], stage: st[0], music: st[2], voices: [voice(0), voice(1)], intro: 'fixed', humans: [me], schemes: [...this.schemes], opts: { intro: INTRO, ...climateOpts(CLIMATES[this.wx] ?? 'forecast', st[0]) }, seed, rounds: this.best, round: this.best > 1 ? round : 0, sources: () => [dummy, dummy],

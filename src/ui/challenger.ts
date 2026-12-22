@@ -44,16 +44,16 @@ export function challengerBanner(done: () => void): Screen {
 
 /** one round, two people, then back */
 export async function challengerDuel(p1: string, p2: string, stage: StageId, opts: Partial<WorldOpts>, back: () => void): Promise<void> {
-  const name = (who: string, i: number) => (who === 'own' ? t(tr(`PLAYER ${i + 1}`, `SPIELER ${i + 1}`)) : t(opponent(who).name));
+  const name = (who: string, i: number) => (who === 'own' ? tr(`PLAYER ${i + 1}`, `SPIELER ${i + 1}`) : opponent(who).name);
   const voice = (who: string) => (who === 'own' ? 'snowman' : opponent(who).voice);
   await app.go(async () => {
     const defs = [pickDef({ who: p1, load: save.loadout }, 'P1'), pickDef({ who: p2, load: randomLoadout() }, 'P2')] as const;
     const m = await FightMode.create({
-      defs: [defs[0], defs[1]], info: [{ name: name(p1, 0), title: p1 === 'own' ? '' : t(opponent(p1).title) }, { name: name(p2, 1), title: t(tr('Challenger', 'Herausforderer')) }],
-      stage, music: musicOf(stage), voices: [voice(p1), voice(p2)], intro: 'short', humans: [0, 1], opts, tag: t(tr('NEW CHALLENGER', 'HERAUSFORDERER')),
+      defs: [defs[0], defs[1]], info: [{ name: name(p1, 0), title: p1 === 'own' ? '' : opponent(p1).title }, { name: name(p2, 1), title: tr('Challenger', 'Herausforderer') }],
+      stage, music: musicOf(stage), voices: [voice(p1), voice(p2)], intro: 'short', humans: [0, 1], opts, tag: tr('NEW CHALLENGER', 'HERAUSFORDERER'),
       sources: () => [new Human(0, true), new Human(1, true)],
       onEnd: (w) => app.push(duelEnd(w.winner, back)),
-      onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Back to the trip', 'Zurück zur Reise')), onQuit: back, defs: fm.o.defs })),
+      onPause: (fm) => app.push(pauseScreen(fm, { quit: tr('Back to the trip', 'Zurück zur Reise'), onQuit: back, defs: fm.o.defs })),
     });
     return m.screen;
   });

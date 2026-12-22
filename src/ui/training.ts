@@ -78,7 +78,7 @@ export async function trainingRoom(load: Loadout = save.loadout, school = false)
     const defs: [FighterDef, FighterDef] = [buildDef('you', 'You', load), buildDef('dummy', 'Dummy', { ...STARTER }, { extra: { costume: 'paul' } })];
     const meter = new FrameMeter(), boxes = new BoxView(), hist = new History(), dummy = new Dummy(), combo = div('tr-info'); let best = 0, quiet = 0, saved: World | null = null; const human = new Human(); let lastIn = 0; const lab: School = new School(() => m, defs);
     const m: FightMode = await FightMode.create({
-      defs, info: [{ name: t(tr('YOU', 'DU')) }, { name: 'Paul', title: t(tr('Paid in experience', 'Wird in Erfahrung bezahlt')) }], stage: 'training', music: 'training', intro: 'none', time: false, opts: { training: true, time: 0 }, voices: ['snowman', 'tiny'],
+      defs, info: [{ name: tr('YOU', 'DU') }, { name: 'Paul', title: tr('Paid in experience', 'Wird in Erfahrung bezahlt') }], stage: 'training', music: 'training', intro: 'none', time: false, opts: { training: true, time: 0 }, voices: ['snowman', 'tiny'],
       sources: () => [{ next: (w: World) => (lastIn = lab.feed() ?? human.next(w)) }, { next: (w: World) => (lab.on ? 0 : dummy.next(w)) }],
       onTick: (w) => {
         if (tset.meter) meter.tick(w); hist.tick(lastIn, w.f[0].facing);
@@ -86,7 +86,7 @@ export async function trainingRoom(load: Loadout = save.loadout, school = false)
         lab.tick(w);
         if (tset.refill && quiet > 40 && !lab.on) { for (const f of [a, b] as Fighter[]) { const mx = w.defs[f.id].maxHp; if (f.hp < mx) f.hp = Math.min(mx, f.hp + mx * 0.05); f.frost = FROST_MAX; f.burnout = 0; } a.rage = 3000; }
       },
-      onEnd: () => {}, onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Leave the freezer', 'Truhe verlassen')), onQuit: () => void app.go(() => menuScreen()), defs, extra: [[t(tr('Combo school', 'Combo-Schule')), () => app.push(schoolScreen(lab, fm))], ...(lab.on ? [[t(tr('Show the combo', 'Combo vorführen')), () => lab.demo()], [t(tr('Next combo', 'Nächste Combo')), () => lab.next()], [t(tr('Leave the school', 'Schule schwänzen')), () => lab.stop()]] as [string, () => void][] : [[t(tr('Dummy settings', 'Gegner einstellen')), () => app.push(settings(fm))]] as [string, () => void][])] })),
+      onEnd: () => {}, onPause: (fm) => app.push(pauseScreen(fm, { quit: tr('Leave the freezer', 'Truhe verlassen'), onQuit: () => void app.go(() => menuScreen()), defs, extra: [[tr('Combo school', 'Combo-Schule'), () => app.push(schoolScreen(lab, fm))], ...(lab.on ? [[tr('Show the combo', 'Combo vorführen'), () => lab.demo()], [tr('Next combo', 'Nächste Combo'), () => lab.next()], [tr('Leave the school', 'Schule schwänzen'), () => lab.stop()]] as [T, () => void][] : [[tr('Dummy settings', 'Gegner einstellen'), () => app.push(settings(fm))]] as [T, () => void][])] })),
       prepare: (fm) => { fm.scene.scene.add(boxes.group); const draw = fm.run.frame.bind(fm.run); fm.run.frame = (dt) => { fm.run.speed = tset.slow; boxes.update(fm.w, tset.boxes); draw(dt); meter.el.style.display = tset.meter ? '' : 'none'; }; },
     });
     m.el.classList.add('practice'); m.hud.extra.append(meter.el, hist.el, combo, lab.el, div('tr-keys', ...([['F3', tr('hit boxes', 'Trefferboxen')], ['F4', tr('slow motion', 'Zeitlupe')], ['F6', tr('save', 'merken')], ['F7', tr('load', 'laden')], ['F8', tr('dummy', 'Gegner')], ['F9', tr('combo school', 'Combo-Schule')]] as [string, T][]).map(([k, x]) => div('', h('kbd', null, k), t(x)))));
