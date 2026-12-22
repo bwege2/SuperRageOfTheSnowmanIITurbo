@@ -31,8 +31,8 @@ export interface Place {
   /** who waits at the end of the act: a boss of part 1 or a rival from the roster */
   boss: string;
 }
-/** stages that a later milestone builds. Until then the desert ski hall is not on the map and the depot is the workshop */
-export const TRIP_STAGES: { skihall: StageId | null; depot: StageId } = { skihall: null, depot: 'factory' };
+/** stages of the trip that came later: the desert ski hall is the detour from the ski resort (null hides it); the depot is the workshop until its own stage exists */
+export const TRIP_STAGES: { skihall: StageId | null; depot: StageId } = { skihall: 'skihall', depot: 'factory' };
 export const PLACES: Record<PlaceId, Place> = {
   suburb: { id: 'suburb', name: tr('Suburbia in March', 'Vorstadt im März'), line: tr('The front yards are brown. The neighbours are not.', 'Die Vorgärten sind braun. Die Nachbarn nicht.'), x: 330, y: 880, thaw: 0.12, foes: ['janitor', 'dennis', 'paul'], boss: 'bernd' },
   ski: { id: 'ski', name: tr('Ski Resort, Snow Not Included', 'Skigebiet ohne Schnee'), line: tr('Day pass 89 euros. Snow on request.', 'Tageskarte 89 Euro. Schnee auf Anfrage.'), x: 720, y: 600, thaw: 0.2, foes: ['apres', 'chad', 'sloppy'], boss: 'guenther' },

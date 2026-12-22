@@ -1,6 +1,6 @@
 // Jumps into the trip north: /?go=trip&view=choose&who=karen&legs=train,plane&co2=2.4&seed=3
 // views: pick (the select screen) | intro | choose | fight | challenger (a second player presses a button after &delay= ms) | event (&event=indulgence) | boss | rival | quote | continue | spring | quit | ending
-// &legs=plane,train,foot travels that far first (every stop of a place counts as done), &day=, &co2=, &offset=, &coal=, &perks=a,b, &pick=plane flies off by itself
+// &legs=plane,train,foot,detour travels that far first (every stop of a place counts as done), &day=, &co2=, &offset=, &coal=, &perks=a,b, &pick=plane flies off by itself
 import { save } from '../game/save.ts';
 import { newTrip, options, travel, type EventId, type Travel } from '../game/trip.ts';
 import { app } from '../ui/app.ts';
@@ -15,7 +15,7 @@ export async function tripJump(q: URLSearchParams): Promise<void> {
   const tp = newTrip(save, q.get('who') ?? 'own', Number(q.get('seed') ?? 7));
   for (const by of (q.get('legs') ?? '').split(',').filter(Boolean) as Travel[]) {
     tp.day += tp.stops.filter((s) => s.kind !== 'event' && !s.tag).length; tp.kos += tp.stops.filter((s) => s.kind !== 'event').length; tp.at = tp.stops.length;
-    const o = options(tp).find((x) => x.by === by && !x.detour); if (o) travel(tp, o);
+    const o = options(tp).find((x) => (by === ('detour' as Travel) ? !!x.detour : x.by === by && !x.detour)); if (o) travel(tp, o);
   }
   const num = (k: string, f: (v: number) => void) => { if (q.has(k)) f(Number(q.get(k))); };
   num('day', (v) => { tp.day = v; }); num('co2', (v) => { tp.co2 = v; }); num('offset', (v) => { tp.offset = v; }); num('coal', (v) => { tp.coal = v; }); num('mass', (v) => { tp.mass = v; });
