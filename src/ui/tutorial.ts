@@ -11,7 +11,7 @@ import { div, h, rich } from './dom.ts';
 import { FightMode } from './fightMode.ts';
 import { Human, touch } from './players.ts';
 import { pauseScreen } from './screens/pause.ts';
-import { shopScreen } from './screens/shop.ts';
+import { menuScreen } from './screens/menu.ts';
 import { award } from './medals.ts';
 
 type Paul = 'stand' | 'attack' | 'block';
@@ -60,8 +60,9 @@ export function startTutorial(): void {
         // the one-button scheme has no Snow Impact: that lesson is for people with more buttons
         else if (s && me.scheme === 'snowman' && s.text.en.includes('{IM}')) next(fm); if (w.opts.training) { if (at !== 5 && w.f[0].hp < w.defs[0].maxHp * 0.5 && w.f[0].state === 'idle') w.f[0].hp += 60; w.f[1].hp = w.defs[1].maxHp; }
       },
-      onEnd: () => { save.tutorial = true; persist(); award({ mode: 'tutorial' }); void app.go(() => shopScreen()); },
-      onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Skip school', 'Schule schwänzen')), onQuit: () => { save.tutorial = true; persist(); void app.go(() => shopScreen()); }, defs })),
+      // afterwards the main menu, where the trip north waits as the first entry (the shop of part 1 hands out its free bat on the first visit anyway)
+      onEnd: () => { save.tutorial = true; persist(); award({ mode: 'tutorial' }); void app.go(() => menuScreen()); },
+      onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Skip school', 'Schule schwänzen')), onQuit: () => { save.tutorial = true; persist(); void app.go(() => menuScreen()); }, defs })),
     });
     m.hud.extra.append(box); return m.screen;
   });

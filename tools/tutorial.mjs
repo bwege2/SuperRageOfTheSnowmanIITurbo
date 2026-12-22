@@ -27,6 +27,6 @@ try {
     while (Date.now() - t0 < 45000) { const i = await info(); if (!i || i.phase === 'over' || i.hp <= 0) { done = true; break; } const at = parseInt(i.step) - 1; if (at > n || (at === n && i.ok)) { done = true; break; } if (at === n) { if (tries === 0) { await p.waitForTimeout(450); if ([0, 4, 8, 10].includes(n)) await p.screenshot({ path: `.work/tut_${n}.png` }); } await DO[n](tries++); } else await p.waitForTimeout(80); }
     if (!done) bad++; console.log(`${done ? 'ok  ' : 'FAIL'} step ${n + 1} after ${((Date.now() - t0) / 1000).toFixed(1)} s, ${tries} tries`); if (!done) { await p.screenshot({ path: '.work/tut_fail.png' }); console.log(JSON.stringify(await info())); break; }
   }
-  if (!bad) { await p.waitForSelector('.shop', { timeout: 30000 }); await p.waitForTimeout(900); await p.screenshot({ path: '.work/tut_shop.png' }); console.log('ok   ends in the shop, tutorial saved:', await p.evaluate(() => save.tutorial)); }
+  if (!bad) { await p.waitForSelector('.scr.main', { timeout: 30000 }); await p.waitForTimeout(900); await p.screenshot({ path: '.work/tut_menu.png' }); console.log('ok   ends in the main menu, tutorial saved:', await p.evaluate(() => save.tutorial)); }
 } catch (e) { bad++; console.log('FAIL', e.message.split('\n')[0]); } finally { if (log.length) console.log([...new Set(log)].slice(0, 8).join('\n')); await b.close(); }
 process.exit(bad ? 1 : 0);
