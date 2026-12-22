@@ -32,6 +32,7 @@ let shopping = 0;
 function errand(screen: string, log: string[]): boolean {
   const all = (s: string) => [...document.querySelectorAll<HTMLElement>(s)], any = (l: HTMLElement[]) => l[Math.floor(Math.random() * l.length)];
   if (screen.includes('result')) { any(all('.result .btn').slice(0, 2))?.click(); log.push('result: click'); return true; }
+  if (screen.includes('tev-shop')) return false; // the travelling shop of the trip is an event: the trip clicker handles it
   if (!screen.includes('shop')) return false;
   if (++shopping % 9) { const x = shopping % 3 === 1 ? any(all('.ftab')) : any(all('.item')); x?.click(); log.push(`shop: ${x?.className.split(' ').slice(0, 2).join('.') ?? 'nothing'}`); return true; }
   all('.shop .btn').find((b) => /arena/i.test(b.textContent ?? ''))?.click(); log.push('shop: to the arena'); return true;
