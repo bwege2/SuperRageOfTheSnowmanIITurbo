@@ -1,4 +1,5 @@
 // Direct jumps to a screen: /?go=menu|shop|arena|tutorial|training|versus|cpu|perk|result|options|controls|moves|title&lang=de&coal=500
+// The move list of a roster character: /?go=moves&who=bunny&tab=1
 // A fight between two: /?go=duel&a=chad&b=karen&stage=6&thaw=0.6 (thaw of the floor 0..1, for stages that can thaw)
 import { audio } from '../audio/engine.ts';
 import { patchNotesScreen, seasonPassScreen } from '../ui/screens/extras.ts';
@@ -8,6 +9,7 @@ import { save } from '../game/save.ts';
 import { newRun, offers } from '../game/run.ts';
 import { FOES } from '../game/opponents.ts';
 import { buildDef } from '../sim/loadout.ts';
+import { isKit, kitDef } from '../sim/moves/roster.ts';
 import { menuScreen, titleScreen } from '../ui/screens/menu.ts';
 import { controlsScreen, optionsScreen } from '../ui/screens/options.ts';
 import { moveScreen } from '../ui/screens/moves.ts';
@@ -59,7 +61,7 @@ export async function jump(go: string, q: URLSearchParams): Promise<void> {
     case 'online': await app.go(() => onlineScreen()); break;
     case 'options': await sub(() => app.push(optionsScreen())); break; case 'controls': await sub(() => app.push(controlsScreen())); break; case 'notes': await sub(() => app.push(patchNotesScreen())); break; case 'pass': await sub(() => app.push(seasonPassScreen())); break; case 'credits': await sub(() => app.push(creditsScreen())); break;
     case 'medals': save.achievements = MEDALS.filter((_, i) => i % 3 === 0).map((m) => m.id); await sub(() => app.push(medalScreen())); break;
-    case 'moves': await sub(() => app.push(moveScreen(buildDef('you', 'You', save.loadout), { tab: Number(q.get('tab') ?? 1) }))); break;
+    case 'moves': { const who = q.get('who') ?? ''; await sub(() => app.push(moveScreen(isKit(who) ? kitDef(who) : buildDef('you', 'You', save.loadout), { tab: Number(q.get('tab') ?? 1) }))); break; }
   }
   await wait(Number(q.get('wait') ?? 500));
 }
