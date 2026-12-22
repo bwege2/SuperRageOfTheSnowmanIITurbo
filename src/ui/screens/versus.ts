@@ -21,6 +21,8 @@ import { menuScreen } from './menu.ts';
 import { pauseScreen } from './pause.ts';
 import { onlineScreen } from './online.ts';
 import { award } from '../medals.ts';
+import { CELLS, unlocked } from '../../game/roster.ts';
+import { Grid } from './select.ts';
 
 export const STAGES: [StageId, T, MusicName][] = [['yard', tr('Front Yard', 'Vorgarten'), 'yard'], ['market', tr('Christmas Market', 'Weihnachtsmarkt'), 'market'], ['factory', tr('Santa\'s Workshop', 'Santas Werkstatt'), 'factory'], ['summit', tr('Climate Summit', 'Klimagipfel'), 'summit'], ['basement', tr('Ruprecht\'s Basement', 'Ruprechts Keller'), 'ruprecht'], ['training', tr('The Freezer', 'Die Tiefkühltruhe'), 'training']];
 const HATS = ['none', 'tophat', 'santa', 'cone', 'chef', 'ushanka', 'party', 'beer', 'crown', 'halo', 'viking', 'propeller', 'headset', 'bucket', 'duck'] as const;
@@ -32,13 +34,13 @@ const rnd = <X>(a: readonly X[]): X => a[Math.floor(Math.random() * a.length)];
 export const randomLoadout = (): Loadout => ({ armL: rnd(ARMS), armR: rnd(ARMS), head: rnd(HEADS), base: rnd(BASES), back: rnd(BACKS), hat: rnd(HATS) });
 
 export interface Pick { who: string; load: Loadout }
-export const roster = (): string[] => ['own', ...Object.keys(FOES), ...Object.keys(BOSSES).filter((b) => save.beaten.includes(b))];
+export const roster = (): string[] => CELLS.filter((id) => id !== 'random' && unlocked(id, save.beaten));
 export const pickDef = (p: Pick, name: string): FighterDef => (p.who === 'own' ? buildDef(name, name, p.load) : { ...foeDef(opponent(p.who)), traits: opponent(p.who).boss ? foeDef(opponent(p.who)).traits : [] });
 export const pickName = (p: Pick, i: 0 | 1): string => (p.who === 'own' ? t(i ? tr('PLAYER 2', 'SPIELER 2') : tr('PLAYER 1', 'SPIELER 1')) : t(opponent(p.who).name));
 
 /** one column of the setup: rows for the parts, controlled by its own device */
 export class Picker {
-  readonly el: HTMLElement; readonly pick: Pick; row = 0; ready = false; private rows: HTMLElement[]; private last = 0xffff; private rep = 0; readonly i: 0 | 1; private change: () => void;
+  readonly el: HTMLElement; readonly pick: Pick; row = 0; ready = false; onBack: (() => void) | null = null; private rows: HTMLElement[]; private last = 0xffff; private rep = 0; readonly i: 0 | 1; private change: () => void;
   constructor(i: 0 | 1, pick: Pick, change: () => void, title: string) {
     this.i = i; this.pick = pick; this.change = change;
     this.rows = ROWS.map((r, k) => h('div', { class: 'prow', click: () => { this.row = k; this.press(r === 'random' || r === 'ready' ? 0 : 1); } })); this.el = div(`picker p${i + 1}`, h('h3', null, title), ...this.rows); this.draw();
@@ -62,12 +64,14 @@ export class Picker {
     else if (p.who === 'own') { const l = LISTS[r] as readonly string[]; (p.load as unknown as Record<string, string>)[r] = l[(l.indexOf(p.load[r]) + (d || 1) + l.length) % l.length]; audio.sfx('ui_tick'); } else { audio.sfx('ui_deny'); return; }
     this.draw(); this.change();
   }
+  /** buttons that are down now count only after they have been let go */
+  hold(): void { this.last = 0xffff; this.rep = 0; }
   /** own device of this player */
   poll(dev: Device[], dt: number): void {
     const now = input.read(dev), hit = now & ~this.last; this.rep = now & 15 ? this.rep + dt : 0; let d = hit; if (this.rep > 0.35) { this.rep -= 0.09; d |= now & 15; } this.last = now;
     if (!d) return;
     const step = (n: number) => { if (this.ready) return; let k = this.row; do { k = (k + n + ROWS.length) % ROWS.length; } while (this.pick.who !== 'own' && k > 0 && k < 7); this.row = k; audio.sfx('ui_move'); this.draw(); };
-    if (d & IN.U) step(-1); else if (d & IN.D) step(1); else if (d & IN.L) this.press(-1); else if (d & IN.R) this.press(1); else if (d & (IN.LA | IN.SP)) this.press(0); else if (d & (IN.RA | IN.BA | IN.TH) && this.ready) { this.ready = false; audio.sfx('ui_back'); this.draw(); }
+    if (d & IN.U) step(-1); else if (d & IN.D) step(1); else if (d & IN.L) this.press(-1); else if (d & IN.R) this.press(1); else if (d & (IN.LA | IN.SP)) this.press(0); else if (d & (IN.RA | IN.BA | IN.TH)) { if (this.ready) { this.ready = false; audio.sfx('ui_back'); this.draw(); } else if (this.onBack) { audio.sfx('ui_back'); this.onBack(); } }
   }
 }
 const mem: { picks: [Pick, Pick]; stage: number; best: number; level: number } = { picks: [{ who: 'own', load: { ...STARTER } }, { who: 'own', load: randomLoadout() }], stage: 0, best: 2, level: 2 };
@@ -81,7 +85,15 @@ export class Pair {
   async build(): Promise<void> {
     this.building = true; this.sig = this.picks.map((p) => JSON.stringify(p)); const old = this.show as Show | undefined, n = await Show.create('training', this.defs());
     if (old && app.mode !== old) { n.dispose(); return; }
-    this.show = n; app.setMode(n); n.actor(0, { x: -0.66, facing: 1 }); n.actor(1, { x: 0.66, facing: -1 }); n.shot({ x: 0, y: 0.84, dist: 5.9, yaw: 0, pitch: 2 }, 5, true); this.building = false;
+    this.show = n; app.setMode(n); this.place(true); this.building = false;
+  }
+  /** while fighters are chosen on the grid they stand left and right of it, while parts are chosen in the middle */
+  wide = false;
+  setWide(on: boolean): void { if (on !== this.wide) { this.wide = on; this.place(false); } }
+  private place(cut: boolean): void {
+    const n = this.show as Show | undefined; if (!n) return; const x = this.wide ? 2.05 : 0.66;
+    n.actor(0, { x: -x, facing: 1 }); n.actor(1, { x, facing: -1 });
+    n.shot(this.wide ? { x: 0, y: 1.02, dist: 7.2, yaw: 0, pitch: 1 } : { x: 0, y: 0.84, dist: 5.9, yaw: 0, pitch: 2 }, 5, cut);
   }
   touch(): void { this.dirty = 0.12; }
   frame(dt: number): void {
@@ -95,22 +107,46 @@ export class Pair {
 export async function versusSetup(cpu: boolean): Promise<Screen> {
   if (mem.picks[0].who === 'own' && mem.picks[0].load.armR === 'twig') mem.picks[0].load = { ...save.loadout };
   const pair = new Pair(mem.picks); await pair.build(); void audio.music('title');
-  const P = [new Picker(0, mem.picks[0], () => pair.touch(), t(tr('PLAYER 1', 'SPIELER 1'))), new Picker(1, mem.picks[1], () => pair.touch(), cpu ? t(tr('COMPUTER', 'COMPUTER')) : t(tr('PLAYER 2', 'SPIELER 2')))] as const;
+  /** a side on the grid, or with its own snowman in the list of parts, or done */
+  const inGrid = [true, true];
+  const changed = (c: 0 | 1) => { pair.touch(); if (!inGrid[c]) { G.cur[c] = Math.max(0, CELLS.indexOf(mem.picks[c].who as (typeof CELLS)[number])); G.draw(); } };
+  const P = [new Picker(0, mem.picks[0], () => changed(0), t(tr('PLAYER 1', 'SPIELER 1'))), new Picker(1, mem.picks[1], () => changed(1), cpu ? t(tr('COMPUTER', 'COMPUTER')) : t(tr('PLAYER 2', 'SPIELER 2')))] as const;
+  const G: Grid = new Grid([mem.picks[0].who, mem.picks[1].who], cpu, cpu ? t(tr('Against the computer', 'Gegen den Computer')) : t(tr('Sofa duel', 'Sofa-Duell')), {
+    hover: (c, id) => { if (mem.picks[c].who === id) return; mem.picks[c].who = id; P[c].draw(); pair.touch(); },
+    pick: (c, id) => { mem.picks[c].who = id; inGrid[c] = false; if (id === 'own') { P[c].ready = false; P[c].row = 1; } else P[c].ready = true; P[c].draw(); pair.touch(); },
+    unpick: (c) => { P[c].ready = false; inGrid[c] = true; P[c].draw(); },
+    // against the computer, back from its column means back to your own choice
+    back: (c) => { if (cpu && c === 1) { inGrid[0] = mem.picks[0].who !== 'own'; P[0].ready = false; P[0].draw(); if (inGrid[0]) G.undo(0, true); audio.sfx('ui_back'); } else if (c === 0) { audio.sfx('ui_back'); void app.go(() => menuScreen()); } },
+    clicker: () => (P[0].ready || (!inGrid[0] && mem.picks[0].who === 'own') ? 1 : 0),
+  });
+  for (const c of [0, 1] as const) P[c].onBack = () => { inGrid[c] = true; G.undo(c, true); };
+  const layout = () => {
+    let parts = false;
+    for (const c of [0, 1] as const) { const own = !inGrid[c] && mem.picks[c].who === 'own'; parts ||= own; P[c].el.classList.toggle('is-out', !own); G.cards[c].classList.toggle('is-out', own); }
+    pair.setWide(!parts);
+  };
   const bar = div('vs-bar'); let level = mem.level;
   const drawBar = () => {
     const c = (l: string, v: Child, f: (d: 1 | -1) => void) => h('button', { class: 'vs-opt', click: () => { f(1); audio.sfx('ui_tick'); drawBar(); } }, span('pl', l), h('b', null, v));
     bar.replaceChildren(c(t(tr('Stage', 'Arena')), t(STAGES[mem.stage][1]), (d) => { mem.stage = (mem.stage + d + STAGES.length) % STAGES.length; }), c(t(tr('Rounds to win', 'Runden zum Sieg')), String(mem.best), () => { mem.best = (mem.best % 3) + 1; }), cpu ? c(t(tr('Computer', 'Computer')), strength(level, LEVELS.length, LEVELS[level][1]), (d) => { level = mem.level = (level + d + LEVELS.length) % LEVELS.length; }) : '');
   };
-  drawBar(); let started = false, turn = 0;
+  drawBar(); layout(); let started = false, turn = 0; const reader = ['', ''];
   const s: Screen = {
-    el: div('scr vs-setup', h('h2', null, cpu ? t(tr('AGAINST THE COMPUTER', 'GEGEN DEN COMPUTER')) : t(tr('SOFA DUEL', 'SOFA-DUELL'))), P[0].el, P[1].el, bar, div('vs-hint', cpu ? t(tr('Pick yourself first, then your victim. Prices do not apply here. Ruprecht is crying.', 'Erst dich aussuchen, dann dein Opfer. Hier ist alles umsonst. Ruprecht weint.')) : t(tr('Everybody uses their own buttons.', 'Jeder benutzt seine eigenen Tasten.')), ' ', cap('LA'), ' = OK')),
-    nav: (n) => { if (n === 'back' && app.navFrom === 'pad' && P.some((p) => p.ready)) return true; return n !== 'back' && n !== 'prev' && n !== 'next' ? true : n === 'back' ? false : (n === 'prev' ? (mem.stage = (mem.stage + STAGES.length - 1) % STAGES.length) : (mem.stage = (mem.stage + 1) % STAGES.length), drawBar(), audio.sfx('ui_tick'), true); },
+    el: div('scr vs-setup has-grid', G.el, P[0].el, P[1].el, bar, div('vs-hint', cpu ? t(tr('Pick yourself first, then your victim. Prices do not apply here. Ruprecht is crying.', 'Erst dich aussuchen, dann dein Opfer. Hier ist alles umsonst. Ruprecht weint.')) : t(tr('Everybody uses their own buttons.', 'Jeder benutzt seine eigenen Tasten.')), ' ', cap('LA'), ' = OK  ', cap('RA'), t(tr(' = back', ' = zurück')))),
+    nav: (n) => { if (n === 'back' && app.navFrom === 'pad') return true; return n !== 'back' && n !== 'prev' && n !== 'next' ? true : n === 'back' ? false : (n === 'prev' ? (mem.stage = (mem.stage + STAGES.length - 1) % STAGES.length) : (mem.stage = (mem.stage + 1) % STAGES.length), drawBar(), audio.sfx('ui_tick'), true); },
     back: () => void app.go(() => menuScreen()),
+    shown: () => void G.gag(),
     frame: (dt) => {
       if (app.busy || app.top !== s || started) return;
-      if (cpu) { turn = P[0].ready ? 1 : 0; P[turn].poll(devices(0, false), dt); P[1 - turn as 0 | 1].el.classList.add('wait'); P[turn].el.classList.remove('wait'); } else { P[0].poll(devices(0, true), dt); P[1].poll(devices(1, true), dt); }
-      input.endTick(); pair.frame(dt);
-      if (P[0].ready && P[1].ready) { started = true; audio.sfx('ui_start'); setTimeout(() => void duel({ picks: structuredClone(mem.picks), cpu: cpu ? LEVELS[level][0] : -1, stage: mem.stage, best: mem.best, wins: [0, 0] }), 350); }
+      // whoever reads a device now (grid or list, this side or the other) first waits until its buttons are let go
+      const poll = (c: 0 | 1, dev: ReturnType<typeof devices>, d: number) => {
+        const grid = inGrid[c] || mem.picks[c].who !== 'own', now = `${c}${grid}`;
+        if (reader[d] !== now) { reader[d] = now; if (grid) G.hold(c); else P[c].hold(); }
+        if (grid) G.poll(c, dev, dt); else P[c].poll(dev, dt);
+      };
+      if (cpu) { turn = P[0].ready ? 1 : 0; poll(turn as 0 | 1, devices(0, false), 0); P[1 - turn as 0 | 1].el.classList.add('wait'); P[turn].el.classList.remove('wait'); G.el.classList.toggle('turn2', turn === 1); } else { poll(0, devices(0, true), 0); poll(1, devices(1, true), 1); }
+      input.endTick(); layout(); pair.frame(dt);
+      if (P[0].ready && P[1].ready && !G.busy) { started = true; audio.sfx('ui_start'); setTimeout(() => void duel({ picks: structuredClone(mem.picks), cpu: cpu ? LEVELS[level][0] : -1, stage: mem.stage, best: mem.best, wins: [0, 0] }), 350); }
     },
   };
   return s;

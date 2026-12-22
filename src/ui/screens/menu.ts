@@ -21,7 +21,9 @@ import { trainingMenu } from './training.ts';
 import { startTutorial } from '../tutorial.ts';
 
 const skin = import.meta.glob<{ logoSvg?: (o?: object) => string }>('../skin/logo.ts', { eager: true });
-export const logo = (): HTMLElement => h('div', { class: 'logo', html: Object.values(skin)[0]?.logoSvg?.() ?? '<b>RAGE OF THE SNOWMAN</b>' });
+/** the logo of part 1 with what every sequel gets stamped on */
+const SEQUEL = '<b class="seq seq-super">Super</b><b class="seq seq-ii">II</b><b class="seq seq-turbo">Turbo</b>';
+export const logo = (): HTMLElement => h('div', { class: 'logo', html: (Object.values(skin)[0]?.logoSvg?.() ?? '<b>RAGE OF THE SNOWMAN</b>') + SEQUEL });
 const ticker = () => { const items = NEWS.slice().sort(() => Math.random() - 0.5).map((n) => t(n)).join('   ❄   '); return div('ticker', h('b', null, t(tr('SNOW NEWS', 'SCHNEE-TV'))), div('tick', span('', items), span('', items))); };
 
 async function backdrop(): Promise<Show> {

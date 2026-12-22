@@ -36,3 +36,11 @@ heads, lower bodies and backpacks (`src/assets/parts/`), projectiles, all animat
 (`src/assets/anim/`), visual effects and comic words (`src/assets/vfx/`), logo, icons and interface skin (`src/ui/skin/`),
 the stage toolbox (`src/assets/stages/common-b.ts`), the sound toolbox (`tools/audio/sfx/lib/`, render, encode, analyse) and
 the 25 impact sounds (`tools/audio/sfx/blocks/hits.js`).
+
+## Part 2 (Super Rage of the Snowman II Turbo), made by Opus 5.5
+
+| Asset | Files | State |
+|---|---|---|
+| Select screen with its joke (17 snowmen in other hats, the glass breaks), cards for every fighter | `src/ui/screens/select.ts`, `src/game/roster.ts`, end of `src/ui/skin/skin.css` | done |
+| Portraits of all fighters, taken from the real models in front of a green wall | `src/dev/portraits.ts`, `tools/portraits.mjs`, `public/portraits/*.webp` | done |
+| "Super", "II", "Turbo" stamped on the logo | `src/ui/screens/menu.ts`, end of `src/ui/skin/skin.css` | done |
