@@ -36,8 +36,12 @@ const KNOWN: T[] = [
 /** a panel that scrolls with up / down and closes with OK */
 function scroller(cls: string, title: string, ...body: HTMLElement[]): Screen {
   const list = div('xt-list', ...body);
+  // there is more below (the known issues, for example): an arrow says so until the end is in sight
+  const more = div('xt-more', t(tr('▼ more below ▼', '▼ weiter unten ▼'))), check = () => more.classList.toggle('on', list.scrollTop + list.clientHeight < list.scrollHeight - 8);
+  more.addEventListener('click', () => list.scrollBy({ top: list.clientHeight * 0.6, behavior: 'smooth' })); list.addEventListener('scroll', check);
   const s: Screen = {
-    el: div(`scr xt ${cls}`, div('panel big', h('h2', null, title), list)),
+    el: div(`scr xt ${cls}`, div('panel big', h('h2', null, title), list, more)),
+    shown: () => { requestAnimationFrame(check); setTimeout(check, 400); },
     back: () => app.close(s),
     nav: (k) => { if (k === 'up' || k === 'down') { list.scrollBy({ top: (k === 'down' ? 1 : -1) * list.clientHeight * 0.4, behavior: 'smooth' }); return true; } if (k === 'ok') { app.close(s); return true; } return false; },
   };
