@@ -106,8 +106,14 @@ class App {
   // ---------------------------------------------------------------------------------------------- screens
 
   get top(): Screen | undefined { return this.stack[this.stack.length - 1]; }
+  /** hands that still hammer the quick arm after the knock-out must not wave the win quote away or pick a present or an
+   *  event card unseen: for a moment after a fight (and a shorter one after every change of screen) confirming does nothing */
+  private calm = 0; private fightLeft = -1e9;
+  private settle(fromFight: boolean): void { const now = performance.now(); if (fromFight) this.fightLeft = now; this.calm = now + (now - this.fightLeft < 6000 ? 1000 : 300); }
+  private fromFight(): boolean { return !!this.top?.el.classList.contains('fight'); }
   nav(n: Nav, repeat = false): void {
     if (this.busy) return; const s = this.top; if (!s) return;
+    if ((n === 'ok' || n === 'start') && performance.now() < this.calm) return;
     if (!repeat && this.secret(n)) return;
     if (s.nav?.(n)) return;
     if (repeat && (n === 'ok' || n === 'back')) return;
@@ -137,7 +143,7 @@ class App {
   }
   private remember = new Map<Screen, HTMLElement>();
   /** opens a screen and comes back to the same button afterwards */
-  push(s: Screen): void { const t = this.top; if (t && this.focus.cur) this.remember.set(t, this.focus.cur); this.open(s); }
+  push(s: Screen): void { const t = this.top; if (t && this.focus.cur) this.remember.set(t, this.focus.cur); if (this.fromFight() && !s.el.classList.contains('pause')) this.settle(true); this.open(s); }
   /** puts a fresh copy in the place of a screen, also of one that lies under others (after a change of the language) */
   swap(old: Screen, now: Screen): void {
     const i = this.stack.indexOf(old); if (i < 0) return;
@@ -150,7 +156,7 @@ class App {
 
   /** replaces everything behind a wall of snow */
   async go(build: () => Screen | Promise<Screen>): Promise<void> {
-    if (this.busy) return; this.busy = true;
+    if (this.busy) return; this.busy = true; const fight = this.fromFight();
     this.tipEl.textContent = ''; this.wipeEl.className = 'wipe in'; audio.sfx('ui_page');
     const show = setTimeout(() => { this.tipEl.textContent = tip(); this.wipeEl.classList.add('is-slow'); }, 900);
     await wait(430);
@@ -158,7 +164,7 @@ class App {
     clearTimeout(show);
     // two frames so that new shaders are compiled behind the snow
     await raf(); await raf(); await raf();
-    this.busy = false; this.wipeEl.classList.remove('is-slow', 'in'); this.wipeEl.classList.add('out');
+    this.busy = false; this.settle(fight); this.wipeEl.classList.remove('is-slow', 'in'); this.wipeEl.classList.add('out');
     setTimeout(() => { if (!this.busy) this.wipeEl.className = 'wipe'; }, 600);
   }
   toast(ic: string, title: string, text: string): void {
