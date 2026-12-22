@@ -113,15 +113,21 @@ export function hintChecks(ok: Ok): void {
     const run = (n: number) => { for (let i = 0; i < n; i++) { step(w, 0, 0); for (const e of w.events) f.event(e, w); f.tick(w); } };
     run(FLOW.FIRST + FLOW.QUIET - 2); ok(log.length === 0, 'no card in the first second of a fight');
     run(4); ok(log[0] === 'show wx:foehn' && f.cur?.id === 'wx:foehn', 'then the weather card, in a calm moment');
-    run(30); const had = f.shown; f.event({ e: 'hit', by: 1, to: 0, dmg: 10, x: 0, y: 1, kind: 'light', blocked: false } as unknown as GameEvent, w);
-    ok(log[1] === 'cut' && !f.cur && read.length === 0, 'a hit takes the card away at once, before it was read');
+    run(30); const hit = { e: 'hit', by: 1, to: 0, dmg: 10, x: 0, y: 1, kind: 'light', blocked: false } as unknown as GameEvent;
+    f.event(hit, w); ok(log.length === 1 && f.cur?.id === 'wx:foehn', 'a hit in its first two seconds leaves the card standing, so it can be read');
+    const had = f.shown; w.freeze = 20; f.tick(w); w.freeze = 0;
+    ok(log[1] === 'cut' && !f.cur && read.length === 0, 'a super flash takes the card away at once, before it was read');
     for (let i = 0; i < FLOW.QUIET + 5 && !f.cur; i++) run(1);
     ok(log[2] === 'again wx:foehn', 'it comes back in the next calm moment, without the page sound');
     run(lifeOf({ id: 'wx:foehn', side: 0 }) - had - 2); ok(f.cur?.id === 'wx:foehn', 'and stays for the time it had left');
     run(3); ok(log[3] === 'gone' && read[0]?.[0] === 'wx:foehn' && read[0][1], 'then it fades out and counts as read');
     run(FLOW.GAP + FLOW.QUIET + 10); ok(log.length === 4, 'one hint per moment, and nothing more to say');
     const g = new HintFlow(new HintWatch([0], () => false), { show: () => {}, hide: () => {}, read: (id, full) => read.push([id, full]) }), x = live({ weather: 'sleet' });
-    for (let i = 0; i < FLOW.TRIES * 200; i++) { step(x, 0, 0); f.tick(x, false); g.tick(x); if (g.cur && g.shown === 10) g.event({ e: 'hit' } as GameEvent, x); }
+    for (let i = 0; i < FLOW.TRIES * 200; i++) { step(x, 0, 0); f.tick(x, false); g.tick(x); if (g.cur && g.shown === 10) { x.freeze = 5; g.tick(x); x.freeze = 0; } }
     ok(read.length === 2 && read[1][0] === 'wx:sleet' && !read[1][1], `a card cut short ${FLOW.TRIES} times gives up for this fight, unread`);
+    const k = new HintFlow(new HintWatch([0], () => false), { show: () => {}, hide: (cut) => log.push(cut ? 'cut' : 'gone'), read: (id, full) => read.push([id, full]) }), y = live({ weather: 'sunhole' });
+    for (let i = 0; i < 2000 && !(k.cur && k.shown >= FLOW.HOLD); i++) { step(y, 0, 0); k.tick(y); }
+    const n = log.length; k.event({ e: 'hit' } as GameEvent, y);
+    ok(log[n] === 'cut' && !k.cur && read[2]?.[0] === 'wx:sunhole' && read[2][1], 'after that a hit takes it away, and it counts as read');
   }
 }

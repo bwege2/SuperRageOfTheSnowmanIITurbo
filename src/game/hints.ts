@@ -113,14 +113,15 @@ export function calm(w: World): boolean {
 }
 
 /** in ticks: a card counts as read after READ, waits GAP after the last one, FIRST after FIGHT! and QUIET after the last hit;
- *  a card cut short by a hit comes back in the next calm moment with the time it had, at most TRIES times */
-export const FLOW = { READ: 100, GAP: 130, QUIET: 36, FIRST: 60, TRIES: 5 };
+ *  hits leave it standing for its first HOLD ticks, so it can be read; a card cut short by a super flash, a film or the end
+ *  of the round comes back in the next calm moment with the time it had, at most TRIES times */
+export const FLOW = { READ: 120, HOLD: 120, GAP: 130, QUIET: 36, FIRST: 60, TRIES: 5 };
 /** about as long as it takes to read the line twice, 5 to 8 seconds */
 export const lifeOf = (a: Ask): number => Math.round(60 * Math.min(8, Math.max(5, 2.5 + t(HINTS[a.id].line).length / 25)));
 /** what the flow asks of the card: draw it (`again` after a hit cut it short), take it away (at once or fading), keep it as read (`full`: it was on long enough) */
 export interface FlowUi { show(a: Ask, again: boolean): void; hide(cut: boolean): void; read(id: HintId, full: boolean): void }
-/** When a card comes and goes: one at a time, only in a calm moment, gone after its time, at once with a hit, a super flash, a
- *  film or the end of the round. Counts in ticks of the fight, so a pause stops it. The card itself only draws (ui/hints.ts). */
+/** When a card comes and goes: one at a time, only in a calm moment, gone after its time, with a hit once it could be read,
+ *  at once with a super flash, a film or the end of the round. Counts in ticks of the fight, so a pause stops it. The card itself only draws (ui/hints.ts). */
 export class HintFlow {
   readonly watch: HintWatch; cur: Ask | null = null; shown = 0;
   private life = 0; private gap = FLOW.FIRST; private quiet = 0; private tries = new Map<HintId, number>(); private had = new Map<HintId, number>();
@@ -128,8 +129,8 @@ export class HintFlow {
   constructor(watch: HintWatch, ui: FlowUi) { this.watch = watch; this.ui = ui; }
   event(e: GameEvent, w: World): void {
     this.watch.event(e, w);
-    // gone at once, before the hit-stop shows anything
-    if (e.e === 'hit') { this.quiet = 0; this.end(true); }
+    // a hit takes it away at once, before the hit-stop shows anything, once it has stood long enough to be read
+    if (e.e === 'hit') { this.quiet = 0; if (this.shown >= FLOW.HOLD) this.end(true); }
   }
   /** `on` = the switch in the options */
   tick(w: World, on = true): void {
