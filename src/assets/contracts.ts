@@ -20,7 +20,7 @@ export type CostumeId =
   // met on the trip north (part 2), not playable
   | 'janitor' | 'apres' | 'icecream' | 'tourist' | 'heater';
 export type BossId = 'steve' | 'guenther' | 'bunny' | 'santa' | 'sun' | 'ruprecht';
-export type StageId = 'yard' | 'market' | 'factory' | 'summit' | 'basement' | 'training' | 'shop' | 'suburb' | 'ski' | 'glacier' | 'easter';
+export type StageId = 'yard' | 'market' | 'factory' | 'summit' | 'basement' | 'training' | 'shop' | 'suburb' | 'ski' | 'glacier' | 'easter' | 'skihall' | 'depot';
 export type ProjectileId =
   | 'snowball' | 'carrot' | 'rocket' | 'gift' | 'elf' | 'parcel' | 'egg' | 'salt' | 'paper' | 'bottle' | 'flame'
   | 'sunflare' | 'jet' | 'tool' | 'coin' | 'stamp' | 'glue' | 'heart' | 'bomb' | 'sock'

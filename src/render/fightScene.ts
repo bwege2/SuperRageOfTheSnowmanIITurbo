@@ -251,7 +251,7 @@ export class FightScene {
     l.set(x, y, dir, s);
   }
   /** how many people watch: the freezer, the shop and the cellar have none */
-  private static readonly PEOPLE: Partial<Record<StageId, number>> = { yard: 0.4, market: 1, factory: 0.6, summit: 0.75, suburb: 0.35, ski: 0.7, glacier: 0.5, easter: 0.95 };
+  private static readonly PEOPLE: Partial<Record<StageId, number>> = { yard: 0.4, market: 1, factory: 0.6, summit: 0.75, suburb: 0.35, ski: 0.7, glacier: 0.5, easter: 0.95, skihall: 0.6 };
   private mood = 0; private dull = 0; private cheerAt = 0;
   private audience(w: World, dt: number, real: number): void {
     const n = FightScene.PEOPLE[this.opts.stage] ?? 0; if (!n || dt <= 0) return;
