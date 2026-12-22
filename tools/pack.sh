@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 npx tsc --noEmit
 npx vite build --outDir .work/dist --emptyOutDir --logLevel warn
-rm -f release/super-rage-of-the-snowman-2.zip
+mkdir -p release; rm -f release/super-rage-of-the-snowman-2.zip
 (cd .work/dist && zip -q -9 -r ../../release/super-rage-of-the-snowman-2.zip . -x '*.map')
 python3 - <<'P'
 import os, re, zipfile
