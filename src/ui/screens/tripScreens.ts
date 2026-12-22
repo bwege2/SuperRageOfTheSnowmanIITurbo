@@ -34,7 +34,7 @@ export function tripEntry(tag: HTMLElement, start: () => void, resume: () => voi
 }
 
 // ------------------------------------------------------------------------------------------------ who travels
-export function travellerScreen(go: (who: string) => void, back: () => void): Screen {
+export function travellerScreen(go: (who: string) => void, back: () => void, head?: [T, T]): Screen {
   const card = div('tpk-card');
   const show = (id: string) => {
     const open = unlocked(id, save.beaten), o = id === 'own' ? null : opponent(id);
@@ -52,7 +52,7 @@ export function travellerScreen(go: (who: string) => void, back: () => void): Sc
   });
   show('own');
   return {
-    el: div('scr tpk', div('tpk-head', h('h1', null, t(tr('WHO GOES NORTH?', 'WER REIST NACH NORDEN?'))), h('p', null, t(tr('Thirty days, five acts, one bonfire. Everybody who finishes gets his own ending.', 'Dreißig Tage, fünf Akte, ein Feuer. Jeder, der ankommt, bekommt sein eigenes Ende.')))),
+    el: div('scr tpk', div('tpk-head', h('h1', null, t(head?.[0] ?? tr('WHO GOES NORTH?', 'WER REIST NACH NORDEN?'))), h('p', null, t(head?.[1] ?? tr('Thirty days, five acts, one bonfire. Everybody who finishes gets his own ending.', 'Dreißig Tage, fünf Akte, ein Feuer. Jeder, der ankommt, bekommt sein eigenes Ende.')))),
       div('tpk-row', ...cells), card, div('tpk-hint', touch.on ? t(tr('Tap a face. ◀ = back', 'Gesicht antippen. ◀ = zurück')) : t(tr('Choose with the arrows, confirm with Enter', 'Mit den Pfeilen wählen, mit Enter bestätigen')))),
     first: cells[0], back,
   };

@@ -1,5 +1,5 @@
 // Jumps into the trip north: /?go=trip&view=choose&who=karen&legs=train,plane&co2=2.4&seed=3
-// views: pick (the select screen) | intro | choose | fight | event (&event=indulgence) | boss | rival | quote | continue | spring | quit | ending
+// views: pick (the select screen) | intro | choose | fight | challenger (a second player presses a button after &delay= ms) | event (&event=indulgence) | boss | rival | quote | continue | spring | quit | ending
 // &legs=plane,train,foot travels that far first (every stop of a place counts as done), &day=, &co2=, &offset=, &coal=, &perks=a,b, &pick=plane flies off by itself
 import { save } from '../game/save.ts';
 import { newTrip, options, travel, type EventId, type Travel } from '../game/trip.ts';
@@ -30,6 +30,7 @@ export async function tripJump(q: URLSearchParams): Promise<void> {
       break;
     }
     case 'fight': await j.next(); break;
+    case 'challenger': await j.next(); await wait(Number(q.get('delay') ?? 4000)); (await import('../ui/challenger.ts')).challenge.force = true; break;
     case 'event': at('event'); if (q.has('event')) tp.stops[tp.at].event = q.get('event') as EventId; await j.next(); break;
     case 'boss': at('boss'); await j.next(); break;
     case 'rival': tp.stops.splice(tp.at, 0, { kind: 'fight', foe: q.get('foe') ?? 'karen', stage: 'suburb', tag: 'sev' }); await j.next(); break;

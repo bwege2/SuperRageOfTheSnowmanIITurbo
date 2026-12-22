@@ -16,6 +16,7 @@ import { FightMode } from './fightMode.ts';
 import { award } from './medals.ts';
 import { Human } from './players.ts';
 import { Show } from './show.ts';
+import { challengerBanner, challengerDuel, challengerPressed } from './challenger.ts';
 import { mapScreen, dateOf, type MapMode } from './screens/map.ts';
 import { menuScreen } from './screens/menu.ts';
 import { pauseScreen } from './screens/pause.ts';
@@ -78,10 +79,23 @@ export class Journey {
         tag: `${s.tag ? t(TAGS[s.tag]) : t(place.name)} · ${dateOf(tr0.day)}`,
         sources: () => [new Human(), new Cpu(1, lv, plan.style, tr0.seed + tr0.place * 101 + tr0.at * 17 + tr0.continues * 7)],
         onEnd: (w, fm) => this.end(plan, w, fm),
+        onTick: (w, fm) => { if (!this.duel && fm.started && !fm.paused && w.phase !== 'over' && app.top === fm.screen && challengerPressed()) this.challenge(plan, fm); },
         onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Save and quit', 'Speichern und beenden')), onQuit: () => { this.keep(); void app.go(() => menuScreen()); }, defs: fm.o.defs })),
       });
       return m.screen;
     });
+  }
+  /** a second player wants in: the banner, the challenger picks somebody, one round, then this fight from the start */
+  private duel = false;
+  private challenge(plan: FightPlan, m: FightMode): void {
+    this.duel = true; m.pause(true);
+    const banner = challengerBanner(() => {
+      app.close(banner);
+      const pick = travellerScreen((p2) => void challengerDuel(this.trip.who, p2, plan.stage, plan.opts, () => { this.duel = false; void this.next(); }),
+        () => { app.close(pick); m.pause(false); this.duel = false; }, [tr('CHALLENGER, CHOOSE!', 'HERAUSFORDERER, WÄHLE!'), tr('One round. The trip waits. Player 2 picks with the arrows of their own controller.', 'Eine Runde. Die Reise wartet. Spieler 2 wählt mit den Pfeilen seines Controllers.')]);
+      app.push(pick);
+    });
+    app.push(banner);
   }
   private end(plan: FightPlan, w: World, m: FightMode): void {
     const tr0 = this.trip, win = w.winner === 0;

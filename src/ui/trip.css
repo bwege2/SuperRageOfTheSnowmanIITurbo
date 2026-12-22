@@ -226,3 +226,11 @@
 /* the round back button of touch screens sits in the top left corner */
 .is-touch .tm-head { left:calc(var(--u)*14); }
 .is-touch .tpk-head, .is-touch .tdl-plate.l { margin-left:calc(var(--u)*10); }
+
+/* here comes a new challenger */
+.tch { background:rgba(5,6,15,.55); display:grid; place-items:center; }
+.tch-band { width:100%; padding:calc(var(--u)*3) 0; background:linear-gradient(180deg,#8a0710,#e0161f 50%,#8a0710); border-top:calc(var(--u)*.7) solid #fff; border-bottom:calc(var(--u)*.7) solid #fff; display:flex; flex-direction:column; align-items:center; animation:tch-open .35s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes tch-open { from { transform:scaleY(0); } }
+.tch-band b { font-family:var(--head); font-weight:400; line-height:1; transform:skewX(-10deg); color:transparent; -webkit-background-clip:text; background-clip:text; filter:drop-shadow(calc(var(--u)*.5) calc(var(--u)*.5) 0 var(--coal)) drop-shadow(calc(var(--u)*-.3) calc(var(--u)*-.3) 0 var(--coal)); }
+.tch-a { font-size:calc(var(--u)*7); background:linear-gradient(180deg,#fff 0%,#c4f5ff 45%,#3fb6ff 55%,#fff 100%); animation:tm-slam .4s .15s cubic-bezier(.2,1.7,.35,1) both; }
+.tch-b { font-size:calc(var(--u)*13); background:linear-gradient(180deg,#fffbd6 0%,#ffe100 36%,#ff8a1e 54%,#ffd23a 100%); animation:tm-slam .45s .4s cubic-bezier(.2,1.7,.35,1) both, rs-blink .5s 1s steps(2,jump-none) 3; }
