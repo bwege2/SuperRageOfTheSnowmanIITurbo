@@ -16,6 +16,7 @@ import { tripChecks } from './triptest.ts';
 import { thawChecks } from './thawtest.ts';
 import { replayChecks } from './replaytest.ts';
 import { medalChecks } from './medaltest.ts';
+import { hintChecks } from './hinttest.ts';
 
 let pass = 0; const fails: string[] = [];
 const ok = (c: unknown, name: string) => { if (c) pass++; else fails.push(name); };
@@ -232,6 +233,8 @@ thawChecks(ok);
 await replayChecks(ok);
 // --------------------------------------------------------------------------- trophies of both parts
 medalChecks(ok);
+// --------------------------------------------------------------------------- one-time hints and the tips of part 2
+hintChecks(ok);
 void buildDef;
 console.log(`${pass} checks passed, ${fails.length} failed`);
 for (const f of fails.slice(0, 60)) console.log('  ✗ ' + f);

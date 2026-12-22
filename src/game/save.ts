@@ -18,6 +18,8 @@ export interface Settings {
   schemes: [Scheme, Scheme];
   /** buttons on the screen: automatically on touch screens, always, never; and which of the two layouts */
   touch: 'auto' | 'on' | 'off'; touchScheme: 'modern' | 'snowman';
+  /** one-time hints during a fight (game/hints.ts) */
+  hints: boolean;
 }
 export interface Save {
   v: 1;
@@ -41,16 +43,18 @@ export interface Save {
   rank: RankState;
   /** small facts that trophies collect over several fights, e.g. "wx:sleet" (game/achievements.ts) */
   marks: string[];
+  /** the one-time hints that have been read (game/hints.ts), e.g. "crit", "wx:foehn" */
+  hints: string[];
   settings: Settings;
 }
 const KEY = 'super-rage-of-the-snowman-2';
 export const defaults = (): Save => ({
-  v: 1, coal: 0, owned: ['arm:twig', 'head:carrot', 'base:ball', 'back:scarf', 'hat:none'], loadout: { ...STARTER }, seen: [], runs: 0, wins: 0, best: 0, bestLoop: 0, kos: 0, spent: 0, heads: 0, learned: [], select: false, trip: null, trips: 0, tripBest: 0, endings: [], rank: { pts: 0, season: '', best: 0, w: 0, l: 0 }, marks: [],
+  v: 1, coal: 0, owned: ['arm:twig', 'head:carrot', 'base:ball', 'back:scarf', 'hat:none'], loadout: { ...STARTER }, seen: [], runs: 0, wins: 0, best: 0, bestLoop: 0, kos: 0, spent: 0, heads: 0, learned: [], select: false, trip: null, trips: 0, tripBest: 0, endings: [], rank: { pts: 0, season: '', best: 0, w: 0, l: 0 }, marks: [], hints: [],
   tutorial: false, firstFree: false, beaten: [], achievements: [], records: { combo: 0, comboDmg: 0, parries: 0 }, nick: null,
   settings: {
     lang: (globalThis.navigator?.language ?? 'en').toLowerCase().startsWith('de') ? 'de' : 'en', quality: 'auto', shake: 1, flashes: true, kg: false, hitboxes: false, master: 0.8, music: 0.55, sfx: 0.9, voice: 0.9, difficulty: 1,
     keys1: structuredClone(PRESETS.wasd), keys2: keys2Default(), pad: structuredClone(PAD), layout: 'wasd', fullscreen: false, rumble: true, remastered: false,
-    schemes: ['classic', 'classic'], touch: 'auto', touchScheme: 'snowman',
+    schemes: ['classic', 'classic'], touch: 'auto', touchScheme: 'snowman', hints: true,
   },
 });
 function read(): Save {

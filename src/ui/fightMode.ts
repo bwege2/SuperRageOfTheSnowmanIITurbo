@@ -20,6 +20,7 @@ import type { Scheme } from '../game/schemes.ts';
 import { schemeTag } from './schemeUi.ts';
 import { Weather } from './weather.ts';
 import { watch } from './medals.ts';
+import { HintCard } from './hints.ts';
 
 export interface FightSetup {
   defs: [FighterDef, FighterDef]; info: [SideInfo, SideInfo]; stage: StageId; music: MusicName; heat?: number; voices?: [VoiceSet, VoiceSet];
@@ -60,7 +61,7 @@ export class FightMode implements Mode {
     m.w = createWorld(o.defs, { time: 99, intro: 1e9, stage: o.stage, ...o.opts }, o.seed ?? (Math.random() * 1e9) | 0, o.start ?? []);
     m.run = new FightRunner(m.w, s, o.sources(m.w)); m.run.onEvent = (e, w) => m.event(e, w); m.run.onTick = (w) => { input.endTick(); m.aim(w); m.missed(w); m.weather.tick(w); o.onTick?.(w, m); };
     m.hud = new Hud(s, o.defs, o.info, { rounds: o.rounds, boss: o.boss, time: o.time, tag: o.tag }); m.el.append(m.hud.el); m.weather = new Weather([o.info[0].name, o.info[1].name]); m.el.append(m.weather.el);
-    o.prepare?.(m); m.tags();
+    o.prepare?.(m); m.tags(); HintCard.attach(m);
     await Promise.all([m.portraits(), s.director.warm(m.w)]);
     // whoever wears the pylon gets the song about the pylon. Bosses have no sense of humour
     const cone = !o.boss && audio.owns('pylon') && (o.humans ?? [0]).some((i) => o.defs[i].loadout.hat === 'cone');

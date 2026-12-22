@@ -1,0 +1,24 @@
+/* one-time hints in a fight (src/ui/hints.ts): a card under the thermometer, cut like the weather strip (.wx in skin.css).
+   It stays clear of the gauges and the clock at the top and of the weather strip at the bottom. */
+.hint { position:absolute; left:50%; top:calc(var(--u)*20.4); z-index:2; display:flex; align-items:stretch; max-width:min(56%, calc(var(--u)*88)); pointer-events:none;
+  transform:translateX(-50%) translateY(calc(var(--u)*-2.5)) scale(.92); opacity:0; filter:drop-shadow(calc(var(--u)*.5) calc(var(--u)*.6) 0 var(--shade)); }
+.hint.on { transform:translateX(-50%); opacity:1; transition:transform .32s var(--punch, ease-out), opacity .16s; }
+.hint.out { transform:translateX(-50%) translateY(calc(var(--u)*-1.5)); opacity:0; transition:transform .25s ease-in, opacity .25s; }
+.hint-tag { flex:none; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:0 calc(var(--u)*1.1); font-family:var(--head); font-size:calc(var(--u)*2.1); line-height:1; letter-spacing:.06em; white-space:nowrap;
+  color:var(--ink, var(--coal)); background:var(--yel); border:calc(var(--u)*.3) solid var(--ink, var(--coal)); border-right:none; transform:skewX(-10deg); }
+.hint-tag small { font-size:.8em; margin-top:.2em; }
+.hint.p2 .hint-tag { background:var(--p2); color:#fff; }
+.hint-b { flex:1; min-width:0; padding:calc(var(--u)*.65) calc(var(--u)*1.6) calc(var(--u)*.8); color:#fff; background:linear-gradient(90deg,#123d84,#0b2350); border:calc(var(--u)*.3) solid var(--ink, var(--coal)); transform:skewX(-10deg); }
+.hint-h { display:flex; align-items:center; flex-wrap:wrap; gap:calc(var(--u)*.4) calc(var(--u)*.9); font-family:var(--head); font-weight:400; font-size:calc(var(--u)*3); line-height:1.1; letter-spacing:.03em; text-transform:uppercase; color:var(--yel); }
+.hint-k { font-family:var(--txt); font-weight:800; font-size:calc(var(--u)*2.5); letter-spacing:0; text-transform:none; color:#fff; white-space:nowrap; }
+.hint-k .key { font-size:.95em; }
+.hint-x { font-size:calc(var(--u)*2); letter-spacing:.08em; padding:.12em .55em .05em; color:#fff; background:var(--rage); border:calc(var(--u)*.22) solid var(--ink, var(--coal)); }
+.hint p { margin-top:calc(var(--u)*.35); font-size:calc(var(--u)*2.45); line-height:1.18; }
+/* on touch screens the thermometer sits lower, under the pause button, and small text needs more room */
+.is-touch .hint { top:calc(var(--u)*29); max-width:min(64%, calc(var(--u)*104)); }
+.is-touch .hint-h { font-size:calc(var(--u)*3.3); } .is-touch .hint-k { font-size:calc(var(--u)*2.8); }
+.is-touch .hint p { font-size:calc(var(--u)*3); }
+html.calm .hint.on, html.calm .hint.out { transition:opacity .2s; }
+/* a tip of part 2 between the pictures and the quote on the win screen of the trip (quoteScreen in screens/tripScreens.ts) */
+.twq-tip { position:absolute; left:8%; right:8%; top:71.2%; text-align:center; font:700 calc(var(--u)*2.3)/1.25 'DejaVu Sans Mono',monospace; letter-spacing:.03em; color:#a9b8f0; }
+.twq-tip b { color:var(--yel); margin-right:.8em; text-shadow:0 0 calc(var(--u)*.8) var(--yel); }
