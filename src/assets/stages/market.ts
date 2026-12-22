@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { StageModel } from '../contracts.ts';
 import { Atlas, BODY, Batch, Glows, HAND, M, Motes, cyl, disposeAll, extrude, grime, keyLight, lathe, litMat, plane, post, rbox, sph, text, textBlock, tube, unlitMat, type BakeLight, type Slot } from './common-b.ts';
 import { BULB, Bulbs, Contacts, Fireworks, Life, Puffs, Sky, barrel, cable, elf, fir, floor, gift, h2, heap, lamp, lump, mixHex, noiseTex, pick, pillow, plankBox, rng, sagging, snowFolk, starPts, tileTex, type FigOpts, type P3 } from './kit.ts';
+import { Thaw } from './thaw.ts';
 
 const WARM = 0xffa548, PARTY = [0xff3848, 0xffc22e, 0x35f06a, 0x4f8bff, 0xff4fd2], FZ = -3.15;
 
@@ -128,7 +129,9 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
   for (const b of [near, cast, sign, crowd]) b.bake(lights, amb, sky); square.bake(lights, undefined, undefined, 0.5);
   far.bake([lamp(tx, 2.6, tz + 3.4, 0xffb860, 1.7, 5.5), ...[-15, -10.4, -7, -3, 4.6, 12, 15.5].map((x) => lamp(x, 3.4, -10.2, 0xff9a50, 0.95, 5.5))], [0x46509c, 0.5], [0x7f90e0, 0.5], 0.35, [[-0.4, 0.8, 0.5, 0x8fa8ff, 0.3]]); farSign.bake([], [0xffffff, 1]);
   const lit = litMat({ ...surf, snow: 0.35, snowFrom: 0.62, snowColor: 0x93a8e8, rim: 0xffa860, rimPower: 0.22, shake: life.shake, env: 0.25 });
-  add(square.lit(litMat({ map: stones.map, normalMap: stones.normal, normalScale: 1.1, noise, noiseScale: 0.3, noiseAmount: 0.4, snow: 0.8, snowFrom: 0.97, snowColor: 0x8299dc, rough: 0.5, env: 0.55 })), near.lit(lit, 'receive'), cast.lit(lit, 'both'), sign.lit(litMat({ map: at.tex, rough: 0.8, alphaTest: 0.4, env: 0.1, shake: life.shake, side: THREE.DoubleSide })));
+  const squareMat = litMat({ map: stones.map, normalMap: stones.normal, normalScale: 1.1, noise, noiseScale: 0.3, noiseAmount: 0.4, snow: 0.8, snowFrom: 0.97, snowColor: 0x8299dc, rough: 0.5, env: 0.55 }), thaw = new Thaw(noise);
+  thaw.floor(squareMat, { mode: 'wet', water: 0x0c1430, sky: 0x4a6ab0 }); thaw.props(squareMat); thaw.props(lit);
+  add(square.lit(squareMat), near.lit(lit, 'receive'), cast.lit(lit, 'both'), sign.lit(litMat({ map: at.tex, rough: 0.8, alphaTest: 0.4, env: 0.1, shake: life.shake, side: THREE.DoubleSide })));
   add(far.unlit(unlitMat({ ...surf, noiseScale: 0.35, noiseAmount: 0.4, rim: 0x7f9cff, rimPower: 0.14 })), farSign.unlit(unlitMat({ map: at.tex, alphaTest: 0.4 })), crowd.lit(litMat({ ...surf, noiseAmount: 0.25, crowd: life.crowd, color: 0xa4a6c2, rim: 0xffa04a, rimPower: 0.75, rimNarrow: 2.4, env: 0.2 }), 'none'), hand);
   wheel.add(wb.unlit(unlitMat()), wBulbs.build()); add(wheel, cabins, shade.build(), bulbs.build(), halo.mesh, pools.mesh, puffs.build(), life.flash, works.mesh);
   const snowNear = new Motes({ count: 170, min: [-12, 0, -3.2], max: [12, 4.6, 3.4], vel: [-0.16, -0.48, 0.04], size: 0.05, color: 0xffe9d0, additive: false, alpha: 0.8, wobble: 0.2, seed: 5 }), snowFar = new Motes({ count: 360, min: [-17, 0, -15], max: [17, 8, -4], vel: [-0.2, -0.6, 0], size: 0.07, color: 0xb0b8ff, additive: false, alpha: 0.55, wobble: 0.22, seed: 9 });
@@ -140,7 +143,7 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
   return {
     group, key, fog: { color: 0x2a2a6a, near: 10, far: 46 }, background: new THREE.Color(0x1a1c50), rim: 0xffb070, grade: { exposure: 1.04, saturation: 1.05, shadows: 0xf2eeff, highlights: 0xfff6ea, bloom: 1 },
     update(dt, time) {
-      const fx = key.target.position.x; life.update(dt, time, fx); bulbs.update(time, life.boost); wBulbs.update(time, life.boost * 0.6); puffs.update(time); puffs.u.uGain.value = 1 + life.cheer * 0.5; snowNear.update(time); snowFar.update(time); night.update(time); halo.update(time); pools.update(time);
+      const fx = key.target.position.x; life.update(dt, time, fx); thaw.update(time); bulbs.update(time, life.boost); wBulbs.update(time, life.boost * 0.6); puffs.update(time); puffs.u.uGain.value = 1 + life.cheer * 0.5; snowNear.update(time); snowFar.update(time); night.update(time); halo.update(time); pools.update(time);
       const t = time * 0.16; wheel.rotation.z = -t; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + t; cabins.setMatrixAt(i, q.makeRotationZ(Math.sin(time * 1.4 + i) * 0.1).setPosition(WX + Math.sin(a) * WR, WY + Math.cos(a) * WR, WZ)); } cabins.instanceMatrix.needsUpdate = true;
       hand.rotation.z = -time * 0.5; flare = works.update(dt); a1.intensity = 5 * (1 + 0.06 * Math.sin(time * 9.1) + flare * 0.5); a2.intensity = 5 * (1 + 0.06 * Math.sin(time * 7.7 + 1) + flare * 0.5); hemi.intensity = 0.75 + flare * 0.5;
     },
@@ -148,6 +151,7 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
       life.react(ev, x); const n = ev === 'ko' ? 7 : ev === 'super' ? 3 : ev === 'perfect' || ev === 'round' ? 2 : 0;
       for (let i = 0; i < n; i++) works.fire(x * 0.5 + (r() - 0.5) * 12, 4.4 + r() * 1.8, -11 - r() * 5, pick(r, PARTY), 1.6 + r() * 1.3, i * 0.26);
     },
+    setThaw(v) { thaw.set(v); },
     dispose() { disposeAll(group, [cabins, noise, at.tex, key.shadow.map ?? key]); },
   };
 }

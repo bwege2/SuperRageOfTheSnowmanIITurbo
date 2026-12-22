@@ -7,6 +7,7 @@ import {
   type BakeLight, type Slot,
 } from './common-b.ts';
 import { BULB, Bulbs, Contacts, Life, Puffs, Sky, cable, fir, floor, gift, heap, icicles, lamp, lump, mixHex, noiseTex, phoneLight, pick, pillow, rng, sagging, snowFolk, starPts, type FigOpts, type P3, type P4 } from './kit.ts';
+import { Thaw } from './thaw.ts';
 
 const PARTY = [0xff3848, 0xffc22e, 0x35f06a, 0x3f7bff, 0xff4fd2, 0x44e6ff], WARM = 0xffb25e;
 const S = 0.86, HZ = -10.4, HOUSES = [-8.95, -2.65, 3.65, 9.95];
@@ -202,7 +203,9 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
   far.bake(hl, [0x3a4a96, 0.55], [0x6a82d8, 0.5], 0.35, [[0.35, 0.75, 0.5, 0x8fb0ff, 0.42]]); farSign.bake(hl, [0xffffff, 0.8]);
   const add = (...o: THREE.Object3D[]) => { group.add(...o); };
   const lit = litMat({ ...surf, snow: 0.75, snowColor: 0x9db2ee, rim: 0x7fa4ff, rimPower: 0.34, shake: life.shake, env: 0.25 });
-  add(lawn.lit(litMat({ noise, noiseScale: 0.35, noiseAmount: 0.3, bump: [0.55, 2.6], glitter: 2.4, rough: 0.94, env: 0.15 })), near.lit(lit, 'receive'), cast.lit(lit, 'both'), sign.lit(litMat({ map: at.tex, rough: 0.75, shake: life.shake, env: 0.15, alphaTest: 0.4, noise, noiseAmount: 0.12, crowd: life.crowd })));
+  const lawnMat = litMat({ noise, noiseScale: 0.35, noiseAmount: 0.3, bump: [0.55, 2.6], glitter: 2.4, rough: 0.94, env: 0.15 }), thaw = new Thaw(noise);
+  thaw.floor(lawnMat, { ground: [0x3e5a2c, 0x4a3a2a], slush: 0x7a84a0, water: 0x0e1430, sky: 0x5a6ab0 }); thaw.props(lit);
+  add(lawn.lit(lawnMat), near.lit(lit, 'receive'), cast.lit(lit, 'both'), sign.lit(litMat({ map: at.tex, rough: 0.75, shake: life.shake, env: 0.15, alphaTest: 0.4, noise, noiseAmount: 0.12, crowd: life.crowd })));
   add(far.unlit(unlitMat({ ...surf, noiseScale: 0.4, noiseAmount: 0.34, rim: 0x6c8cff, rimPower: 0.16 })), farSign.unlit(unlitMat({ map: at.tex })), crowd.lit(litMat({ ...surf, noiseAmount: 0.2, crowd: life.crowd, color: 0xb4b8d6, rim: 0xff86d8, rimPower: 0.4, rimNarrow: 2.6, rough: 0.6, env: 0.25 }), 'none'));
   const contact = shade.build(), beamMesh = beams.unlit(unlitMat({ additive: true, side: THREE.DoubleSide })); beamMesh.renderOrder = 3; add(contact, beamMesh, bulbs.build(), show.build(), halo.mesh, pools.mesh, puffs.build(), life.flash);
 
@@ -232,7 +235,7 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
     group, key, fog: { color: 0x1f2a6a, near: 11, far: 48 }, background: new THREE.Color(0x141b4c), rim: 0xffa6dc,
     grade: { exposure: 1.06, saturation: 1.06, shadows: 0xeef0ff, highlights: 0xfffaf2, bloom: 1.05 },
     update(dt, time) {
-      const fx = key.target.position.x; life.update(dt, time, fx);
+      const fx = key.target.position.x; life.update(dt, time, fx); thaw.update(time);
       // a knock-out is too much for the fuse of house B
       const ko = life.ko, want = ko > 1.45 ? 2.2 : ko > 0.85 ? 0.02 : 1; power += (want - power) * Math.min(1, dt * (want < 0.1 ? 60 : 9)); show.u.uPower.value = power; show.u.uSpeed.value = 1 + life.cheer * 1.2;
       bulbs.update(time, life.boost); show.update(time, life.boost); puffs.update(time); snowNear.update(time); snowFar.update(time); night.update(time); halo.update(time); pools.update(time);
@@ -243,6 +246,7 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
       euro += dt * power * (3.7 + life.boost * 160); if (time - shown > 0.12 || time < shown) { shown = time; paintBill(); }
     },
     react(e, x) { life.react(e, x); if (e === 'heavy' || e === 'ko' || e === 'super') euro += 100; },
+    setThaw(v) { thaw.set(v); },
     dispose() { disposeAll(group, [noise, at.tex, bill, key.shadow.map ?? key]); },
   };
 }

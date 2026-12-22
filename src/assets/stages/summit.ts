@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { StageModel } from '../contracts.ts';
 import { Atlas, BODY, Batch, Glows, HAND, M, Motes, cyl, disposeAll, extrude, grime, keyLight, lathe, lerp, litMat, post, rbox, smooth, sph, text, textBlock, tube, unlitMat, type BakeLight, type Slot } from './common-b.ts';
 import { BULB, Bulbs, Contacts, Life, Puffs, Sky, floor, h2, heap, lamp, mixHex, noiseTex, pillow, rng, snowFolk, tileTex, type FigOpts, type P3, type P4 } from './kit.ts';
+import { Thaw } from './thaw.ts';
 
 const SUN: P3 = [14, 6.4, -75], SR = 10.4, ICE = 0x8fe3ff;
 
@@ -141,6 +142,7 @@ void main() { float e = 1.0 - length(v) + (texture2D(n, w.xz * 0.17 + k.r).r - 0
   const life = new Life(spots), surf = { noise, noiseScale: 0.8, noiseAmount: 0.4 }, amb: [number, number] = [0x5a4aa8, 0.34], sky0: [number, number] = [0xb07ad0, 0.2], back: [number, number, number, number, number][] = [[0.5, 0.45, -0.74, 0xff6a30, 0.8]], add = (...o: THREE.Object3D[]) => { group.add(...o); };
   for (const b of [near, cast, front, sign, crowd, digits]) b.bake(lights, amb, sky0, 0.35, back); ground.bake(lights, [0x6a4ab0, 0.1], undefined, 0.5); far.bake([lamp(9, 3.4, DZ + 3.4, 0xffb070, 1.4, 6)], [0x7a5ac0, 0.6], [0xff9a78, 0.3], 0.35, [[0.8, 0.5, 0.1, 0xff7a40, 0.7]]); berg.bake([lamp(-5, 2.4, -5, 0xff8a58, 0.9, 6)], [0x5f86e8, 0.62], [0xffb8a8, 0.42], 0.35, [[0.9, 0.4, 0.2, 0xff8a50, 0.55]]); farSign.bake([], [0xffffff, 0.85]); cb.bake([], [0x9a70b8, 0.7], undefined, 0.35, [[0.6, 0.5, -0.5, 0xff7a40, 0.8]]);
   const lit = litMat({ ...surf, rim: 0xff7a40, rimPower: 0.3, shake: life.shake, rough: 0.65, env: 0.35 }), frontMat = litMat({ ...surf, rim: 0xffa070, rimPower: 0.4, rough: 0.3, env: 0.7, shake: life.shake }), iceMat = litMat({ ...surf, noiseAmount: 0.25, rim: 0xffa070, rimPower: 0.7, rimNarrow: 2.2, rough: 0.18, env: 1.1, shake: life.shake }), bergMat = unlitMat({ ...surf, noiseAmount: 0.3, rim: 0xff9a70, rimPower: 0.3 }), snowMat = litMat({ map: ice.map, normalMap: ice.normal, noise, noiseScale: 0.3, noiseAmount: 0.45, glitter: 1.4, rough: 0.45, env: 0.7 });
+  const thaw = new Thaw(noise); thaw.floor(snowMat, { mode: 'wet', water: 0x14285a, sky: 0x6a9ae0, scale: 0.36 });
   const sky = new Sky({ noise, top: 0x1f1a52, mid: 0x7a2f72, low: 0xd8552c, span: 0.27, stars: 0.35, clouds: { lit: 0xff8a5a, dark: 0x5a2a62, cover: 0.5, scale: 1.15, speed: 0.002 } });
   const bergs = berg.unlit(bergMat), slab = slabB.unlit(bergMat), goal = digits.lit(iceMat), wall = front.lit(frontMat, 'both'), circ = cb.unlit(unlitMat({})); slab.position.set(-6.1, 0, -7.15); goal.position.set(GX, 0.56, GZ); circ.position.set(9, 5.3, -36);
   add(flat.unlit(unlitMat({})), sky.mesh, sun, sea, ground.lit(snowMat), near.lit(lit), cast.lit(lit, 'both'), sign.lit(litMat({ map: at.tex, crowd: life.crowd, shake: life.shake, rough: 0.7, env: 0.15, alphaTest: 0.35 })), far.unlit(unlitMat({ ...surf, rim: 0xff8a50, rimPower: 0.2 })), farSign.unlit(unlitMat({ map: at.tex, fog: false, alphaTest: 0.35 })), bergs, slab, goal, wall, circ, falls, wet, waving, blah);
@@ -158,12 +160,13 @@ void main() { float e = 1.0 - length(v) + (texture2D(n, w.xz * 0.17 + k.r).r - 0
   return {
     group, key, fog, background: new THREE.Color(0x7a2f52), rim: 0xff8a4a, grade: { exposure: 1.0, saturation: 1.05, shadows: 0xf4ecff, highlights: 0xfff2e6, bloom: 1 },
     update(dt, time) {
-      life.update(dt, time, key.target.position.x); T.value = time; if (Math.abs(want - H) > 1e-3) { H += (want - H) * Math.min(1, dt * 2.2); apply(); } K.value = H + life.boost * 0.35;
+      life.update(dt, time, key.target.position.x); thaw.update(time); T.value = time; if (Math.abs(want - H) > 1e-3) { H += (want - H) * Math.min(1, dt * 2.2); apply(); } K.value = H + life.boost * 0.35;
       sky.update(time); bulbs.update(time, life.boost); halo.update(time); pools.update(time); haze.update(time); steam.update(time); splash.update(time); flare.update(time); embers.update(time); drips.update(time); dust.update(time); circ.rotation.y = time * 0.12; p1.intensity = (26 + H * 22) * (1 + 0.04 * Math.sin(time * 2.3) + life.boost * 0.3);
       if (fall >= 0) { fall += dt; const a = Math.min(1, fall / 1.0); slab.rotation.x = a * a * 1.5; slab.position.y = fall > 1 ? -Math.min(3, (fall - 1) * 0.8) : 0; } splash.u.uGain.value = fall > 0.9 && fall < 3.6 ? smooth(0.9, 1.1, fall) * (1 - smooth(2, 3.6, fall)) * 1.3 : 0; splash.mesh.visible = splash.u.uGain.value > 0; slab.scale.y = 1 - H * 0.42;
     },
     react(e, x) { life.react(e, x); if (e === 'ko' && fall < 0) fall = 0; else if (e === 'round' || e === 'intro') { fall = -1; slab.rotation.x = 0; slab.position.y = 0; } }, // a piece of the glacier comes down
     setHeat(v) { want = Math.min(1, Math.max(0, v)); },
+    setThaw(v) { thaw.set(v); },
     dispose() { disposeAll(group, [noise, at.tex, key.shadow.map ?? key]); },
   };
 }

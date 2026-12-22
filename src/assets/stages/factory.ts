@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { StageModel } from '../contracts.ts';
 import { Atlas, BODY, Batch, Glows, HAND, M, Motes, canvas, cyl, disposeAll, extrude, fonts, grime, keyLight, lathe, litMat, plane, rbox, shaft, sph, tex, text, textBlock, tube, unlitMat, type BakeLight, type BeltU, type Slot } from './common-b.ts';
 import { BULB, Bulbs, Contacts, Life, Puffs, barrel, elf, floor, gift, h2, lamp, mixHex, noiseTex, pick, plankBox, rng, tileTex, type FigOpts, type P3 } from './kit.ts';
+import { Thaw } from './thaw.ts';
 
 const WARM = 0xffc27a, CANDY = 0xff4a96, BY = 1.12, B1 = -3.75, B2 = -7.6, STEP = 1.3;
 
@@ -85,7 +86,9 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
   for (const b of [near, cast, sign, crowd, moving]) b.bake(lights, amb, sky); ground.bake(lights, [0x2a3a80, 0.12], undefined, 0.5);
   const fl: BakeLight[] = [lamp(VX, 2.8, VZ + 2.4, CANDY, 2.6, 7), lamp(VX, 3.6, VZ - 2.4, CANDY, 1.8, 6.5), lamp(-6, 3.4, -8, 0xffa050, 1.1, 5), lamp(-12, 3, -8.5, 0x4fb0ff, 1.1, 5), lamp(11, 2.6, -8, 0xff7a3c, 1.4, 6)]; for (const b of [far, moving2]) b.bake(fl, [0x46549c, 0.62], [0x7f98e8, 0.35]); farSign.bake(fl, [0xffffff, 0.7]);
   const lit = litMat({ ...surf, rim: 0xff7ab8, rimPower: 0.26, shake: life.shake, rough: 0.55, env: 0.5, metal: 0.15 });
-  add(ground.lit(litMat({ map: plates.map, normalMap: plates.normal, noise, noiseScale: 0.35, noiseAmount: 0.7, rough: 0.42, metal: 0.35, env: 0.9 })), near.lit(lit), cast.lit(lit, 'both'), sign.lit(litMat({ map: at.tex, crowd: life.crowd, shake: life.shake, rough: 0.7, env: 0.2 })), far.unlit(unlitMat({ ...surf, noiseScale: 0.4, rim: 0x7f9cff, rimPower: 0.12 })));
+  const plateMat = litMat({ map: plates.map, normalMap: plates.normal, noise, noiseScale: 0.35, noiseAmount: 0.7, rough: 0.42, metal: 0.35, env: 0.9 }), thaw = new Thaw(noise);
+  thaw.floor(plateMat, { mode: 'wet', water: 0x0a1228, sky: 0x4a78b8, scale: 0.4 });
+  add(ground.lit(plateMat), near.lit(lit), cast.lit(lit, 'both'), sign.lit(litMat({ map: at.tex, crowd: life.crowd, shake: life.shake, rough: 0.7, env: 0.2 })), far.unlit(unlitMat({ ...surf, noiseScale: 0.4, rim: 0x7f9cff, rimPower: 0.12 })));
   add(crowd.lit(litMat({ ...surf, noiseAmount: 0.25, crowd: life.crowd, color: 0xb0b2cc, rim: 0xff5aa8, rimPower: 0.85, rimNarrow: 2.2, env: 0.2 }), 'none'), moving.lit(litMat({ belt: u1, rim: 0xffc27a, rimPower: 0.3, rough: 0.5 }), 'none'), moving2.unlit(unlitMat({ belt: u2, rim: 0xff7ab8, rimPower: 0.2 })), stream, dayMesh);
   const beam = beams.unlit(unlitMat({ additive: true, side: THREE.DoubleSide })); beam.renderOrder = 3; add(shade.build(0x05060f), beam, bulbs.build(), halo.mesh, pools.mesh, steam.build(), fire.build(), life.flash);
 
@@ -107,7 +110,7 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
   return {
     group, key, fog: { color: 0x1a1f52, near: 9.5, far: 34 }, background: new THREE.Color(0x12163c), rim: 0xff8ac4, grade: { exposure: 1.05, saturation: 1.05, shadows: 0xf0f0ff, highlights: 0xfff6ee, bloom: 1 },
     update(dt, time) {
-      const fx = key.target.position.x, run = 0.72; life.update(dt, time, fx); u1.value.z = time * run; u2.value.z = -time * 0.5; bulbs.update(time, life.boost); halo.update(time); pools.update(time); steam.update(time); steam.u.uGain.value = 1 + life.boost * 1.2 + life.cheer * 0.6; fire.update(time); sparks.update(time); dust.update(time); snow.update(time); flow.uniforms.t.value = time; flow.uniforms.k.value = 1 + life.boost * 0.4;
+      const fx = key.target.position.x, run = 0.72; life.update(dt, time, fx); thaw.update(time); u1.value.z = time * run; u2.value.z = -time * 0.5; bulbs.update(time, life.boost); halo.update(time); pools.update(time); steam.update(time); steam.u.uGain.value = 1 + life.boost * 1.2 + life.cheer * 0.6; fire.update(time); sparks.update(time); dust.update(time); snow.update(time); flow.uniforms.t.value = time; flow.uniforms.k.value = 1 + life.boost * 0.4;
       alarm = Math.max(0, alarm - dt); const a = alarm > 0 ? Math.min(1, alarm * 2) : 0, s = 0.5 + 0.5 * Math.sin(time * 9); halo.power(beacon[0], a * s); halo.power(beacon[1], a * (1 - s)); p2.intensity = a * 26 * (0.35 + 0.65 * s); p1.intensity = 26 * (1 + 0.08 * Math.sin(time * 3.1) + life.boost * 0.4); for (const w of gears) w.m.rotation.z = time * w.v * 1.6;
       for (const b of robots) { // presents pass every STEP metres; the stamp is down when one is right below
         const k = ((((time * run - 13 - b.x) / STEP) % 1) + 1) % 1, d = Math.min(k, 1 - k), hit = Math.max(0, 1 - d * 4.6), y = 2.15 - 0.4 * hit * hit * (3 - 2 * hit), tx = b.x + (k < 0.5 ? k : k - 1) * STEP * Math.max(0, 1 - d * 6), L1 = 0.9, L2 = 0.9, dx = tx - b.bx, dy = y - b.by, l = Math.min(L1 + L2 - 0.01, Math.hypot(dx, dy)), e = Math.atan2(dy, dx) + Math.acos((L1 * L1 + l * l - L2 * L2) / (2 * L1 * l)), ex = b.bx + Math.cos(e) * L1, ey = b.by + Math.sin(e) * L1;
@@ -116,6 +119,7 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
       flick = Math.max(0, flick - dt); (dayMesh.material as THREE.MeshBasicMaterial).color.setScalar(flick > 0 && Math.sin(time * 50) > 0 ? 0.25 : 1);
     },
     react(e, x) { life.react(e, x); if (e === 'heavy' || e === 'super') { alarm = Math.max(alarm, 1.2); flick = 0.4; } if (e === 'ko') { alarm = 3; flick = 0.8; n--; paint(); } },
+    setThaw(v) { thaw.set(v); },
     dispose() { gone = true; disposeAll(group, [noise, at.tex, days, key.shadow.map ?? key]); },
   };
 }
