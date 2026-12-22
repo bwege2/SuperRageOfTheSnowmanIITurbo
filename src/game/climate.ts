@@ -7,8 +7,8 @@ import { tr, type T } from './lang.ts';
 
 /** the weather that belongs to a stage. Indoors there is none */
 export const STAGE_WEATHER: Partial<Record<StageId, WeatherId>> = { market: 'sleet', summit: 'sunhole', suburb: 'foehn', ski: 'sunhole', glacier: 'foehn', easter: 'sleet' };
-/** stages that do not thaw: the freezer, the cellar and the shop */
-export const FROZEN: ReadonlySet<StageId> = new Set<StageId>(['training', 'basement', 'shop']);
+/** stages that do not thaw: the freezer, the cellar, the shop and the frozen-goods depot (minus twenty degrees, whatever happens outside) */
+export const FROZEN: ReadonlySet<StageId> = new Set<StageId>(['training', 'basement', 'shop', 'depot']);
 
 export type Climate = 'forecast' | 'thaw' | WeatherId | 'winter';
 export const CLIMATES: Climate[] = ['forecast', 'thaw', 'foehn', 'sleet', 'sunhole', 'winter'];
