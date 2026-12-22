@@ -445,6 +445,8 @@ export class FightScene {
       case 'stuck': audio.sfx('glue_stretch', { x }); over(t(tr('STUCK!', 'KLEBT!')), 0.7); break;
       case 'kit_pump': V.spawn('money_up', { x, y: up + 0.2, z: 0.4, dir: 1, scale: 1 }); audio.sfx('money_up', { x }); over(`+${(n / 10).toFixed(0)} %`, 0.8); break;
       case 'kit_crash': V.spawn('money_down', { x, y: up + 0.2, z: 0.4, dir: 1, scale: 1.3 }); audio.sfx('money_down', { x }); audio.sfx('sad_trombone', { x, delay: 0.3 }); over(t(tr('MARKET CRASH', 'KURSSTURZ')), 1); break;
+      case 'kit_follow': v.grow = 1 + (f.k1 ?? 0) * 0.012; V.spawn('hearts', { x, y: up, z: 0.4, dir: 1, scale: 0.8 }); audio.sfx('phone_ding', { x }); over(`+${n}k`, 0.7); break;
+      case 'kit_unfollow': v.grow = 1 + n * 0.012; over(t(tr('UNFOLLOWED', 'ENTFOLGT')), 0.6); break;
       case 'kit_manager': audio.sfx('phone_ding', { x }); over(t(tr('MANAGER!', 'CHEF!')), 0.8); break;
       default: break;
     }

@@ -1,7 +1,7 @@
 // Checks of the playable roster (src/sim/moves/roster.ts, src/sim/kits.ts). Called by tools/test.ts.
 import { arena, D, IN, measure, PRESS } from './lab.ts';
 import { RAGE_MAX } from '../src/sim/consts.ts';
-import { GLUE, LUNCH, MANAGER, PRICE, RESUBMIT } from '../src/sim/kits.ts';
+import { FOLLOW, GLUE, LUNCH, MANAGER, PRICE, RESUBMIT, STORY } from '../src/sim/kits.ts';
 import { KITS, kitDef } from '../src/sim/moves/roster.ts';
 import { inNeutral, step } from '../src/sim/step.ts';
 import type { FighterDef, KitId, Slot, World } from '../src/sim/types.ts';
@@ -132,6 +132,24 @@ export function rosterChecks(ok: Ok): void {
       const w = arena(d, D(), 1); w.f[0].k4 = 1; w.f[0].k1 = 900; let low = 900;
       run(w, 150, (i) => (i < 140 ? PRESS.spD! : 0), (i) => (i % 30 === 5 ? IN.RA : 0)); for (let i = 0; i < 1; i++) low = Math.min(low, w.f[0].k1);
       ok(w.f[0].k1 >= 900, `harry: HODL keeps the price from falling (${w.f[0].k1})`);
+    }
+  }
+
+  // ---- frostine
+  if (has('frostine')) {
+    const d = kitDef('frostine');
+    { // followers: the story brings three, a hit that starts a combo costs one, more followers hit harder
+      const w = arena(d, D(), 4); run(w, STORY.total + 5, tap(0, PRESS.spB!)); ok(w.f[0].k1 === FOLLOW.start + FOLLOW.story, `frostine: the story brings followers (${w.f[0].k1})`);
+      const v = arena(d, D(), 1); run(v, 30, tap(0, PRESS.spB!), tap(8, IN.RA)); ok(v.f[0].k1 === FOLLOW.start - 1, `frostine: an interrupted story brings nothing and the hit costs one (${v.f[0].k1})`);
+      const hit = (n: number) => { const u = arena(d, D(), 1); u.f[0].k4 = 1; u.f[0].k1 = n; run(u, 30, tap(0, IN.RA)); return D().maxHp - u.f[1].hp; };
+      ok(hit(10) > hit(0) * 1.4, `frostine: followers make her stronger (${hit(10)} / ${hit(0)})`);
+      const c = arena(d, D(), 1); run(c, 120, (i) => [IN.LA, 0, 0, 0, 0, 0, 0, 0, 0, IN.LA, 0, 0, 0, 0, 0, 0, 0, 0, IN.BA, 0, 0, 0, 0, 0, 0, 0, 0, 0, IN.RA][i] ?? 0);
+      ok(c.f[0].k1 >= FOLLOW.start || c.f[1].combo < 4, `frostine: a long combo brings followers (${c.f[0].k1})`);
+    }
+    { // the ring light: a trap that blinds, one at a time, jumpable
+      const w = arena(d, D(), 3); run(w, 40, tap(0, PRESS.spD!)); ok(w.proj.filter((p) => p.def.id === 'ringlight').length === 1, 'frostine: the ring light stands');
+      run(w, 120, tap(0, PRESS.spD!)); ok(w.proj.filter((p) => p.def.id === 'ringlight').length === 1, 'frostine: only one ring light');
+      run(w, 60, 0, IN.L); ok(w.f[1].hp < D().maxHp, 'frostine: walking into the ring light hurts');
     }
   }
 

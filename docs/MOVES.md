@@ -567,3 +567,19 @@ Mass 9800, walks 2.7 m/s, jump 0.228
 | ↓ PA+SP | Diamond Hands | `harry.spd+` | - | - | 46 | - | - | - | - | armour 6 |
 | ← PA+SP | Airdrop Season | `harry.spb+` | 16 | 9 | 16 | 1440 | over | - | - | projectile |
 | RG (full) | Rug Pull | `harry.rage3` | 12 | 1 | 68 | 2900 | low | - | - | invincible 1-16 all, projectile |
+
+### frostine_official
+
+Mass 9000, walks 3.5 m/s, jump 0.2
+
+| Input | Move | clip id | Startup | Active | Recovery | Damage | Level | Hit / block | Hit box (m) | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SP | Laser Eyes | `h.laser` | 21 | 1 | 38 | 880 | high | - | - | burn, projectile |
+| → SP | Selfie Stick | `frostine.spf` | 14 | 3 | 25 | 640 | mid | - | x 0.3..1.85, y 0.9..1.55 |  |
+| ↓ SP | Ring Light | `frostine.spd` | 14 | 1 | 22 | 250 | mid | - | - | projectile |
+| ← SP | Story | `frostine.spb` | - | - | 110 | - | - | - | - |  |
+| PA+SP | LASIK | `h.laser+` | 17 | 1 | 41 | 1400 | mid | - | - | burn, projectile |
+| → PA+SP | Selfie Stick Pro | `frostine.spf+` | 14 | 3 | 25 | 1000 | mid | - | x 0.3..2.4, y 0.9..1.6 | launches |
+| ↓ PA+SP | Studio Lights | `frostine.spd+` | 14 | 7 | 16 | 500 | mid | - | - | projectile |
+| ← PA+SP | Live Stream | `frostine.spb+` | - | - | 60 | - | - | - | - |  |
+| RG (full) | Collab | `frostine.rage3` | 8 | 37 | 36 | 1980 | mid | - | - | invincible 1-16 all, projectile |

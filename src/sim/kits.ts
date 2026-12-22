@@ -33,7 +33,9 @@ export const KAREN_HANDS = 0.9;
 /** Harry: price per mille, from 600 (x0.6) to 1600 (x1.6) */
 export const PRICE = { min: 600, max: 1600, start: 1000, every: 60, swing: 300, stuck: 760, stay: 0.5, pump: 200 };
 /** frostine: followers in thousands, damage 0.85 + 0.05 per thousand */
-export const FOLLOW = { max: 10, start: 2 };
+export const FOLLOW = { max: 10, start: 2, base: 0.74, per: 0.05, combo: 4, story: 3, collab: 2 };
+/** frostine's story: frames, frame of the payoff; the expensive one is faster */
+export const STORY = { total: 110, at: 100, fast: 60 };
 /** Klaus: frames to glue down and to get loose again; reach, knock-back and damage from above while glued */
 export const SITIN = { stuck: 300 };
 export const GLUE = { on: 20, off: 40, reach: 0.3, push: 0.12, above: 1.3 };
@@ -51,6 +53,8 @@ export const KIT_MODELS: Record<KitId, string[]> = {
 export function kitAllows(w: World, f: Fighter, slot: Slot): boolean {
   switch (kit(w, f)) {
     case 'bernd': return slot !== 'spN' || f.k1 === 0;
+    // one ring light at a time
+    case 'frostine': return (slot !== 'spD' && slot !== 'spD+') || !w.proj.some((p) => p.owner === f.id && p.def.id === 'ringlight');
     case 'karen': return (slot !== 'spF' && slot !== 'spF+') || f.k1 === 0;
     default: return true;
   }
@@ -78,6 +82,7 @@ export function kitDmg(w: World, a: Fighter, d: Fighter, h: HitDef, proj: Projec
     // helpless up close: her hands do little, her reviews do the work
     case 'karen': if (!proj && a.slot !== 'rage3') m *= KAREN_HANDS; break;
     case 'harry': m *= (a.k1 || PRICE.start) / 1000; break;
+    case 'frostine': m *= FOLLOW.base + FOLLOW.per * (a.k4 ? a.k1 : FOLLOW.start); break;
     default: break;
   }
   switch (kit(w, d)) {
@@ -104,6 +109,8 @@ export function kitShield(w: World, d: Fighter, a: Fighter, h: HitDef, proj: Pro
 /** a hit d (after the damage). before = the move d was doing when it happened */
 export function kitAfterHit(w: World, a: Fighter, d: Fighter, h: HitDef, dm: number, proj: Projectile | undefined, counter: number, before: Move | null, mt: number): void {
   if (kit(w, d) === 'bernd' && before?.script === 'lunch' && mt < LUNCH.at && d.k1 === 0) { d.k1 = 1; say(w, d, 'kit_ruined'); }
+  // frostine loses followers whenever a combo against her starts
+  if (kit(w, d) === 'frostine' && d.combo === 1 && d.k1 > 0) { d.k1--; say(w, d, 'kit_unfollow', d.k1); }
   if (kit(w, a) === 'harry' && !proj && a.slot?.startsWith('spF')) pump(w, a, a.slot === 'spF+' ? PRICE.pump * 1.75 : PRICE.pump);
   // the sit-in: glued to the spot, and the friends sit down on top
   if (kit(w, a) === 'klaus' && !proj && a.slot === 'rage3') { d.stuck = Math.max(d.stuck, SITIN.stuck); for (const b of BUDDIES) spawnProj(w, a, b, 0, clamp(d.x + b.x * a.facing, -w.opts.wall + 0.4, w.opts.wall - 0.4), b.y); say(w, a, 'kit_sitin'); }
@@ -152,6 +159,16 @@ export function tickKit(w: World, f: Fighter): void {
       }
       break;
     }
+    case 'frostine': {
+      if (!f.k4) { f.k4 = 1; f.k1 = FOLLOW.start; }
+      const s = f.stats, fame = s.counters + s.punishes + s.perfects;
+      if (fame > f.k3) { follow(w, f, fame - f.k3); f.k3 = fame; }
+      // a combo of four or more that is over
+      if (o.combo > 0) f.k2 = Math.max(f.k2, o.combo); else { if (f.k2 >= FOLLOW.combo) follow(w, f, 1); f.k2 = 0; }
+      if (run?.script === 'story' && f.mt === (run.total === STORY.fast ? STORY.fast - 10 : STORY.at)) follow(w, f, FOLLOW.story);
+      if (run?.slot === 'rage3' && f.mt === 1) follow(w, f, FOLLOW.collab);
+      break;
+    }
     case 'klaus': {
       if (run?.id.startsWith('klaus.spd') && f.mt === run.total && f.k1 === 0) { f.k1 = 1; say(w, f, 'kit_glued'); }
       if (run?.id === 'klaus.x3' && f.mt === run.total && f.k1 === 1) { f.k1 = 0; say(w, f, 'kit_loose'); }
@@ -167,6 +184,7 @@ export function tickKit(w: World, f: Fighter): void {
   void rand; void addFrost; void addRage; void inCombo;
 }
 
+function follow(w: World, f: Fighter, n: number): void { const was = f.k1; f.k1 = Math.min(FOLLOW.max, f.k1 + n); if (f.k1 > was) say(w, f, 'kit_follow', f.k1 - was); }
 function pump(w: World, f: Fighter, n: number): void { const was = f.k1; f.k1 = clamp(f.k1 + n, PRICE.min, PRICE.max); f.k2 = f.k1 - was; say(w, f, 'kit_pump', f.k2); }
 /** the caught blow, stamped and sent back */
 function resubmission(dmg: number): ProjDef {

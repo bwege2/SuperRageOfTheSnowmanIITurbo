@@ -45,7 +45,7 @@ export class KitWidget {
         if (this.path && pts !== this.path.getAttribute('points')) this.path.setAttribute('points', pts);
         break;
       }
-      case 'frostine': val = `${(f.k1 / 1).toFixed(0)}k`; fill = f.k1 / FOLLOW.max; cls = f.k1 >= 6 ? 'is-up' : f.k1 <= 1 ? 'is-down' : ''; break;
+      case 'frostine': { const n = f.k4 ? f.k1 : FOLLOW.start; val = `${n}k`; fill = n / FOLLOW.max; cls = n >= 6 ? 'is-up' : n <= 1 ? 'is-down' : ''; break; }
       case 'klaus': val = t(f.k1 ? S.glued : S.loose); cls = f.k1 ? 'is-ready' : 'is-used'; break;
       case 'steve': val = '!'.repeat(f.k1) || '—'; fill = f.k1 / TILT.max; cls = f.k1 >= 2 ? 'is-down' : ''; break;
       case 'bunny': val = `${f.k1}/${SEASON.max}`; fill = f.k1 / SEASON.max; cls = f.k1 >= 4 ? 'is-up' : ''; if (f.k3 > 0) extra = `${t(S.foil)} ${f.k2}`; break;

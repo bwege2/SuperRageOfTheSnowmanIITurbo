@@ -2,7 +2,7 @@
 // the boss table), the specials are their own and belong to their system (src/sim/kits.ts). Made for human hands:
 // every strong special announces itself and has a hole, every system has a button.
 import type { ArmId, BackId, BaseId, BossId, CostumeId, HeadId } from '../../assets/contracts.ts';
-import { GLUE, LUNCH } from '../kits.ts';
+import { GLUE, LUNCH, STORY } from '../kits.ts';
 import { baseMods, buildDef, STARTER } from '../loadout.ts';
 import type { FighterDef, HitDef, KitId, Move, ProjDef, Slot } from '../types.ts';
 import { BOSS_STATS, bossMoves } from './bosses.ts';
@@ -128,9 +128,29 @@ function harry(): FighterDef {
   });
 }
 
+// ------------------------------------------------------------------------------------------------ frostine
+// Trapper. Lives on her followers: combos, counters and perfect parries bring them, being hit costs them. A ring
+// light that blinds, a selfie stick that reaches far, a story that takes two seconds and pays off. Weak when nobody
+// is watching.
+function frostine(): FighterDef {
+  const head = buildDef('x', 'x', { ...STARTER, head: 'laser' }).moves;
+  const ring = (x: number): ProjDef => shot('ringlight', 'ringlight', { kind: 'static', x, y: 0.6, vx: 0, w: 0.26, h: 0.56, life: 420, arm: 18, hp: 2 }, { dmg: 250, str: 1, stun: [48, 20], push: [0.2, 0.3], sfx: 'camera_shutter', fx: 'flash_photo', word: 'BLINDED!' });
+  const stick = move('spF', 'frostine.spf', 'Selfie Stick', { f: [14, 3, 25], part: 'armR', clip: 'r.glove.sp', hit: { box: [0.3, 0.9, 1.85, 1.55], dmg: 640, str: 2, stun: [24, 16], push: [0.6, 0.6], sfx: 'camera_shutter', word: 'SMILE!' }, info: 'The longest arm in the game. Thin at the end' });
+  const light = move('spD', 'frostine.spd', 'Ring Light', { f: [14, 1, 22], part: 'armL', clip: 'u.snowball', proj: [[14, ring(1.5)]], cues: [{ f: 12, sfx: 'camera_shutter' }], info: 'A trap on the floor. Whoever walks in is blinded for a moment. Jump over it. One at a time' });
+  const story = finalize({ id: 'frostine.spb', name: 'Story', slot: 'spB', stance: 'stand', part: 'head', clip: 'u.taunt', total: STORY.total, hits: [], script: 'story', cues: [{ f: 4, sfx: 'camera_shutter', vfx: 'flash_photo', x: 0.4, y: 1.6 }, { f: 40, sfx: 'camera_shutter', vfx: 'flash_photo', x: 0.4, y: 1.6 }, { f: 70, sfx: 'camera_shutter', vfx: 'flash_photo', x: 0.4, y: 1.6 }, { f: 98, sfx: 'phone_ding' }], info: 'Films herself for two seconds: three thousand new followers. Unless somebody interrupts' });
+  const fans = [0, 1, 2, 3, 4].map((i): [number, ProjDef] => [8 + i * 7, shot('collab', 'fan', { kind: 'linear', x: -0.4, y: 0.52, vx: 0.15, w: 0.2, h: 0.45, life: 90, scale: 1.4 }, { dmg: 330, str: 2, unblockable: true, minScale: 0.9, stun: [30, 20], push: [0.25, 0.3], jug: [1, 0, 99], sfx: 'camera_shutter', word: ['OMG!', 'SO REAL!', 'FIRST!', 'ICONIC!', 'SLAY!'][i] })]);
+  return costume('frostine', 'frostine_official', { armR: 'glove', armL: 'fish', head: 'laser', base: 'wheels', back: 'tesla' }, 9000, {
+    spN: head.spN, 'spN+': head['spN+'],
+    spF: stick, 'spF+': od(stick, 'spF+', 'Selfie Stick Pro', {}, (h) => ({ ...h, dmg: 1000, box: [0.3, 0.9, 2.4, 1.6], launch: [0.04, 0.12], kd: 'soft' })),
+    spD: light, 'spD+': od(light, 'spD+', 'Studio Lights', { proj: [[14, ring(1.2)], [20, ring(2.2)]] }),
+    spB: story, 'spB+': { ...story, id: 'frostine.spb+', slot: 'spB+', name: 'Live Stream', total: STORY.fast, cost: { frost: 2000 }, cues: [{ f: 1, sfx: 'ex', vfx: 'ex', y: 1 }, { f: 4, sfx: 'camera_shutter' }, { f: STORY.fast - 12, sfx: 'phone_ding' }] },
+    rage3: rage3('frostine.rage3', 'Collab', { total: 80, part: 'head', clip: 'u.rage3', proj: [...fans, [44, shot('collab!', 'fan', { kind: 'linear', x: -0.4, y: 0.75, vx: 0.16, w: 0.3, h: 0.7, life: 90, scale: 2.4 }, { dmg: 1250, str: 4, unblockable: true, minScale: 0.9, launch: [0.05, 0.17], kd: 'hard', stun: [40, 30], jug: [1, 0, 99], sfx: 'crowd_cheer', word: 'COLLAB!', stop: 18 })]], cues: [{ f: 6, sfx: 'crowd_cheer' }] }),
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ all of them
 
-const SETS: Record<KitId, () => FighterDef> = { bernd, karen, klaus, harry } as Record<KitId, () => FighterDef>;
+const SETS: Record<KitId, () => FighterDef> = { bernd, karen, klaus, harry, frostine } as Record<KitId, () => FighterDef>;
 export const KITS = Object.keys(SETS) as KitId[];
 export const isKit = (id: string): id is KitId => (KITS as string[]).includes(id);
 /** a fresh definition every time: the computer player keeps notes per definition */
@@ -147,4 +167,5 @@ const HINTS: Partial<Record<KitId, FighterDef['hints']>> = {
   karen: { zone: ['spB', 'spB', 'spF', 'spB+'], anti: 'spN' },
   klaus: { zone: ['spN', 'spN', 'spF'] },
   harry: { zone: ['spB', 'spN', 'spB'], approach: ['spF'] },
+  frostine: { zone: ['spN', 'spD', 'spN'], approach: ['spF'] },
 };
