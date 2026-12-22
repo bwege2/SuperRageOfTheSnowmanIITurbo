@@ -241,3 +241,6 @@
 @keyframes tm-fall { to { background-position:60px 140px, 10px 290px, 50px 120px; } }
 .tm-shimmer { background:repeating-linear-gradient(180deg,rgba(255,138,30,.0) 0 calc(var(--u)*3),rgba(255,138,30,.07) calc(var(--u)*3) calc(var(--u)*4)); mix-blend-mode:screen; animation:tm-wave 2.4s ease-in-out infinite alternate; }
 @keyframes tm-wave { to { transform:translateY(calc(var(--u)*-2)) skewX(1.5deg); } }
+/* the next stop is a card of its own above the choices, so it does not get mixed up with the names on the map */
+.tm-next { background:linear-gradient(160deg,rgba(255,61,110,.22),transparent 55%), rgba(11,15,34,.94); padding:calc(var(--u)*1) calc(var(--u)*1.8) calc(var(--u)*1.2); border:calc(var(--u)*.45) solid var(--coal); box-shadow:0 0 0 calc(var(--u)*.3) #fff, calc(var(--u)*.9) calc(var(--u)*1) 0 rgba(0,0,0,.45); }
+.tm-next em { background:none; padding:0; opacity:.85; }
