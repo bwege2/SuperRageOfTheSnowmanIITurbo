@@ -1,6 +1,6 @@
 // Combo school: the game itself looks for combos with the parts you are wearing, shows them to you and lets you copy them.
 import { audio } from '../audio/engine.ts';
-import { arena, inputsOf, searching, type Act, type Node, type SearchOpts } from '../game/combolab.ts';
+import { ACTS, arena, inputsOf, searching, type Act, type Node, type SearchOpts } from '../game/combolab.ts';
 import { t, tr, type T } from '../game/lang.ts';
 import { persist, save } from '../game/save.ts';
 import { inNeutral } from '../sim/step.ts';
@@ -19,6 +19,8 @@ export const TIERS: { name: T; text: T; coal: number; o: SearchOpts; ok(n: Node)
   { name: tr('Crowd Pleaser', 'Publikumsliebling'), text: tr('Still free, but now with height', 'Immer noch umsonst, aber mit Höhe'), coal: 10, o: { depth: 8 }, ok: (n) => n.seq.length >= 4 && n.seq.length <= 8 && n.seq.some((s) => s.startsWith('air')) },
   { name: tr('Premium Violence', 'Premium-Gewalt'), text: tr('Costs up to three bars of Frost', 'Kostet bis zu drei Balken Frost'), coal: 15, o: { depth: 8, frost: 3 }, ok: (n) => n.seq.length >= 4 && n.seq.length <= 9 && n.seq.some((s) => s.endsWith('+') || s === 'rush' || s === 'impact') },
   { name: tr('Feature Film', 'Abendfüllender Spielfilm'), text: tr('Needs a full Rage gauge and popcorn', 'Braucht volle Wut und Popcorn'), coal: 20, o: { depth: 6, rage: 3 }, ok: (n) => n.seq.length >= 3 && n.seq.length <= 7 && n.seq[n.seq.length - 1] === 'rage3' && n.seq.filter((s) => s === 'rage3').length === 1 },
+  // part 2, at the end so that the combos learned before keep their numbers in the save: a combo that ends in Critical Mass
+  { name: tr('Critical Mass', 'Kritische Masse'), text: tr('Two bars of Rage and a rumour that grows', 'Zwei Balken Wut und ein Gerücht, das wächst'), coal: 15, o: { depth: 5, rage: 2, acts: [...ACTS, 'rage2'] }, ok: (n) => n.seq.length >= 2 && n.seq.length <= 6 && n.seq[n.seq.length - 1] === 'rage2' && n.seq.filter((s) => s.startsWith('rage')).length === 1 },
 ];
 const MOVES = new Set<string>(['jc', 'jump', 'dash', 'rush']);
 const cache = new Map<string, Lesson[]>();
