@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { BuildCtx, ProjectileId } from './contracts.ts';
 import { ROSTER_PROPS } from './rosterprops.ts';
+import { TRIP_PROPS } from './tripprops.ts';
 import { Kit, at, lathe, tube, rbox, box, sph, cyl, cone, torus, can, extrude, blob, warp, noise3, mixCol, sticker, fitText, joinGeo, rng, PAL, type Atlas, type Rect, type V3 } from './parts/kit.ts';
 
 export interface Projectile { object: THREE.Object3D; update(dt: number, time: number): void; dispose(): void }
@@ -331,7 +332,7 @@ const BUILD: Record<ProjectileId, (k: Kit, s: Kit) => Anim> = {
     for (let i = 0; i < 3; i++) { const pts: V3[] = []; for (let j = 0; j <= 6; j++) pts.push([-0.1 + i * 0.045 + 0.022 * Math.sin(j * 1.5 + i), 0.19 + j * 0.03, 0.02 * Math.cos(j * 1.3 + i)]); st.add('glow', tube(pts, (t) => 0.009 * Math.sin(PI * (0.1 + 0.9 * t)) + 0.002, { seg: 14, sides: 4 }), 0x8aff3a); }
     k.glow('glow').value = 2.2;
     return (dt, t) => { s.group.rotation.z = Math.sin(t * 4) * 0.5 - 0.2; st.group.rotation.z = s.group.rotation.z * 0.6; st.group.position.y = ((t * 0.5) % 1) * 0.04; st.group.scale.set(1 + 0.2 * Math.sin(t * 6), 1 + 0.1 * Math.sin(t * 4), 1); };
-  },  ...ROSTER_PROPS,
+  },  ...ROSTER_PROPS, ...TRIP_PROPS,
 };
 
 export function buildProjectile(ctx: BuildCtx, id: ProjectileId): Projectile {

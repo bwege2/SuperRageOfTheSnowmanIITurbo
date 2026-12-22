@@ -16,14 +16,18 @@ export type HatId =
   | 'none' | 'tophat' | 'santa' | 'cone' | 'chef' | 'ushanka' | 'party' | 'beer' | 'crown' | 'halo' | 'viking'
   | 'propeller' | 'headset' | 'bucket' | 'duck';
 export type CostumeId =
-  | 'paul' | 'sloppy' | 'klaus' | 'karen' | 'chad' | 'harry' | 'bernd' | 'frostine' | 'dennis' | 'nils';
+  | 'paul' | 'sloppy' | 'klaus' | 'karen' | 'chad' | 'harry' | 'bernd' | 'frostine' | 'dennis' | 'nils'
+  // met on the trip north (part 2), not playable
+  | 'janitor' | 'apres' | 'icecream' | 'tourist' | 'heater';
 export type BossId = 'steve' | 'guenther' | 'bunny' | 'santa' | 'sun' | 'ruprecht';
 export type StageId = 'yard' | 'market' | 'factory' | 'summit' | 'basement' | 'training' | 'shop' | 'suburb' | 'ski' | 'glacier' | 'easter';
 export type ProjectileId =
   | 'snowball' | 'carrot' | 'rocket' | 'gift' | 'elf' | 'parcel' | 'egg' | 'salt' | 'paper' | 'bottle' | 'flame'
   | 'sunflare' | 'jet' | 'tool' | 'coin' | 'stamp' | 'glue' | 'heart' | 'bomb' | 'sock'
   // the playable roster of part 2
-  | 'plane' | 'star' | 'ringlight' | 'banner' | 'carpet' | 'fan' | 'buddy' | 'manager' | 'hollow' | 'report';
+  | 'plane' | 'star' | 'ringlight' | 'banner' | 'carpet' | 'fan' | 'buddy' | 'manager' | 'hollow' | 'report'
+  // the opponents of the trip north
+  | 'note' | 'scoop';
 
 /** Uniforms shared by all materials of one character. Game code animates them. */
 export interface FxUniforms {

@@ -12,6 +12,7 @@ import { hunt } from './stuck.ts';
 import { cloneWorld, createWorld, hashWorld } from '../src/sim/world.ts';
 import { rosterChecks } from './rostertest.ts';
 import { schemeChecks } from './schemetest.ts';
+import { tripChecks } from './triptest.ts';
 
 let pass = 0; const fails: string[] = [];
 const ok = (c: unknown, name: string) => { if (c) pass++; else fails.push(name); };
@@ -220,6 +221,8 @@ checkMoves('all', D(), ['impact']);
 rosterChecks(ok);
 // --------------------------------------------------------------------------- the control schemes (Classic, Modern, Schneemann)
 schemeChecks(ok);
+// --------------------------------------------------------------------------- the trip north
+tripChecks(ok);
 void buildDef;
 console.log(`${pass} checks passed, ${fails.length} failed`);
 for (const f of fails.slice(0, 60)) console.log('  ✗ ' + f);

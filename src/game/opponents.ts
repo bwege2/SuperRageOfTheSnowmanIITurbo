@@ -4,9 +4,10 @@ import type { MusicName, VoiceSet } from '../audio/names.ts';
 import { HP } from '../sim/consts.ts';
 import { baseMods, buildDef, MUL, STARTER } from '../sim/loadout.ts';
 import { BOSS_STATS, bossMoves } from '../sim/moves/bosses.ts';
-import type { FighterDef, Loadout, Mods, Trait } from '../sim/types.ts';
+import type { FighterDef, Loadout, Mods, Move, Slot, Trait } from '../sim/types.ts';
 import { STYLES, type Style } from './ai.ts';
 import { tr, type T } from './lang.ts';
+import { TRIP_FOES, TRIP_TAUNTS } from './tripFoes.ts';
 
 export interface Opponent {
   id: CostumeId | BossId; boss: boolean; name: T; title: T;
@@ -20,6 +21,8 @@ export interface Opponent {
   /** random parts every time */
   random?: boolean;
   music?: MusicName;
+  /** moves of its own on top of the parts (the opponents of the trip north) */
+  moves?: () => Partial<Record<Slot, Move>>;
 }
 const st = (base: keyof typeof STYLES, o: Partial<Style> = {}): Style => ({ ...STYLES[base], ...o });
 
@@ -89,6 +92,7 @@ export const FOES: Record<CostumeId, Opponent> = {
     intro: [tr('I forgive you for what I am about to do.', 'Ich verzeihe dir, was ich dir gleich antue.'), tr('Breathe in. You will miss it.', 'Atme ein. Du wirst es vermissen.')],
     win: [tr('Let it go. Especially your body.', 'Lass los. Vor allem deinen Körper.')], lose: [tr('What a beautiful lesson. I hate you.', 'Was für eine schöne Lektion. Ich hasse dich.'), tr('My aura! That was new!', 'Meine Aura! Die war neu!')],
   },
+  ...TRIP_FOES,
 };
 
 export const BOSSES: Record<BossId, Opponent> = {
@@ -150,6 +154,7 @@ export function foeDef(o: Opponent, power = 1, rnd: () => number = Math.random):
     l = { armL: p(['twig', 'bat', 'chainsaw', 'sword', 'pan', 'fish', 'cane', 'glove', 'chicken']), armR: p(['bat', 'chainsaw', 'sword', 'fish', 'cane', 'tree', 'glove', 'chicken']), head: p(['carrot', 'laser', 'chili', 'pot', 'gatling']), base: p(['ball', 'wheels', 'spring', 'chair', 'robovac']), back: p(['scarf', 'rocket', 'tesla', 'fireworks', 'sack', 'elf']), hat: 'none' };
   }
   const d = buildDef(o.id, o.name.en, l, { mods: o.mods, extra: { costume: o.id as CostumeId, traits: o.traits } });
+  if (o.moves) Object.assign(d.moves, o.moves());
   d.maxHp = Math.round(d.maxHp * (o.hp ?? 1) * power); d.mods.dmg *= 0.5 + power * 0.5;
   return d;
 }
@@ -191,4 +196,5 @@ export const TAUNTS: Partial<Record<CostumeId | BossId, T[]>> = {
   santa: [tr('Ho. Ho. How much do you earn?', 'Ho. Ho. Was verdienen Sie eigentlich?'), tr('I know when you are sleeping. It is in the app.', 'Ich weiß, wann du schläfst. Steht in der App.')],
   sun: [tr('I am not even at noon yet.', 'Bei mir ist noch nicht mal Mittag.'), tr('Sunscreen? Cute.', 'Sonnencreme? Süß.')],
   ruprecht: [tr('You break it, you bought it.', 'Anfassen heißt kaufen.'), tr('Any naughty children here? Ah. One.', 'Gibt\'s hier auch unartige Kinder? Ah. Eins.')],
+  ...TRIP_TAUNTS,
 };

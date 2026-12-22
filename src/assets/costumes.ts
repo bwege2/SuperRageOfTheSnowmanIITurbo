@@ -8,6 +8,7 @@ import { EYE_AZ, EYE_EL } from './snow/face.ts';
 import { sph, type ShellBuilder, type ShellVertex, type SnowBall } from './snow/ball.ts';
 import { blob, lathe, limb, merge, paint, rbox, slab, tint, tr, uvRect, warp, type G } from './snow/geo.ts';
 import type { CostumeDef, Kit } from './snow/kit.ts';
+import { TRIP_COSTUMES } from './costumes2.ts';
 
 const D = Math.PI / 180;
 const N = new THREE.Vector3(), EX = new THREE.Vector3(), EY = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
@@ -693,4 +694,4 @@ const nils: CostumeDef = {
   },
 };
 
-export const COSTUMES: Record<CostumeId, CostumeDef> = { paul, sloppy, klaus, karen, chad, harry, bernd, frostine, dennis, nils };
+export const COSTUMES: Record<CostumeId, CostumeDef> = { paul, sloppy, klaus, karen, chad, harry, bernd, frostine, dennis, nils, ...TRIP_COSTUMES };
