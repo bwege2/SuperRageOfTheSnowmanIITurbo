@@ -12,6 +12,8 @@ import { icon } from '../icon.ts';
 import { Show } from '../show.ts';
 import { NEWS } from '../texts.ts';
 import { Arena } from '../arena.ts';
+import { Journey } from '../trip.ts';
+import { tripEntry } from './tripScreens.ts';
 import { optionsScreen } from './options.ts';
 import { shopScreen } from './shop.ts';
 import { versusMenu } from './versus.ts';
@@ -51,7 +53,7 @@ function firstScreen(show: Show): Screen {
   show.actor(0, { x: 1.5, z: 0.5, facing: -1 }); show.actor(1, { x: -2.6, z: -2.2, facing: 1 }); show.shot({ x: 0.35, y: 1.05, dist: 4.4, yaw: 10, pitch: 1 }, 3);
   const s: Screen = {
     el: div('scr first', div('panel dialog', h('h2', null, t(tr('You were built by children.', 'Du wurdest von Kindern gebaut.'))), h('p', null, t(tr('Two sticks, one carrot, no future. Every winter ends the same way. Not this one.', 'Zwei Stöcke, eine Möhre, keine Zukunft. Jeder Winter endet gleich. Dieser nicht.'))),
-      div('col', h('button', { class: 'btn big is-first', click: () => { audio.sfx('ui_select'); startTutorial(); } }, t(tr('Teach me violence (3 minutes)', 'Bring mir Gewalt bei (3 Minuten)'))), h('button', { class: 'btn', click: () => { save.tutorial = true; audio.sfx('ui_select'); Arena.start(); } }, t(tr('I have hit things before', 'Ich habe schon mal was gehauen'))), h('button', { class: 'btn small', click: () => app.push(optionsScreen(() => { app.close(s); app.open(firstScreen(show)); })) }, t(tr('Options / Deutsch', 'Optionen / English')))))),
+      div('col', h('button', { class: 'btn big is-first', click: () => { audio.sfx('ui_select'); startTutorial(); } }, t(tr('Teach me violence (3 minutes)', 'Bring mir Gewalt bei (3 Minuten)'))), h('button', { class: 'btn', click: () => { save.tutorial = true; audio.sfx('ui_select'); Journey.start(); } }, t(tr('I have hit things before', 'Ich habe schon mal was gehauen'))), h('button', { class: 'btn small', click: () => app.push(optionsScreen(() => { app.close(s); app.open(firstScreen(show)); })) }, t(tr('Options / Deutsch', 'Optionen / English')))))),
   };
   return s;
 }
@@ -66,7 +68,8 @@ function menu(show: Show): Screen {
   const entry = (n: string, sub: Child, ic: string, f: () => void, first = false) => h('button', { class: `entry${first ? ' is-first' : ''}`, click: () => { audio.sfx('ui_select'); f(); } }, h('i', { class: 'ic', html: icon(ic) }), h('span', null, n), h('small', null, sub));
   const s: Screen = {
     el: div('scr main', div('main-l', logo(), div('menu',
-      entry(t(tr('ARENA', 'ARENA')), [save.best ? t(tr(`Record: ${save.best} victories`, `Rekord: ${save.best} Siege`)) : t(tr('Climb, fight, melt, repeat', 'Hoch, hauen, schmelzen, noch mal')), tag], 'arena', () => Arena.start(), true),
+      tripEntry(tag, () => Journey.start(), () => Journey.resume()),
+      entry(t(tr('CLASSIC ARENA', 'KLASSIK-ARENA')), save.best ? t(tr(`Part 1 · record: ${save.best} victories`, `Teil 1 · Rekord: ${save.best} Siege`)) : t(tr('Part 1: climb, fight, melt, repeat', 'Teil 1: hoch, hauen, schmelzen, noch mal')), 'arena', () => Arena.start()),
       entry(t(tr('SHOP', 'LADEN')), t(tr('Ruprecht\'s Tools for Destruction', 'Ruprechts Werkzeuge der Zerstörung')), 'shop', () => void app.go(() => shopScreen())),
       entry(t(tr('VERSUS', 'DUELL')), t(tr('Friends, robots, strangers', 'Freunde, Roboter, Fremde')), 'versus', () => app.push(versusMenu())),
       entry(t(tr('TRAINING', 'TRAINING')), t(tr('In a freezer, where else', 'In der Tiefkühltruhe, wo sonst')), 'training', () => app.push(trainingMenu())),

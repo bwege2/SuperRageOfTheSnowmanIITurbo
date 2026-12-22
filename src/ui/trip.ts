@@ -1,0 +1,129 @@
+// The trip north as a sequence of screens: map -> fight -> win quote -> presents -> event -> boss dialogue -> boss -> map ...
+// The trip lives in the save game, so it can be left at any screen and continued from the menu.
+import { audio } from '../audio/engine.ts';
+import { Cpu } from '../game/ai.ts';
+import { t, tr } from '../game/lang.ts';
+import { bossDef, opponent } from '../game/opponents.ts';
+import type { Perk } from '../game/perks.ts';
+import type { Run } from '../game/run.ts';
+import { CELLS, unlocked } from '../game/roster.ts';
+import { persist, save } from '../game/save.ts';
+import { canContinue, fightPlan, lost, newTrip, offers, options, placeNow, playerDef, rewards, settle, startRage, stopNow, takePerk, travel, won, type FightPlan, type Leg, type Option, type StopTag, type Trip } from '../game/trip.ts';
+import type { World } from '../sim/types.ts';
+import { perkIcons } from './arena.ts';
+import { app } from './app.ts';
+import { FightMode } from './fightMode.ts';
+import { award } from './medals.ts';
+import { Human } from './players.ts';
+import { Show } from './show.ts';
+import { mapScreen, dateOf, type MapMode } from './screens/map.ts';
+import { menuScreen } from './screens/menu.ts';
+import { pauseScreen } from './screens/pause.ts';
+import { perkScreen } from './screens/perk.ts';
+import { continueScreen, dialogueScreen, endingScreen, eventScreen, quoteScreen, springScreen, travellerScreen } from './screens/tripScreens.ts';
+
+const TAGS: Record<StopTag, ReturnType<typeof tr>> = {
+  road: tr('ON THE ROAD', 'UNTERWEGS'), blockade: tr('ROAD BLOCKED', 'STRASSENBLOCKADE'), sev: tr('RAIL REPLACEMENT BUS', 'SCHIENENERSATZVERKEHR'), diversion: tr('DIVERSION', 'UMLEITUNG'), icecream: tr('ICE-CREAM PARLOUR', 'EISDIELE'),
+};
+
+export class Journey {
+  readonly trip: Trip;
+  constructor(trip: Trip) { this.trip = trip; }
+  /** the select screen of the trip, then the map */
+  static start(): void {
+    const s = travellerScreen((who) => { app.close(s); const j = new Journey(newTrip(save, who)); j.keep(); void app.go(() => j.map('intro')); }, () => { audio.sfx('ui_back'); app.close(s); });
+    app.push(s);
+  }
+  /** back into the trip that is under way */
+  static resume(): void { if (save.trip) void new Journey(save.trip).next(); }
+  private keep(): void { save.trip = this.trip; persist(); }
+
+  /** whatever comes next: the next stop of this place, the map, or the end */
+  async next(): Promise<void> {
+    const t0 = this.trip;
+    if (t0.done === 'won') return this.finish();
+    if (t0.done) return this.over();
+    const s = stopNow(t0);
+    if (!s) return app.go(() => this.map('choose'));
+    if (s.kind === 'event') return app.go(() => { app.setMode(null); void audio.music(s.event === 'shop' ? 'ruprecht' : 'shop', 0.4); return eventScreen(t0, s.event!, () => { this.keep(); void this.next(); }, () => this.pause()); });
+    const plan = fightPlan(t0);
+    if (plan.boss || plan.rival) return app.go(() => { app.setMode(null); void audio.music(plan.boss ? 'boss' : 'market', 0.3); return dialogueScreen(t0, plan.foe, plan.boss, s.tag ? t(TAGS[s.tag]) : null, () => void this.fight(plan)); });
+    return this.fight(plan);
+  }
+
+  map(mode: MapMode) {
+    app.setMode(null); void audio.music('title', 0.6);
+    const opts: Option[] = mode === 'choose' ? options(this.trip) : [];
+    return mapScreen(this.trip, mode, { choose: (o) => this.go(o), go: () => void this.next(), back: () => this.pause() }, opts);
+  }
+  private go(o: Option): Leg { const leg = travel(this.trip, o); this.keep(); return leg; }
+
+  /** the menu of a screen between the fights: leave (saved) or give up */
+  private pause(): void {
+    app.ask(t(tr('Pause', 'Pause')), t(tr(`The trip is saved. ${dateOf(this.trip.day)}, ${t(placeNow(this.trip).name)}.`, `Die Reise ist gespeichert. ${dateOf(this.trip.day)}, ${t(placeNow(this.trip).name)}.`)), [
+      [t(tr('Go on', 'Weiter')), () => {}],
+      [t(tr('Save and quit', 'Speichern und beenden')), () => { this.keep(); void app.go(() => menuScreen()); }],
+      [t(tr('Give up the trip', 'Reise abbrechen')), () => { this.trip.done = 'quit'; award({ event: 'giveup' }); void this.over(); }],
+    ]);
+  }
+
+  private async fight(plan: FightPlan): Promise<void> {
+    const tr0 = this.trip, s = stopNow(tr0)!, place = placeNow(tr0);
+    await app.go(async () => {
+      const a = playerDef(save, tr0), lv = plan.level;
+      const m = await FightMode.create({
+        defs: [a, plan.def], info: [{ name: tr0.who === 'own' ? t(tr('YOU', 'DU')) : t(opponent(tr0.who).name), title: tr0.who === 'own' ? t(tr('On the way north', 'Auf dem Weg nach Norden')) : t(opponent(tr0.who).title), perks: perkIcons(tr0.perks) }, { name: t(plan.o.name), title: t(plan.o.title) }],
+        stage: plan.stage, music: plan.music, foe: plan.o, boss: plan.boss, voices: [tr0.who === 'own' ? 'snowman' : opponent(tr0.who).voice, plan.o.voice],
+        heat: plan.foe === 'sun' ? 1 : Math.min(0.8, tr0.co2 / 4), opts: plan.opts, start: [{ hp: a.maxHp * tr0.mass, rage: startRage(tr0) }, {}], intro: plan.boss || plan.rival ? 'short' : 'story',
+        tag: `${s.tag ? t(TAGS[s.tag]) : t(place.name)} · ${dateOf(tr0.day)}`,
+        sources: () => [new Human(), new Cpu(1, lv, plan.style, tr0.seed + tr0.place * 101 + tr0.at * 17 + tr0.continues * 7)],
+        onEnd: (w, fm) => this.end(plan, w, fm),
+        onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Save and quit', 'Speichern und beenden')), onQuit: () => { this.keep(); void app.go(() => menuScreen()); }, defs: fm.o.defs })),
+      });
+      return m.screen;
+    });
+  }
+  private end(plan: FightPlan, w: World, m: FightMode): void {
+    const tr0 = this.trip, win = w.winner === 0;
+    award({ w, me: 0, foe: plan.foe, boss: plan.boss, won: win, mode: 'arena' });
+    if (!win) { this.lose(plan, w, m.photo); return; }
+    const list = rewards(tr0, w), got = list.reduce((a, x) => a + x.coal, 0);
+    if (!save.beaten.includes(plan.foe)) {
+      const before = unlocked(plan.foe, save.beaten); save.beaten.push(plan.foe);
+      if (!before && (CELLS as readonly string[]).includes(plan.foe) && unlocked(plan.foe, save.beaten)) app.toast('versus', t(tr('New fighter', 'Neuer Kämpfer')), t(tr(`${t(plan.o.name)} can now be played.`, `${t(plan.o.name)} ist jetzt spielbar.`)));
+    }
+    won(tr0, w, got); this.keep(); void audio.music('victory', 0.2);
+    const photo = m.photo;
+    void app.go(() => quoteScreen(tr0.who, photo, () => {
+      if (tr0.done) { void this.next(); return; }
+      // presents, over the stage the fight was on
+      const r = { perks: tr0.perks, mass: tr0.mass, at: 0, nodes: [{ boss: stopNow(tr0)?.kind === 'boss' }] } as unknown as Run;
+      void app.go(() => perkScreen(list, got, offers(tr0), r, (p: Perk) => { takePerk(tr0, p, save); this.keep(); void this.next(); }, photo));
+    }));
+  }
+  private lose(plan: FightPlan, w: World, photo: HTMLCanvasElement | null): void {
+    const tr0 = this.trip;
+    if (!canContinue(tr0)) { lost(tr0, w); tr0.done = 'spring'; this.keep(); void this.over(); return; }
+    void audio.music('gameover', 0.2);
+    void app.go(() => continueScreen(tr0, plan.foe, photo, () => { lost(tr0, w); this.keep(); void this.next(); }, () => { lost(tr0, w); tr0.done = 'quit'; this.keep(); void this.over(); }));
+  }
+
+  /** at the Easter bonfire: the ending of the character */
+  private async finish(): Promise<void> {
+    const tr0 = this.trip, coal = settle(save, tr0); persist();
+    void audio.music('victory', 0.3);
+    await app.go(async () => {
+      // the bonfire at night, the traveller in front of it, alone
+      const show = await Show.create('easter', [playerDef(save, tr0), bossDef('bunny', 1)]); app.setMode(show);
+      show.actor(0, { x: 0.9, z: 0.5, facing: -1, state: 'idle' }); show.actor(1, { visible: false });
+      show.shot({ x: 0.2, y: 1.15, dist: 5.4, yaw: -24, pitch: 1, fov: 38 }, 3, true);
+      return endingScreen(tr0, coal, () => void app.go(() => menuScreen()));
+    });
+  }
+  /** spring came first, or the player gave up */
+  private async over(): Promise<void> {
+    const tr0 = this.trip, coal = settle(save, tr0); persist();
+    void audio.music('gameover', 0.3);
+    await app.go(() => { app.setMode(null); return springScreen(tr0, coal, () => { void app.go(() => menuScreen()).then(() => Journey.start()); }, () => void app.go(() => menuScreen())); });
+  }
+}
