@@ -13,6 +13,7 @@ const NAME: Record<KitId, T> = {
 const S = {
   ready: tr('READY', 'BEREIT'), eaten: tr('EATEN', 'GEGESSEN'), eating: tr('MUNCH', 'MAMPF'), busy: tr('IN A MEETING', 'IM MEETING'), glued: tr('GLUED', 'KLEBT'), loose: tr('LOOSE', 'LOSE'),
   muted: tr('MUTED', 'STUMM'), nose: tr('NO NOSE', 'NASE WEG'), stuck: tr('STUCK', 'KLEBT FEST'), file: tr('FILED', 'WIEDERVORLAGE'), foil: tr('FOIL', 'FOLIE'),
+  plug: tr('PLUG ✓', 'STECKER ✓'), unplugged: tr('PLUG ✗', 'STECKER ✗'),
 };
 
 export class KitWidget {
@@ -47,7 +48,7 @@ export class KitWidget {
       }
       case 'frostine': { const n = f.k4 ? f.k1 : FOLLOW.start; val = `${n}k`; fill = n / FOLLOW.max; cls = n >= 6 ? 'is-up' : n <= 1 ? 'is-down' : ''; break; }
       case 'klaus': val = t(f.k1 ? S.glued : S.loose); cls = f.k1 ? 'is-ready' : 'is-used'; break;
-      case 'steve': val = '!'.repeat(f.k1) || '—'; fill = f.k1 / TILT.max; cls = f.k1 >= 2 ? 'is-down' : ''; break;
+      case 'steve': val = '!'.repeat(f.k1) || '—'; fill = f.k1 / TILT.max; cls = f.k1 >= 2 ? 'is-down' : ''; extra = t(f.k2 ? S.unplugged : S.plug); break;
       case 'bunny': val = `${f.k1}/${SEASON.max}`; fill = f.k1 / SEASON.max; cls = f.k1 >= 4 ? 'is-up' : ''; if (f.k3 > 0) extra = `${t(S.foil)} ${f.k2}`; break;
       default: break;
     }

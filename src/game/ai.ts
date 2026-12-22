@@ -78,6 +78,8 @@ export class Cpu {
         if (me.state === 'getup' && me.t === me.dur - 3 && d.moves.spD?.inv?.some((i) => i[0] <= 4) && this.chance(lerp(0.02, 0.16, this.level) * (0.5 + this.style.special))) return this.bits(me, d, me.frost > 2500 ? 'spD+' : 'spD');
         return this.guard(me, op, od, s, away);
       }
+      // Steve pulls the plug when it starts to hurt
+      if (d.kit === 'steve' && me.k2 === 0 && me.combo >= 3 && me.comboDmg > 1100 && me.state !== 'down' && this.chance(lerp(0.03, 0.2, this.level))) return IN.SP | backBit(me);
       return this.chance(0.5) ? away : away | IN.D;
     }
     if (me.state === 'dizzy') return w.frame % 4 < 2 ? IN.LA : IN.RA;
@@ -353,6 +355,11 @@ export class Cpu {
         if (dist > 3.4 && safe && me.k1 < 8 && op.state !== 'air' && this.chance(0.12)) return this.start(me, d, [me.frost > 3000 && this.chance(0.4) ? 'spB+' : 'spB']);
         if (dist > 2 && dist < 3.6 && this.can(w, me, d, 'spD') && this.chance(0.12)) return this.start(me, d, ['spD']);
         if (dist > 1.4 && dist < 2.1 && this.chance(0.15)) return this.start(me, d, ['spF']);
+        break;
+      // salt the floor between them, lag through what they throw
+      case 'steve':
+        if (dist > 1.6 && dist < 3.4 && !w.haz.some((z) => z.owner === me.id && z.kind === 'brine') && this.chance(0.1)) return this.start(me, d, ['spD']);
+        if (dist > 2.2 && w.proj.some((p) => p.owner !== me.id && p.hitsLeft > 0) && this.chance(0.25)) return this.start(me, d, [me.frost > 2500 && this.chance(0.4) ? 'spF+' : 'spF']);
         break;
       // glue down against people who keep their distance, get loose when they run away for good
       case 'klaus':

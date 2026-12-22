@@ -1,7 +1,7 @@
 // Checks of the playable roster (src/sim/moves/roster.ts, src/sim/kits.ts). Called by tools/test.ts.
 import { arena, D, IN, measure, PRESS } from './lab.ts';
 import { RAGE_MAX } from '../src/sim/consts.ts';
-import { FOLLOW, GLUE, LUNCH, MANAGER, PRICE, RESUBMIT, STORY } from '../src/sim/kits.ts';
+import { FOLLOW, GLUE, LAG, LUNCH, MANAGER, PRICE, RESUBMIT, STORY, TILT } from '../src/sim/kits.ts';
 import { KITS, kitDef } from '../src/sim/moves/roster.ts';
 import { inNeutral, step } from '../src/sim/step.ts';
 import type { FighterDef, KitId, Slot, World } from '../src/sim/types.ts';
@@ -150,6 +150,41 @@ export function rosterChecks(ok: Ok): void {
       const w = arena(d, D(), 3); run(w, 40, tap(0, PRESS.spD!)); ok(w.proj.filter((p) => p.def.id === 'ringlight').length === 1, 'frostine: the ring light stands');
       run(w, 120, tap(0, PRESS.spD!)); ok(w.proj.filter((p) => p.def.id === 'ringlight').length === 1, 'frostine: only one ring light');
       run(w, 60, 0, IN.L); ok(w.f[1].hp < D().maxHp, 'frostine: walking into the ring light hurts');
+    }
+  }
+
+  // ---- Steve
+  if (has('steve')) {
+    const d = kitDef('steve');
+    { // tilt: behind on life means faster, harder, and slower to recover
+      const w = arena(d, D(), 1); w.f[0].hp = d.maxHp * 0.5; step(w, 0, 0); ok(w.f[0].k1 === TILT.max, `steve: half his life behind is full tilt (${w.f[0].k1})`);
+      const len = (hp: number) => { const u = arena(d, D(), 3); u.f[0].hp = d.maxHp * hp; step(u, 0, 0); step(u, IN.RA, 0); let n = 1; while (u.f[0].state === 'attack' && n < 200) { step(u, 0, 0); n++; } return n; };
+      ok(len(0.5) === len(1) + TILT.slop * TILT.max, `steve: tilted moves take longer (${len(1)} -> ${len(0.5)})`);
+      const hit = (hp: number) => { const u = arena(d, D(), 1); u.f[0].hp = d.maxHp * hp; run(u, 30, tap(1, IN.RA)); return D().maxHp - u.f[1].hp; };
+      ok(hit(0.5) > hit(1) * 1.15, `steve: tilted blows hurt more (${hit(1)} -> ${hit(0.5)})`);
+    }
+    { // the lag switch: behind the opponent, or in front of him in the corner
+      const w = arena(d, D(), 2); run(w, LAG.at + 4, tap(0, PRESS.spF!)); ok(w.f[0].x > w.f[1].x && w.f[0].facing === -1, `steve: the lag switch puts him behind (${w.f[0].x.toFixed(2)} / ${w.f[1].x.toFixed(2)})`);
+      const v = arena(d, D(), 2); v.f[1].x = v.opts.wall - 0.5; v.f[0].x = v.f[1].x - 2; run(v, LAG.at + 4, tap(0, PRESS.spF!)); ok(v.f[0].x < v.f[1].x && v.f[0].x > v.f[1].x - 1.2, 'steve: in the corner he lands in front');
+      const s = arena(d, D(), 2); s.f[0].frost = 6000; run(s, 60, tap(0, PRESS['spF+']!)); ok(s.f[1].hp < D().maxHp, 'steve: the lag spike hits on arrival');
+    }
+    { // salt water: lands, melts whoever stands in it, melts his snow
+      const w = arena(d, D(), 2.6); run(w, 90, tap(0, PRESS.spD!)); const z = w.haz.find((q) => q.kind === 'brine');
+      ok(!!z, 'steve: the salt leaves salt water');
+      if (z) { const u = arena(d, D(), 2.6); run(u, 90, tap(0, PRESS.spD!)); const hp = u.f[1].hp; u.f[1].x = z.x; run(u, 120); ok(u.f[1].hp < hp - 300, `steve: the salt water melts him (${Math.round(hp - u.f[1].hp)})`); }
+    }
+    { // pulling the plug: out of the combo, once per round
+      const w = arena(d, D(), 1); let freed = -1;
+      for (let i = 0; i < 60; i++) { step(w, i === 14 ? IN.SP | IN.L : 0, [IN.LA, 0, 0, 0, 0, 0, 0, 0, IN.LA, 0, 0, 0, 0, 0, 0, 0, IN.RA][i] ?? 0); if (w.f[0].slot === 'spB' && freed < 0) freed = i; }
+      ok(freed >= 0 && w.f[0].k2 === 1, `steve: back and special pulls the plug in the middle of a combo (${freed})`);
+      const v = arena(d, D(), 1); v.f[0].k2 = 1; let again = false;
+      for (let i = 0; i < 60; i++) { step(v, i === 14 ? IN.SP | IN.L : 0, [IN.LA, 0, 0, 0, 0, 0, 0, 0, IN.LA, 0, 0, 0, 0, 0, 0, 0, IN.RA][i] ?? 0); if (v.f[0].slot === 'spB') again = true; }
+      ok(!again, 'steve: only once per round');
+    }
+    { // report: hit, and then no specials for five seconds
+      const w = arena(d, D(), 2); w.f[0].rage = RAGE_MAX; run(w, 150, tap(0, PRESS.rage3!)); ok(w.f[1].mute > 0 && w.f[1].hp < D().maxHp - 1000, `steve: the report hits and mutes (${w.f[1].mute})`);
+      let n = 0; while (!inNeutral(w.f[1]) && n++ < 200) step(w, 0, 0);
+      const left = w.f[1].mute; step(w, 0, PRESS.spN!); step(w, 0, 0); ok(left > 0 && w.f[1].slot !== 'spN', `steve: muted, no specials (${left} frames left)`);
     }
   }
 

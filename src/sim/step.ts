@@ -503,7 +503,7 @@ function tickAirHit(w: World, f: Fighter) {
   }
 }
 
-function endCombo(w: World, f: Fighter) {
+export function endCombo(w: World, f: Fighter) {
   if (f.combo > 0) {
     const a = other(w, f);
     if (f.combo > a.stats.maxCombo) a.stats.maxCombo = f.combo;

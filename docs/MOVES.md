@@ -583,3 +583,29 @@ Mass 9000, walks 3.5 m/s, jump 0.2
 | ↓ PA+SP | Studio Lights | `frostine.spd+` | 14 | 7 | 16 | 500 | mid | - | - | projectile |
 | ← PA+SP | Live Stream | `frostine.spb+` | - | - | 60 | - | - | - | - |  |
 | RG (full) | Collab | `frostine.rage3` | 8 | 37 | 36 | 1980 | mid | - | - | invincible 1-16 all, projectile |
+
+### Salty Steve
+
+Mass 10800, walks 2.8 m/s, jump 0.205
+
+| Input | Move | clip id | Startup | Active | Recovery | Damage | Level | Hit / block | Hit box (m) | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| LA | Left Click | `steve.l.st` | 7 | 3 | 12 | 330 | mid | +2 / -4 | x 0.15..1.45, y 0.9..1.45 |  |
+| ↓ LA | Low Ping | `steve.l.cr` | 7 | 3 | 12 | 281 | low | 0 / -6 | x 0.15..1.3775, y 0.1..0.55 |  |
+| air LA | Scroll Wheel | `steve.l.air` | 7 | 8 | 12 | 330 | over | - | x 0..1.334, y 0..1.05 |  |
+| RA | Keyboard Warrior | `steve.r.st` | 14 | 3 | 23 | 1050 | mid | +2 / -8 | x 0.2..1.55, y 0.8..1.5 |  |
+| ↓ RA | Caps Lock | `steve.r.cr` | 11 | 5 | 25 | 900 | mid | KD / -14 | x 0.05..1.1, y 0.5..2.3 | invincible 6-12 air, launches |
+| → RA | Escape Key | `steve.r.fw` | 27 | 4 | 26 | 1350 | over | KD / -9 | x 0.1..1.6, y 0..2.1 | moves 0.7 m, groundbounce, hard knockdown |
+| air RA | Aerial Reload | `steve.r.air` | 10 | 5 | 15 | 850 | over | - | x 0..1.3, y -0.2..1 | groundbounce |
+| BA | Chair Check | `steve.b.st` | 8 | 4 | 15 | 620 | mid | +4 / -4 | x 0.1..0.95, y 0.3..1.2 | moves 0.3 m |
+| ↓ BA | Disconnect | `steve.b.cr` | 11 | 5 | 23 | 780 | low | KD / -14 | x 0.1..1.15, y 0..0.45 | moves 0.8 m, hard knockdown |
+| air BA | Noob Drop | `steve.b.air` | 8 | 14 | 12 | 700 | over | - | x -0.45..0.55, y -0.2..0.8 |  |
+| SP | Pass the Salt | `steve.sp` | 20 | 13 | 26 | 1140 | mid | - | - | projectile |
+| → SP | Lag Switch | `steve.lag` | - | - | 27 | - | - | - | - | invincible 3-16 all |
+| ↓ SP | Salt the Earth | `steve.brine` | 18 | 1 | 24 | 420 | mid | - | - | projectile |
+| ← SP | Pull the Plug | `steve.plug` | 6 | 5 | 30 | 250 | mid | - | x -0.7..1.45, y 0..2.3 | invincible 1-18 all, launches |
+| PA+SP | Dead Sea | `steve.sp+` | 14 | 13 | 32 | 1520 | mid | - | - | projectile |
+| → PA+SP | Lag Spike | `steve.lag+` | 18 | 4 | 24 | 1000 | mid | - | x 0.05..1.25, y 0.3..1.7 | invincible 3-16 all, launches |
+| ↓ PA+SP | Dead Sea Scrolls | `steve.brine+` | 18 | 13 | 12 | 1260 | mid | - | - | projectile |
+| ↓ RG | RAGE QUIT | `steve.rage` | 10 | 45 | 42 | 2550 | mid | - | x 0..1.7, y 0.1..2.1 | 6 hits at 10/17/24/31/38/50, moves 1.6 m, invincible 1-14 all |
+| RG (full) | Report! | `steve.rage3` | 12 | 1 | 60 | 1700 | mid | - | - | invincible 1-16 all, projectile |

@@ -2,7 +2,7 @@
 // the boss table), the specials are their own and belong to their system (src/sim/kits.ts). Made for human hands:
 // every strong special announces itself and has a hole, every system has a button.
 import type { ArmId, BackId, BaseId, BossId, CostumeId, HeadId } from '../../assets/contracts.ts';
-import { GLUE, LUNCH, STORY } from '../kits.ts';
+import { GLUE, LAG, LUNCH, STORY } from '../kits.ts';
 import { baseMods, buildDef, STARTER } from '../loadout.ts';
 import type { FighterDef, HitDef, KitId, Move, ProjDef, Slot } from '../types.ts';
 import { BOSS_STATS, bossMoves } from './bosses.ts';
@@ -148,9 +148,33 @@ function frostine(): FighterDef {
   });
 }
 
+// ------------------------------------------------------------------------------------------------ Steve
+// Teleporter. Tilts when he is behind: faster and harder, but every move takes longer to end. Teleports through
+// lag, salts the floor so that your snow melts before you get it back, pulls the plug once per round, reports you.
+function steve(): FighterDef {
+  const b = bossMoves('steve');
+  const lag = finalize({ id: 'steve.lag', name: 'Lag Switch', slot: 'spF', stance: 'stand', part: 'body', clip: 'steve.spd', total: LAG.total, hits: [], script: 'lag', inv: [[3, 16, 'all']], cues: [{ f: 2, sfx: 'modem' }], info: 'Gone, and then behind you. Or in front, if you stand in the corner' });
+  const spike = move('spF+', 'steve.lag+', 'Lag Spike', {
+    f: [LAG.at + 8, 4, 24], part: 'body', clip: 'steve.spd', script: 'lag', inv: [[3, 16, 'all']], cost: { frost: 2000 },
+    hit: { box: [0.05, 0.3, 1.25, 1.7], dmg: 1000, str: 3, launch: [0.05, 0.13], kd: 'soft', word: 'DESYNC!', sfx: 'hit_electric', fx: 'hit_electric' },
+    cues: [{ f: 1, sfx: 'ex', vfx: 'ex', y: 1 }, { f: 2, sfx: 'modem' }], info: 'The same, with a blow on arrival',
+  });
+  const brine = shot('brine', 'salt', { kind: 'arc', x: 0.3, y: 1.7, vx: 0.062, vy: 0.1, g: 0.0065, w: 0.16, h: 0.16, scale: 1.7, life: 160 }, { dmg: 420, str: 2, stun: [22, 16], push: [0.3, 0.35], fx: 'salt', sfx: 'salt_spray', word: 'SALTY!' });
+  const salt = move('spD', 'steve.brine', 'Salt the Earth', { f: [18, 1, 24], part: 'body', clip: 'steve.sp', cancel: SP, proj: [[18, brine]], cues: [{ f: 12, sfx: 'salt_spray' }], info: 'Salt water on the floor: it melts whoever stands in it, and every snow pile of the other one' });
+  const plug = move('spB', 'steve.plug', 'Pull the Plug', { f: [6, 5, 30], part: 'body', clip: 'steve.rage', inv: [[1, 18, 'all']], reload: 0, hit: { box: [-0.7, 0, 1.45, 2.3], dmg: 250, str: 4, push: [1.6, 1.6], launch: [0.09, 0.1], kd: 'soft', jug: [1, 1, 99], word: 'ALT+F4!', sfx: 'hit_electric', fx: 'hit_electric' }, cues: [{ f: 1, sfx: 'modem' }], info: 'Once per round, even in the middle of a combo against him: back and special' });
+  const report = drop('report', 'report', 1.5, { dmg: 1700, str: 4, launch: [0.03, 0.15], kd: 'hard', stun: [40, 30], sfx: 'stamp', word: 'REPORTED!', stop: 18 }, { y: 4.2, vy: -0.13, life: 44, track: 10 });
+  return boss('steve', 'Salty Steve', 10800, {
+    spN: b.spN, 'spN+': b['spN+'],
+    spF: lag, 'spF+': spike,
+    spD: salt, 'spD+': od(salt, 'spD+', 'Dead Sea Scrolls', { proj: [[18, brine], [24, { ...brine, vx: 0.04 }], [30, { ...brine, vx: 0.085 }]] }),
+    spB: plug,
+    rage3: rage3('steve.rage3', 'Report!', { total: 72, part: 'armR', clip: 'u.throw', proj: [[12, report]], cues: [{ f: 8, sfx: 'whistle' }], info: 'Level 3. Whoever is hit is muted for five seconds: no specials, no rage' }),
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ all of them
 
-const SETS: Record<KitId, () => FighterDef> = { bernd, karen, klaus, harry, frostine } as Record<KitId, () => FighterDef>;
+const SETS: Record<KitId, () => FighterDef> = { bernd, karen, klaus, harry, frostine, steve } as Record<KitId, () => FighterDef>;
 export const KITS = Object.keys(SETS) as KitId[];
 export const isKit = (id: string): id is KitId => (KITS as string[]).includes(id);
 /** a fresh definition every time: the computer player keeps notes per definition */
@@ -168,4 +192,5 @@ const HINTS: Partial<Record<KitId, FighterDef['hints']>> = {
   klaus: { zone: ['spN', 'spN', 'spF'] },
   harry: { zone: ['spB', 'spN', 'spB'], approach: ['spF'] },
   frostine: { zone: ['spN', 'spD', 'spN'], approach: ['spF'] },
+  steve: { zone: ['spN', 'spD', 'spN'], approach: ['spF'] },
 };

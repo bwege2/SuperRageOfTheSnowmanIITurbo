@@ -8,7 +8,7 @@ import { makeCtx, PAL } from '../assets/mat.ts';
 import type { Fighter, FighterDef, GameEvent, World } from '../sim/types.ts';
 import { SNOW } from '../sim/consts.ts';
 import { FOE_PROJ } from '../sim/moves/bosses.ts';
-import { KIT_MODELS, LUNCH } from '../sim/kits.ts';
+import { KIT_MODELS, LAG, LUNCH } from '../sim/kits.ts';
 import { t, tr } from '../game/lang.ts';
 import { FightCamera } from './camera.ts';
 import { makeEnvironment } from './env.ts';
@@ -394,7 +394,10 @@ export class FightScene {
     for (const f of w.f) {
       const i = f.id, v = this.views[i], d = v.def;
       const lunch = d.kit === 'bernd' && w.freeze > 0 && w.freezeBy === i && f.state === 'attack' && d.moves[f.slot!]?.script === 'lunch' && !w.cine;
+      // the lag switch: he flickers away and comes back somewhere else
+      const mv = f.state === 'attack' && f.slot ? d.moves[f.slot] : undefined, lag = mv?.script === 'lag' && f.mt >= 3 && f.mt <= LAG.at + 3;
       if (lunch) { v.override = { clip: 'special.lunch', t: Math.min(1, 1 - w.freeze / LUNCH.freeze) }; this.kitOv[i] = true; }
+      else if (lag) { v.override = { visible: w.frame % 4 === 0 }; this.kitOv[i] = true; }
       else if (this.kitOv[i]) { v.override = null; this.kitOv[i] = false; }
       // a pool of glue under whoever is glued to the floor
       const glued = ((d.kit === 'klaus' && f.k1 === 1) || f.stuck > 0) && !this.inCine && f.hp > 0;
@@ -447,6 +450,10 @@ export class FightScene {
       case 'kit_crash': V.spawn('money_down', { x, y: up + 0.2, z: 0.4, dir: 1, scale: 1.3 }); audio.sfx('money_down', { x }); audio.sfx('sad_trombone', { x, delay: 0.3 }); over(t(tr('MARKET CRASH', 'KURSSTURZ')), 1); break;
       case 'kit_follow': v.grow = 1 + (f.k1 ?? 0) * 0.012; V.spawn('hearts', { x, y: up, z: 0.4, dir: 1, scale: 0.8 }); audio.sfx('phone_ding', { x }); over(`+${n}k`, 0.7); break;
       case 'kit_unfollow': v.grow = 1 + n * 0.012; over(t(tr('UNFOLLOWED', 'ENTFOLGT')), 0.6); break;
+      case 'kit_lag': this.glitch = 0.8; V.spawn('teleport', { x, y: 1, z: 0.3, dir: f.facing, scale: 1 }); V.spawn('glitch', { x, y: 1, z: 0.3, dir: 1, scale: 1 }); audio.sfx('modem', { x, gain: 0.7 }); over('LAG…', 0.7); break;
+      case 'kit_plug': this.glitch = 1.2; this.camera.shake(0.4); V.spawn('hit_electric', { x, y: 1, z: 0.35, dir: 1, scale: 1.3 }); audio.sfx('tesla_zap', { x }); over(t(tr('PLUG PULLED', 'STECKER GEZOGEN')), 1); break;
+      case 'kit_tilt': V.spawn('scream', { x: v.headPos.x, y: up, z: 0.4, dir: f.facing, scale: 0.8 }); audio.sfx('record_scratch', { x, gain: 0.6 }); over(`TILT${'!'.repeat(n)}`, 0.8); break;
+      case 'kit_muted': audio.sfx('stamp', { x }); over(t(tr('MUTED', 'STUMMGESCHALTET')), 1); break;
       case 'kit_manager': audio.sfx('phone_ding', { x }); over(t(tr('MANAGER!', 'CHEF!')), 0.8); break;
       default: break;
     }
