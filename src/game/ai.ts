@@ -313,10 +313,10 @@ export class Cpu {
     if (me.rage >= CRIT.cost && me.rage < RAGE_MAX && d.moves.rage2 && !old(d) && dist > 1.4 && dist < 3 && op.y <= 0 && this.chance(0.025 * (1 - lv))) return this.start(me, d, ['rage2']);
     if (op.state === 'down' || op.state === 'getup') {
       const left = (op.state === 'down' ? op.dur - op.t + 18 : op.dur - op.t);
-      // a super that falls from the sky, timed to land just as he stands up: good players do that once they have the bar
+      // a super that falls from the sky, timed to land just as he stands up: good players do that once they have the bar, weak ones rarely think of it
       const r3 = d.moves.rage3, key = w.frame - op.t + (op.state === 'getup' ? -99 : 0);
       if (r3 && !r3.hits.length && me.rage >= RAGE_MAX && me.mute === 0 && !old(d)) {
-        if (op.state === 'down' && key !== this.oki) { this.oki = key; this.okiGo = this.chance(lerp(0.1, 0.85, lv)); }
+        if (op.state === 'down' && key !== this.oki) { this.oki = key; this.okiGo = this.chance(lerp(0.05, 0.8, lv * lv)); }
         const t = eta(r3, dist);
         if (this.okiGo && t >= left - 1 && t <= left + 7) { this.okiGo = false; return this.start(me, d, ['rage3']); }
       }
@@ -502,8 +502,8 @@ export class Cpu {
     if (h.approach && dist > 1.5 && dist < 3.4 && this.chance(0.06 + 0.08 * st.special)) {
       const k = h.approach.filter((x) => this.can(w, me, d, x)); if (k.length) return this.start(me, d, [k[Math.floor(this.r() * k.length)]]);
     }
-    // a full bar: the level 3 of the roster falls on whoever stands still on the floor
-    if (me.rage >= RAGE_MAX && me.mute === 0 && op.y <= 0 && op.state !== 'attack' && op.state !== 'dashF' && dist < 3.6 && this.chance((0.03 + 0.06 * lv) * (d.moves.rage3?.hits.length ? 1 : 2.5))) return this.start(me, d, ['rage3']);
+    // a full bar: the level 3 of the roster falls on whoever stands still on the floor; the one from the sky only eagerly from strong players
+    if (me.rage >= RAGE_MAX && me.mute === 0 && op.y <= 0 && op.state !== 'attack' && op.state !== 'dashF' && dist < 3.6 && this.chance((0.03 + 0.06 * lv) * (d.moves.rage3?.hits.length ? 1 : lerp(0.7, 2.5, lv * lv)))) return this.start(me, d, ['rage3']);
     switch (d.kit) {
       // keep them out: scream or roll away, call the manager when they come
       case 'karen':
