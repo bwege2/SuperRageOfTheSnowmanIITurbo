@@ -396,8 +396,14 @@ export class FightScene {
       const lunch = d.kit === 'bernd' && w.freeze > 0 && w.freezeBy === i && f.state === 'attack' && d.moves[f.slot!]?.script === 'lunch' && !w.cine;
       if (lunch) { v.override = { clip: 'special.lunch', t: Math.min(1, 1 - w.freeze / LUNCH.freeze) }; this.kitOv[i] = true; }
       else if (this.kitOv[i]) { v.override = null; this.kitOv[i] = false; }
+      // a pool of glue under whoever is glued to the floor
+      const glued = ((d.kit === 'klaus' && f.k1 === 1) || f.stuck > 0) && !this.inCine && f.hp > 0;
+      let pool = this.pools[i];
+      if (glued && !pool) { pool = this.pools[i] = new THREE.Mesh(new THREE.CircleGeometry(1, 26).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf0d660, roughness: 0.1, transparent: true, opacity: 0.9, depthWrite: false })); this.scene.add(pool); }
+      if (pool) { pool.visible = glued; pool.position.set(f.x, 0.018, 0.05); const k = 0.62 + 0.04 * Math.sin(w.frame * 0.1 + i); pool.scale.set(k, 1, k * 0.5); }
     }
   }
+  private pools: (THREE.Mesh | null)[] = [null, null];
   private sips = 0;
   /** what the gimmicks of the opponents look and sound like */
   private trait(e: Extract<GameEvent, { e: 'trait' }>, w: World): void {
@@ -433,6 +439,10 @@ export class FightScene {
       case 'kit_ruined': V.spawn('scream', { x: v.headPos.x, y: up, z: 0.4, dir: f.facing, scale: 1 }); audio.sfx('scream', { x }); over(t(tr('MY SANDWICH!', 'MEIN BROT!')), 0.8); break;
       case 'kit_filed': audio.sfx('stamp', { x }); V.spawn('stamp', { x: x + f.facing * 0.5, y: 1.1, z: 0.4, dir: f.facing, scale: 0.8 }); break;
       case 'kit_resubmit': audio.sfx('printer', { x }); break;
+      case 'kit_glued': audio.sfx('glue_stretch', { x }); over(t(tr('GLUED!', 'KLEBT!')), 0.8); V.spawn('snow_land', { x, y: 0, z: 0.2, dir: 1, scale: 0.8 }); break;
+      case 'kit_loose': audio.sfx('salt_spray', { x }); over(t(tr('LOOSE', 'LOSE')), 0.7); break;
+      case 'kit_sitin': this.crowdSays('crowd_cheer', 0.8, 1); over(t(tr('SIT-IN!', 'SITZBLOCKADE!')), 1); break;
+      case 'stuck': audio.sfx('glue_stretch', { x }); over(t(tr('STUCK!', 'KLEBT!')), 0.7); break;
       case 'kit_manager': audio.sfx('phone_ding', { x }); over(t(tr('MANAGER!', 'CHEF!')), 0.8); break;
       default: break;
     }
@@ -447,6 +457,7 @@ export class FightScene {
     for (const q of this.projs.values()) { q.m.object.removeFromParent(); q.m.dispose?.(); } this.projs.clear();
     for (const v of this.piles.values()) { v.mesh.removeFromParent(); v.fly.removeFromParent(); } this.piles.clear();
     for (const m of this.haz.values()) m.removeFromParent(); this.haz.clear();
+    for (const p of this.pools) p?.removeFromParent(); this.pools = [null, null];
     this.views?.forEach((v) => v.dispose()); this.vfx.clear(); (this.vfx as VfxSystem & { dispose?(): void }).dispose?.(); this.darkWant = this.dark = 0;
     if (this.stage) { this.stage.group.removeFromParent(); this.stage.key.target.removeFromParent(); this.stage.dispose(); }
     const fx = this.pipeline.fx; fx.flash = fx.impact = fx.chroma = fx.radial = fx.heat = fx.glitch = 0; audio.stopLoops();

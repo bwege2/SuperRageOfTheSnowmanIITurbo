@@ -8,7 +8,7 @@ import { CINES } from './cines.ts';
 import { IN } from './types.ts';
 import type { Box, Btn, Fighter, FighterDef, GameEvent, HitDef, Move, On, ProjDef, Projectile, Slot, StateId, World } from './types.ts';
 import { hitTraits, projTraits, randomGift, tickTraits } from './traits.ts';
-import { isGlued, kitAfterHit, kitAllows, kitBreak, kitCounter, kitDmg, kitPush, kitShield, kitSlop, kitSlot, kitSpeed, kitThrow, throwable } from './kits.ts';
+import { isGlued, kitAfterHit, kitAllows, kitBreak, kitCounter, kitDmg, kitPush, kitReach, kitShield, kitSlop, kitSlot, kitSpeed, kitThrow, throwable } from './kits.ts';
 
 // indices into Fighter.age / dirs
 export const I = { LA: 0, RA: 1, BA: 2, SP: 3, TH: 4, IM: 5, PA: 6, RG: 7, DASH: 8, TAUNT: 9 } as const;
@@ -569,8 +569,9 @@ function findHit(w: World, a: Fighter, d: Fighter): Hit | null {
     if (h.only === 'ground' && d.y > 0) continue;
     hb ??= hurtBoxes(w, d).slice();
     const boxes = (typeof h.box[0] === 'number' ? [h.box] : h.box) as Box[];
+    const rx = defOf(w, a).kit ? kitReach(w, a) : 0;
     for (const b of boxes) {
-      const x0 = a.x + (a.facing === 1 ? b[0] : -b[2]), x1 = a.x + (a.facing === 1 ? b[2] : -b[0]), y0 = a.y + b[1], y1 = a.y + b[3];
+      const far = b[2] + (b[2] > 0.4 ? rx : 0), x0 = a.x + (a.facing === 1 ? b[0] : -far), x1 = a.x + (a.facing === 1 ? far : -b[0]), y0 = a.y + b[1], y1 = a.y + b[3];
       for (const q of hb) {
         const qx0 = d.x + (d.facing === 1 ? q[0] : -q[2]), qx1 = d.x + (d.facing === 1 ? q[2] : -q[0]), qy0 = d.y + q[1], qy1 = d.y + q[3];
         if (overlap(x0, y0, x1, y1, qx0, qy0, qx1, qy1)) {

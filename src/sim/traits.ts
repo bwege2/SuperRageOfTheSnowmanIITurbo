@@ -4,7 +4,7 @@ import { addFrost, addPile, addRage, beginMove, defOf, endProj, heal, hurt, inCo
 import type { Fighter, HitDef, ProjDef, Projectile, World } from './types.ts';
 import { RAGE } from './consts.ts';
 import { FOE_PROJ } from './moves/bosses.ts';
-import { tickKit } from './kits.ts';
+import { kitProj, tickKit } from './kits.ts';
 
 const say = (w: World, f: Fighter, id: string, v?: number) => { w.events.push({ e: 'trait', who: f.id, id, v }); };
 
@@ -153,6 +153,7 @@ export function projTraits(w: World, p: Projectile) {
   if (id === 'glue') addHazard(w, 'glue', p.x, 0.65, p.owner, 360, 30);
   if (id === 'oil') addHazard(w, 'oil', p.x, 0.9, p.owner, 400, 20);
   if (id === 'flame') addHazard(w, 'fire', p.x, 0.55, p.owner, 200, 240);
+  kitProj(w, p);
 }
 export function addHazard(w: World, kind: World['haz'][number]['kind'], x: number, width: number, owner: 0 | 1, life: number, dps: number) {
   if (w.haz.length > 7) w.haz.shift();

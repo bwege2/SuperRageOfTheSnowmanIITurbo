@@ -2,7 +2,7 @@
 // The same player is used by the balancing tools, so it has to know how to use every part.
 import { FROST, PARRY, PREJUMP, RAGE_MAX } from '../sim/consts.ts';
 import { backBit, fwdBit, inNeutral } from '../sim/step.ts';
-import { kitAllows } from '../sim/kits.ts';
+import { isGlued, kitAllows } from '../sim/kits.ts';
 import { IN } from '../sim/types.ts';
 import type { Fighter, FighterDef, Move, Projectile, Slot, StateId, World } from '../sim/types.ts';
 import { knack } from './combolab.ts';
@@ -106,6 +106,7 @@ export class Cpu {
       if (this.chance(0.5 * this.level)) return dist < 1.3 && this.chance(0.5) ? IN.TH : me.frost > 1000 ? IN.IM : IN.U | away;
       this.guardT = 14;
     }
+    if (d.kit) { const k = this.kitReact(w, me, d); if (k >= 0) return k; }
     const fly = this.incoming(w, me, d, react, F, away); if (fly >= 0) return fly;
     // whiff punish / block punish: opponent is stuck in recovery
     let left = this.recovery(op, od);
@@ -120,7 +121,7 @@ export class Cpu {
     }
     // --- guard
     if (op.state === 'attack' && s.state === 'attack' && this.guardT <= 0 && this.threat(op, od, s, dist)) {
-      const stance = (['spF', 'spN', 'spD'] as Slot[]).find((k) => d.moves[k]?.counter), m = od.moves[op.slot!];
+      const stance = ((d.kit ? ['spF', 'spN', 'spD', 'spB'] : ['spF', 'spN', 'spD']) as Slot[]).find((k) => d.moves[k]?.counter), m = od.moves[op.slot!];
       if (stance && m && m.last - op.mt > d.moves[stance]!.counter!.from + 1 && m.hits.length && this.chance(0.75 * this.level)) return this.start(me, d, [stance]);
     }
     if (this.threat(op, od, s, dist) && this.guardT <= 0) { const ok = this.read ?? this.chance(lerp(0.2, 0.93, this.level)); if (op.state === 'attack') this.read = ok; this.guardT = ok ? 8 : -6; }
@@ -155,7 +156,7 @@ export class Cpu {
   /** Something flies this way: jump over it, parry it or block at the last moment, and use the time until then to walk in.
    *  Whoever only hides behind his guard loses against a player who only throws. */
   private incoming(w: World, me: Fighter, d: FighterDef, react: number, F: number, away: number): number {
-    const op = w.f[(1 - this.id) as 0 | 1], dist = Math.abs(op.x - me.x), glued = d.traits.includes('glued'), lv = this.level;
+    const op = w.f[(1 - this.id) as 0 | 1], dist = Math.abs(op.x - me.x), glued = isGlued(w, me), lv = this.level;
     let p: Projectile | null = null, dx = 9, left = 999;
     for (const q of w.proj) {
       if (q.owner === this.id || q.dead || q.def.kind === 'beam' || q.def.kind === 'static' || q.t < react * 0.6) continue;
@@ -181,7 +182,7 @@ export class Cpu {
   // ------------------------------------------------------------------------------------------------ plans
 
   private plan(w: World, me: Fighter, op: Fighter, d: FighterDef, od: FighterDef, dist: number, F: number, B: number, s: Seen): number {
-    const st = this.style, lv = this.level, glued = d.traits.includes('glued'), hurt = me.hp / d.maxHp;
+    const st = this.style, lv = this.level, glued = isGlued(w, me), hurt = me.hp / d.maxHp;
     const pace = lerp(26, 5, lv), move = (bits: number, n: number) => { this.think = Math.max(2, Math.round(n)); this.holdBits = bits; return bits; };
     const reach = (s: Slot) => (d.moves[s]?.reach ?? 1) + 0.28;
     // the own system of a roster character comes first
@@ -311,6 +312,13 @@ export class Cpu {
   private can(w: World, me: Fighter, d: FighterDef, s: Slot): boolean {
     const m = d.moves[s]; return !!m && !(m.reload && me.reload > 0) && (!m.cost?.frost || me.frost >= m.cost.frost) && kitAllows(w, me, s);
   }
+  /** a roster character answers what flies at him with his system */
+  private kitReact(w: World, me: Fighter, d: FighterDef): number {
+    const p = w.proj.find((q) => q.owner !== me.id && q.hitsLeft > 0 && q.def.kind !== 'static' && Math.abs(q.x - me.x) < 2.2 && Math.sign(me.x - q.x) === Math.sign(q.vx || 0));
+    if (!p) return -1;
+    if (d.kit === 'klaus' && this.ball.uid !== p.uid && this.can(w, me, d, 'spB')) { this.ball.uid = p.uid; if (this.chance(lerp(0.2, 0.8, this.level))) return this.start(me, d, ['spB']); }
+    return -1;
+  }
   /** what the hints say, for every roster character; then what only one of them knows. -1 = nothing special to do */
   private kitPlan(w: World, me: Fighter, op: Fighter, d: FighterDef, od: FighterDef, dist: number, F: number, B: number): number {
     const h = d.hints ?? {}, st = this.style, lv = this.level, hurt = me.hp / d.maxHp, safe = op.state !== 'attack' && op.state !== 'rush' && op.state !== 'dashF';
@@ -331,6 +339,13 @@ export class Cpu {
         if (dist < 1.35 && this.chance(0.3)) return this.chance(0.45) && safe ? this.start(me, d, ['spN']) : this.go(B | IN.DASH, 2);
         if (dist > 1.5 && dist < 3.2 && this.can(w, me, d, 'spF') && this.chance(0.2)) return this.start(me, d, ['spF']);
         if (dist < 1.2 && op.frost > 2000 && this.chance(0.2)) return this.start(me, d, ['spD']);
+        break;
+      // glue down against people who keep their distance, get loose when they run away for good
+      case 'klaus':
+        if (me.k1 === 0 && dist > 1.3 && dist < 3.2 && safe && this.chance(0.12 + 0.1 * st.zoning)) return this.start(me, d, ['spD']);
+        if (me.k1 === 1 && dist > 3.6 && safe && this.chance(0.03)) return this.start(me, d, ['spD']);
+        if (me.k1 === 1 && dist < 1.9 && op.y <= 0 && this.chance(0.3)) return this.start(me, d, this.string(d, me));
+        if (dist > 1.6 && dist < 3.4 && this.can(w, me, d, 'spF') && this.chance(0.06)) return this.start(me, d, ['spF']);
         break;
       default: break;
     }

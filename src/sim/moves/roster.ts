@@ -2,7 +2,7 @@
 // the boss table), the specials are their own and belong to their system (src/sim/kits.ts). Made for human hands:
 // every strong special announces itself and has a hole, every system has a button.
 import type { ArmId, BackId, BaseId, BossId, CostumeId, HeadId } from '../../assets/contracts.ts';
-import { LUNCH } from '../kits.ts';
+import { GLUE, LUNCH } from '../kits.ts';
 import { baseMods, buildDef, STARTER } from '../loadout.ts';
 import type { FighterDef, HitDef, KitId, Move, ProjDef, Slot } from '../types.ts';
 import { BOSS_STATS, bossMoves } from './bosses.ts';
@@ -22,10 +22,10 @@ const rage3 = (id: string, name: string, s: Partial<Move> & { total: number }): 
   finalize({ id, name, slot: 'rage3', stance: 'stand', part: 'body', flash: 58, cost: { rage: 3000 }, inv: [[1, 16, 'all']], hits: [], info: 'Level 3', ...s, cues: [{ f: 1, voice: 'super' }, ...(s.cues ?? [])] });
 
 /** a snowman in a costume with the parts he had in part 1 */
-function costume(id: CostumeId, name: string, l: { armL: ArmId; armR: ArmId; head?: HeadId; base?: BaseId; back?: BackId }, hp: number, own: Set): FighterDef {
+function costume(id: CostumeId, name: string, l: { armL: ArmId; armR: ArmId; head?: HeadId; base?: BaseId; back?: BackId }, hp: number, own: Set, tune?: (d: FighterDef) => void): FighterDef {
   const d = buildDef(id, name, { ...STARTER, ...l }, { extra: { costume: id, kit: id as KitId } });
   for (const s of OWN) delete d.moves[s];
-  Object.assign(d.moves, own); d.maxHp = hp;
+  Object.assign(d.moves, own); d.maxHp = hp; tune?.(d);
   return d;
 }
 /** a boss body with the boss normals */
@@ -84,9 +84,34 @@ function karen(): FighterDef {
   });
 }
 
+// ------------------------------------------------------------------------------------------------ Klaus
+// Fortress. Glues himself to the floor and becomes a wall with long arms; the solvent takes its time. Loose he is slow.
+// Hates everything that comes from above.
+function klaus(): FighterDef {
+  const head = buildDef('x', 'x', { ...STARTER, head: 'gatling' }).moves;
+  const puddle = (x: number, vx: number): ProjDef => shot('puddle', 'glue', { kind: 'arc', x, y: 1.3, vx, vy: 0.09, g: 0.009, w: 0.14, h: 0.12, life: 120, hp: 1 }, { dmg: 300, str: 1, stun: [18, 12], push: [0.3, 0.3], sfx: 'glue_stretch', word: 'STICKY!' });
+  const banner: ProjDef = { id: 'banner', model: 'banner', kind: 'held', x: 0.55, y: 1.05, vx: 0, w: 0.16, h: 0.6, life: 90, hp: 99, hits: 0, scale: 1, hit: { dmg: 0, level: 'mid', str: 1 } };
+  const swing = move('x1', 'klaus.x1', 'Banner Swing', { f: [6, 4, 24], part: 'armR', clip: 'r.glove.fw', hit: { box: [0.2, 0.3, 1.5, 2.0], dmg: 1100, str: 3, launch: [0.05, 0.15], kd: 'soft', stun: [30, 20], sfx: 'hit_bat', word: 'NO!' } });
+  const transp = finalize({ id: 'klaus.spb', name: 'Protest Banner', slot: 'spB', stance: 'stand', part: 'armR', clip: 'r.pan.sp', total: 46, hits: [], counter: { from: 5, to: 30, into: 'x1', reflect: true }, proj: [[4, banner]], reload: 0, cues: [{ f: 3, sfx: 'whoosh_light' }], info: 'Holds up the banner: what flies sticks to it, who hits it gets hit back. Throws beat it' });
+  const glue = finalize({ id: 'klaus.spd', name: 'Glue Down', slot: 'spD', stance: 'crouch', part: 'body', clip: 'r.glove.cr', total: GLUE.on, hits: [], cues: [{ f: 4, sfx: 'glue_stretch' }], info: 'Glued: no knock-back, no throws, long arms. And no walking' });
+  const solvent = finalize({ id: 'klaus.x3', name: 'Solvent', slot: 'x3', stance: 'stand', part: 'body', clip: 'u.taunt', total: GLUE.off, hits: [], cues: [{ f: 4, sfx: 'salt_spray' }, { f: GLUE.off - 6, sfx: 'glue_stretch' }], info: 'The same button again, when glued. It takes its time' });
+  const pud = move('spF', 'klaus.spf', 'Glue Puddle', { f: [16, 1, 24], part: 'armL', clip: 'u.snowball', proj: [[16, puddle(0.5, 0.05)]], cues: [{ f: 16, sfx: 'glue_stretch' }], info: 'Lands on the floor. Whoever steps in sticks for a second' });
+  return costume('klaus', 'Gluey Klaus', { armR: 'glove', armL: 'cane', head: 'gatling', back: 'elf' }, 10800, {
+    spN: head.spN, 'spN+': head['spN+'],
+    spD: glue, 'spD+': { ...glue, id: 'klaus.spd+', slot: 'spD+', name: 'Superglue', total: 8, cost: { frost: 2000 }, cues: [{ f: 1, sfx: 'ex', vfx: 'ex', y: 1 }, { f: 2, sfx: 'glue_stretch' }] }, x3: solvent,
+    spF: pud, 'spF+': od(pud, 'spF+', 'Glue Bucket', { proj: [[16, puddle(0.5, 0.04)], [22, puddle(0.5, 0.065)]] }),
+    spB: transp, x1: swing,
+    rage3: rage3('klaus.rage3', 'Sit-In', { total: 70, part: 'armR', clip: 'u.rage3', motion: [[2, 10, 0.9]], hits: [{ from: 10, to: 14, box: [-0.1, 0.1, 1.5, 2.0], dmg: 700, level: 'mid', str: 3, stun: [70, 30], push: [0.1, 0.4], jug: [1, 1, 99], minScale: 0.9, sfx: 'glue_stretch', word: 'GLUED!', stop: 14 }], cues: [{ f: 6, sfx: 'whoosh_huge' }] }),
+  }, (d) => { d.walkF *= 0.85; d.walkB *= 0.85; });
+}
+/** Klaus's friends: they come when the sit-in hit */
+export const BUDDIES: ProjDef[] = [3.2, 4.0, 4.8, 5.6, 6.4].map((y, i) => drop('buddy', 'buddy', 1.7, { dmg: 260, word: ['ME TOO!', 'SIT-IN!', 'SOLIDARITY!', 'WE SHALL NOT BE MOVED!', 'MEEP!'][i], stun: [44, 30] },
+  // they fall on him, hit once, and then sit down around him until the glue lets go
+  { kind: 'ground', vy: -0.04, g: 0.008, x: [-0.55, 0.5, -0.2, 0.75, 0.15][i], y, life: 300, hits: 2, gap: 999 }));
+
 // ------------------------------------------------------------------------------------------------ all of them
 
-const SETS: Record<KitId, () => FighterDef> = { bernd, karen } as Record<KitId, () => FighterDef>;
+const SETS: Record<KitId, () => FighterDef> = { bernd, karen, klaus } as Record<KitId, () => FighterDef>;
 export const KITS = Object.keys(SETS) as KitId[];
 export const isKit = (id: string): id is KitId => (KITS as string[]).includes(id);
 /** a fresh definition every time: the computer player keeps notes per definition */
@@ -101,4 +126,5 @@ export function kitDef(id: KitId): FighterDef {
 const HINTS: Partial<Record<KitId, FighterDef['hints']>> = {
   bernd: { zone: ['spB'], close: ['spF', 'spF', 'spF+'], heal: 'spN' },
   karen: { zone: ['spB', 'spB', 'spF', 'spB+'], anti: 'spN' },
+  klaus: { zone: ['spN', 'spN', 'spF'] },
 };

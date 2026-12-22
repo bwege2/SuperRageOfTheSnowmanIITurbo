@@ -535,3 +535,19 @@ Mass 10000, walks 3.6 m/s, jump 0.2
 | ↓ PA+SP | Store Credit | `karen.spd+` | 10 | 3 | 22 | 750 | mid | - | x 0.2..1, y 0.6..1.45 |  |
 | ← PA+SP | Review Bombing | `karen.spb+` | 18 | 9 | 18 | 1480 | mid | - | - | projectile |
 | RG (full) | Review Avalanche | `karen.rage3` | 8 | 41 | 36 | 2240 | mid | - | - | invincible 1-16 all, projectile |
+
+### Gluey Klaus
+
+Mass 10800, walks 2.4 m/s, jump 0.208
+
+| Input | Move | clip id | Startup | Active | Recovery | Damage | Level | Hit / block | Hit box (m) | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SP | Five a Day | `h.gatling` | 14 | 25 | 18 | 675 | mid | - | - | projectile |
+| → SP | Glue Puddle | `klaus.spf` | 16 | 1 | 24 | 300 | mid | - | - | projectile |
+| ↓ SP | Glue Down | `klaus.spd` | - | - | 20 | - | - | - | - |  |
+| ← SP | Protest Banner | `klaus.spb` | 4 | 1 | 42 | - | mid | - | - | projectile |
+| PA+SP | Ten a Day | `h.gatling+` | 12 | 28 | 19 | 1500 | mid | - | - | projectile |
+| → PA+SP | Glue Bucket | `klaus.spf+` | 16 | 7 | 18 | 600 | mid | - | - | projectile |
+| ↓ PA+SP | Superglue | `klaus.spd+` | - | - | 8 | - | - | - | - |  |
+| RG (full) | Sit-In | `klaus.rage3` | 10 | 5 | 56 | 700 | mid | - | x -0.1..1.5, y 0.1..2 | moves 0.9 m, invincible 1-16 all |
+| counter hit of the stance | Banner Swing | `klaus.x1` | 6 | 4 | 24 | 1100 | mid | - | x 0.2..1.5, y 0.3..2 | launches |

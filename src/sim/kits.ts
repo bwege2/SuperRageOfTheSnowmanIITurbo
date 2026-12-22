@@ -11,6 +11,8 @@
 //   steve     k1 tilt (0..3)              k2 rage quit used (0/1)
 //   bunny     k1 season (0..5)            k2 gold foil hits left    k3 frames of foil left
 import { addFrost, addRage, defOf, heal, inCombo, moveOf, other, rand, spawnProj } from './step.ts';
+import { addHazard } from './traits.ts';
+import { BUDDIES } from './moves/roster.ts';
 import type { Fighter, HitDef, KitId, Move, ProjDef, Projectile, Slot, World } from './types.ts';
 
 const say = (w: World, f: Fighter, id: string, v?: number) => { w.events.push({ e: 'trait', who: f.id, id, v }); };
@@ -32,6 +34,9 @@ export const KAREN_HANDS = 0.9;
 export const PRICE = { min: 600, max: 1600, start: 1000, every: 60 };
 /** frostine: followers in thousands, damage 0.85 + 0.05 per thousand */
 export const FOLLOW = { max: 10, start: 2 };
+/** Klaus: frames to glue down and to get loose again; reach, knock-back and damage from above while glued */
+export const SITIN = { stuck: 300 };
+export const GLUE = { on: 20, off: 40, reach: 0.3, push: 0.12, above: 1.3 };
 /** Steve: tilt levels; Harald: stacks of the season */
 export const TILT = { max: 3 }, SEASON = { max: 5 };
 
@@ -51,13 +56,19 @@ export function kitAllows(w: World, f: Fighter, slot: Slot): boolean {
   }
 }
 /** the same button can mean something else in another state */
-export function kitSlot(w: World, f: Fighter, slot: Slot): Slot { void w; void f; return slot; }
+export function kitSlot(w: World, f: Fighter, slot: Slot): Slot {
+  // glued: the same button brings the solvent
+  if (kit(w, f) === 'klaus' && f.k1 === 1 && (slot === 'spD' || slot === 'spD+')) return 'x3';
+  return slot;
+}
 /** cannot walk, dash or jump: glued (Klaus by choice, everybody else by a puddle) */
-export function isGlued(w: World, f: Fighter): boolean { return f.stuck > 0 || w.defs[f.id].traits.includes('glued'); }
+export function isGlued(w: World, f: Fighter): boolean { return f.stuck > 0 || w.defs[f.id].traits.includes('glued') || (w.defs[f.id].kit === 'klaus' && f.k1 === 1); }
 /** walking and dashing */
 export function kitSpeed(w: World, f: Fighter): number { void w; void f; return 1; }
 /** knock-back taken */
-export function kitPush(w: World, d: Fighter): number { void w; void d; return 1; }
+export function kitPush(w: World, d: Fighter): number { return kit(w, d) === 'klaus' && d.k1 === 1 ? GLUE.push : 1; }
+/** metres added to the front of every strike */
+export function kitReach(w: World, f: Fighter): number { return kit(w, f) === 'klaus' && f.k1 === 1 ? GLUE.reach : 0; }
 /** extra recovery frames at the end of every move */
 export function kitSlop(w: World, f: Fighter): number { void w; void f; return 0; }
 /** damage multiplier when a hits d */
@@ -68,11 +79,15 @@ export function kitDmg(w: World, a: Fighter, d: Fighter, h: HitDef, proj: Projec
     case 'karen': if (!proj && a.slot !== 'rage3') m *= KAREN_HANDS; break;
     default: break;
   }
-  void d; void h;
+  switch (kit(w, d)) {
+    // glued he cannot get out of the way of what comes from above
+    case 'klaus': if (d.k1 === 1 && !proj && (a.y > 0 || h.level === 'over')) m *= GLUE.above; break;
+    default: break;
+  }
   return m;
 }
 /** can d be thrown at all */
-export function throwable(w: World, d: Fighter): boolean { void w; void d; return true; }
+export function throwable(w: World, d: Fighter): boolean { return !(kit(w, d) === 'klaus' && d.k1 === 1); }
 
 // ------------------------------------------------------------------------------------------------ events of the engine
 
@@ -88,7 +103,13 @@ export function kitShield(w: World, d: Fighter, a: Fighter, h: HitDef, proj: Pro
 /** a hit d (after the damage). before = the move d was doing when it happened */
 export function kitAfterHit(w: World, a: Fighter, d: Fighter, h: HitDef, dm: number, proj: Projectile | undefined, counter: number, before: Move | null, mt: number): void {
   if (kit(w, d) === 'bernd' && before?.script === 'lunch' && mt < LUNCH.at && d.k1 === 0) { d.k1 = 1; say(w, d, 'kit_ruined'); }
+  // the sit-in: glued to the spot, and the friends sit down on top
+  if (kit(w, a) === 'klaus' && !proj && a.slot === 'rage3') { d.stuck = Math.max(d.stuck, SITIN.stuck); for (const b of BUDDIES) spawnProj(w, a, b, 0, clamp(d.x + b.x * a.facing, -w.opts.wall + 0.4, w.opts.wall - 0.4), b.y); say(w, a, 'kit_sitin'); }
   void a; void h; void dm; void proj; void counter;
+}
+/** a projectile of a system ended (landed or hit) */
+export function kitProj(w: World, p: Projectile): void {
+  if (p.def.id === 'puddle') addHazard(w, 'puddle', clamp(p.x, -w.opts.wall + 0.3, w.opts.wall - 0.3), 0.5, p.owner, 600, 0);
 }
 /** a threw d */
 export function kitThrow(w: World, a: Fighter, d: Fighter, id: string): void { void w; void a; void d; void id; }
@@ -113,6 +134,11 @@ export function tickKit(w: World, f: Fighter): void {
         if (o.state === 'cine' || o.state === 'thrown' || o.state === 'down' || o.state === 'getup' || o.state === 'ko' || w.cine) f.k3 = 1;
         else { spawnProj(w, f, resubmission(f.k2), 0, clamp(o.x, -w.opts.wall + 0.4, w.opts.wall - 0.4), 3.6); say(w, f, 'kit_resubmit', f.k2); f.k2 = 0; }
       }
+      break;
+    }
+    case 'klaus': {
+      if (run?.id.startsWith('klaus.spd') && f.mt === run.total && f.k1 === 0) { f.k1 = 1; say(w, f, 'kit_glued'); }
+      if (run?.id === 'klaus.x3' && f.mt === run.total && f.k1 === 1) { f.k1 = 0; say(w, f, 'kit_loose'); }
       break;
     }
     case 'karen': {

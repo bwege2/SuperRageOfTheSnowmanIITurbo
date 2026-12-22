@@ -1,7 +1,7 @@
 // Checks of the playable roster (src/sim/moves/roster.ts, src/sim/kits.ts). Called by tools/test.ts.
 import { arena, D, IN, measure, PRESS } from './lab.ts';
 import { RAGE_MAX } from '../src/sim/consts.ts';
-import { LUNCH, MANAGER, RESUBMIT } from '../src/sim/kits.ts';
+import { GLUE, LUNCH, MANAGER, RESUBMIT } from '../src/sim/kits.ts';
 import { KITS, kitDef } from '../src/sim/moves/roster.ts';
 import { inNeutral, step } from '../src/sim/step.ts';
 import type { FighterDef, KitId, Slot, World } from '../src/sim/types.ts';
@@ -79,6 +79,37 @@ export function rosterChecks(ok: Ok): void {
       const w = arena(d, D(), 1); run(w, 20, tap(4, PRESS.spF!), tap(0, IN.U)); ok(w.f[1].state !== 'thrown', 'bernd: the application misses somebody who jumps');
     }
     ok(d.jumpV < D().jumpV * 0.85, 'bernd: jumps like a filing cabinet');
+  }
+
+  // ---- Klaus
+  if (has('klaus')) {
+    const d = kitDef('klaus');
+    { // down and the special glues, the same again needs the solvent
+      const w = arena(d, D(), 2); run(w, GLUE.on + 4, tap(0, PRESS.spD!)); ok(w.f[0].k1 === 1, 'klaus: glues himself down');
+      const x = w.f[0].x; run(w, 30, IN.R); ok(w.f[0].x === x, 'klaus: glued, he does not walk');
+      run(w, 3, tap(0, PRESS.spD!)); ok(w.f[0].slot === 'x3', 'klaus: glued, the same button brings the solvent');
+      run(w, GLUE.off + 4); ok(w.f[0].k1 === 0, 'klaus: the solvent takes 40 frames');
+      run(w, 30, IN.R); ok(w.f[0].x > x + 0.3, 'klaus: loose, he walks again');
+    }
+    { // glued: no knock-back, no throw, long arms; from above it hurts more
+      const glued = () => { const w = arena(D(), d, 1); w.f[1].k1 = 1; return w; };
+      const w = glued(), x = w.f[1].x; run(w, 30, tap(0, IN.RA)); ok(Math.abs(w.f[1].x - x) < 0.1, `klaus: glued, no knock-back (${(w.f[1].x - x).toFixed(2)})`);
+      const v = glued(); run(v, 40, tap(0, IN.TH)); ok(v.f[1].state !== 'thrown' && v.f[0].state !== 'throwing', 'klaus: glued, he cannot be thrown');
+      const reach = (k: number) => { let far = 0; for (let x = 0.8; x < 3; x += 0.05) { const u = arena(d, D(), x); u.f[0].k1 = k; run(u, 30, tap(0, IN.BA)); if (u.f[1].hp < D().maxHp) far = x; } return far; };
+      ok(reach(1) > reach(0) + 0.2, `klaus: glued, his arms reach further (${reach(1).toFixed(2)} / ${reach(0).toFixed(2)})`);
+    }
+    { // the puddle sticks whoever steps in for a second
+      const w = arena(d, D(), 2.6); run(w, 70, tap(0, PRESS.spF!)); ok(w.haz.some((h) => h.kind === 'puddle'), 'klaus: the glue lands as a puddle');
+      run(w, 60, 0, IN.L); ok(w.f[1].stuck > 0 || w.haz.every((h) => h.kind !== 'puddle'), 'klaus: stepping in the puddle sticks');
+    }
+    { // the banner catches strikes and projectiles
+      const w = arena(d, D(), 1); run(w, 20, tap(0, PRESS.spB!), tap(4, IN.RA)); ok(w.f[0].slot === 'x1', 'klaus: the banner counters a strike');
+      const v = arena(d, D(), 3); run(v, 70, tap(14, PRESS.spB!), tap(0, PRESS.spB! ^ IN.L ^ IN.R)); ok(v.f[0].hp === kitDef('klaus').maxHp, 'klaus: the banner stops a snowball');
+    }
+    { // the sit-in glues the other one and the friends sit down on him
+      const w = arena(d, D(), 1); w.f[0].rage = RAGE_MAX; run(w, 160, tap(0, PRESS.rage3!));
+      ok(w.f[1].hp < D().maxHp - 1500, `klaus: the sit-in and the friends hurt (${Math.round(D().maxHp - w.f[1].hp)})`);
+    }
   }
 
   // ---- Karen
