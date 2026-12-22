@@ -179,7 +179,9 @@ export function mapScreen(trip: Trip, mode: MapMode, hooks: MapHooks, opts: Opti
   put(head, h('b', null, t(tr('THE TRIP NORTH', 'DIE REISE NACH NORDEN'))), span('', `${t(tr('Act', 'Akt'))} ${Math.min(5, trip.legs.length + 1)} · ${t(here().name)}`));
   drawCal(shownDay); drawMeter(shownCo2); drawBag(); drawPins(trip.places[trip.place]); drawLegs(); park(trip.places[trip.place]);
 
-  const s: Screen = { el: div('scr tmap', svg, head, title, cal, meter, bag, news, foot), back: () => hooks.back() };
+  // it snows over the map while there is little CO₂ in the air; with a lot of it, the air shimmers instead
+  const snow = h('div', { class: 'tm-snow', style: `opacity:${Math.max(0, 1 - warm0 * 1.6).toFixed(2)}` }), shimmer = h('div', { class: 'tm-shimmer', style: `opacity:${Math.max(0, warm0 * 1.4 - 0.5).toFixed(2)}` });
+  const s: Screen = { el: div('scr tmap', svg, snow, shimmer, head, title, cal, meter, bag, news, foot), back: () => hooks.back() };
 
   // ---------------------------------------------------------------------------------------------- choosing
   const arrive = (o: Option) => {
