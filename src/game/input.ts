@@ -39,6 +39,8 @@ class Input {
   virtual = 0;
   /** the buttons on the screen (ui/touch.ts): they belong to player 1 only */
   touch = 0;
+  /** a key was pressed at some point: somebody has a keyboard */
+  typed = false;
 
   attach(target: Window = window): void {
     target.addEventListener('keydown', (e) => {
@@ -46,7 +48,7 @@ class Input {
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
       if (!RESERVED.has(e.code) && !e.metaKey && !(e.ctrlKey && e.code !== 'ControlRight')) e.preventDefault();
       if (e.repeat) return;
-      this.down.add(e.code); this.tapped.add(e.code); this.lastUsed = 'keys';
+      this.down.add(e.code); this.tapped.add(e.code); this.lastUsed = 'keys'; this.typed = true;
       for (const l of [...this.listeners]) l(e.code);
     });
     target.addEventListener('keyup', (e) => { this.down.delete(e.code); });

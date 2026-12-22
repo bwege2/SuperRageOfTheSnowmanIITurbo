@@ -2,6 +2,8 @@
 import { audio } from '../audio/engine.ts';
 import { buttonLabel, input, type Action, type Device, type Nav } from '../game/input.ts';
 import { save } from '../game/save.ts';
+import { t, tr, type T } from '../game/lang.ts';
+import { touch } from './players.ts';
 
 export type Child = Node | string | number | null | undefined | false | readonly Child[];
 export interface Props {
@@ -40,7 +42,17 @@ export function activeDevice(): Device {
   if (input.lastUsed === 'pad') { const p = input.pads()[0]; if (p) return { kind: 'pad', index: p.index, map: save.settings.pad }; }
   return { kind: 'keys', map: save.settings.keys1 };
 }
-export const cap = (a: Action, dev: Device = activeDevice()): HTMLElement => { const l = buttonLabel(a, dev); return span(`key ${dev.kind === 'pad' ? `pad pad-${l}` : ''} act-${a}`, l); };
+/** on a touch screen the caps name the buttons on the screen, in the layout that is played */
+const WHACK = tr('WHACK!', 'HAU!');
+const TOUCH_CAP: Record<'snowman' | 'modern', Partial<Record<Action, T>>> = {
+  snowman: { LA: WHACK, RA: tr('hold WHACK!', 'HAU! halten'), BA: WHACK, SP: WHACK, IM: WHACK, TH: tr('PARRY + WHACK!', 'PARADE + HAU!'), PA: tr('PARRY', 'PARADE'), RG: tr('hold WHACK! long', 'HAU! lange halten'), DASH: tr('▶▶', '▶▶'), TAUNT: tr('–', '–') },
+  modern: { LA: tr('COMBO!', 'COMBO!'), RA: tr('HEAVY', 'SCHWER'), BA: tr('COMBO!', 'COMBO!'), SP: tr('SPECIAL', 'SPEZIAL'), TH: tr('THROW', 'WURF'), IM: tr('IMPACT', 'WUCHT'), PA: tr('PARRY', 'PARADE'), RG: tr('RAGE', 'WUT'), DASH: tr('DASH', 'DASH'), TAUNT: tr('–', '–') },
+};
+const STICK: Partial<Record<Action, string>> = { L: '◀', R: '▶', U: '▲', D: '▼' };
+export const cap = (a: Action, dev?: Device): HTMLElement => {
+  if (!dev && touch.on && (input.lastUsed === 'touch' || (input.lastUsed === 'keys' && !input.typed))) { const l = STICK[a] ?? t(TOUCH_CAP[save.settings.touchScheme][a] ?? tr('?', '?')); return span(`key tcap act-${a}`, l); }
+  const d = dev ?? activeDevice(), l = buttonLabel(a, d); return span(`key ${d.kind === 'pad' ? `pad pad-${l}` : ''} act-${a}`, l);
+};
 /** "Press {LA} then {RA}" -> text with key caps. {F} and {B} = towards / away from the opponent, *bold* */
 export function rich(text: string, dev?: Device): DocumentFragment {
   const f = document.createDocumentFragment();

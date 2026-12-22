@@ -10,6 +10,7 @@ import { persist, save } from '../../game/save.ts';
 import { IN } from '../../sim/types.ts';
 import { cap, div, h, span, wait } from '../dom.ts';
 import { cycleScheme, schemeLabel, schemeOf, schemeTag } from '../schemeUi.ts';
+import { touch } from '../players.ts';
 
 const COLS = 6;
 type Col = 0 | 1;
@@ -92,7 +93,8 @@ export class Grid {
 
   /** the control scheme of a human side: one button (or a tap) changes it */
   private scheme(c: Col): HTMLElement {
-    const sc = schemeOf(c), key = cap('TAUNT', c ? { kind: 'keys', map: save.settings.keys2 } : undefined);
+    // on a touch screen the button itself is tapped, there is no key to show
+    const sc = schemeOf(c), key = c === 0 && touch.on ? null : cap('TAUNT', c ? { kind: 'keys', map: save.settings.keys2 } : undefined);
     return h('button', { class: 'sel-scheme', click: () => this.nextScheme(c) }, span('sel-scheme-l', t(tr('Controls', 'Steuerung'))), schemeTag(sc), h('b', null, schemeLabel(sc)), key);
   }
   private nextScheme(c: Col): void { cycleScheme(c); audio.sfx('ui_tick'); this.card(c); }

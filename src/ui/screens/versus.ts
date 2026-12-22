@@ -15,7 +15,7 @@ import { cap, div, h, span, type Child } from '../dom.ts';
 import { level as strength } from '../level.ts';
 import { FightMode } from '../fightMode.ts';
 import { icon } from '../icon.ts';
-import { devices, Human } from '../players.ts';
+import { devices, Human, touch } from '../players.ts';
 import { Show } from '../show.ts';
 import { menuScreen } from './menu.ts';
 import { pauseScreen } from './pause.ts';
@@ -134,7 +134,7 @@ export async function versusSetup(cpu: boolean): Promise<Screen> {
   };
   drawBar(); layout(); let started = false, turn = 0; const reader = ['', ''];
   const s: Screen = {
-    el: div('scr vs-setup has-grid', G.el, P[0].el, P[1].el, bar, div('vs-hint', cpu ? t(tr('Pick yourself first, then your victim. Prices do not apply here. Ruprecht is crying.', 'Erst dich aussuchen, dann dein Opfer. Hier ist alles umsonst. Ruprecht weint.')) : t(tr('Everybody uses their own buttons.', 'Jeder benutzt seine eigenen Tasten.')), ' ', cap('LA'), ' = OK  ', cap('RA'), t(tr(' = back', ' = zurück')))),
+    el: div('scr vs-setup has-grid', G.el, P[0].el, P[1].el, bar, div('vs-hint', cpu ? t(tr('Pick yourself first, then your victim. Prices do not apply here. Ruprecht is crying.', 'Erst dich aussuchen, dann dein Opfer. Hier ist alles umsonst. Ruprecht weint.')) : t(tr('Everybody uses their own buttons.', 'Jeder benutzt seine eigenen Tasten.')), ...(touch.on ? [' ', t(tr('Tap = OK, ◀ = back', 'Tippen = OK, ◀ = zurück'))] : [' ', cap('LA'), ' = OK  ', cap('RA'), t(tr(' = back', ' = zurück'))]))),
     nav: (n) => { if (n === 'back' && app.navFrom === 'pad') return true; return n !== 'back' && n !== 'prev' && n !== 'next' ? true : n === 'back' ? false : (n === 'prev' ? (mem.stage = (mem.stage + STAGES.length - 1) % STAGES.length) : (mem.stage = (mem.stage + 1) % STAGES.length), drawBar(), audio.sfx('ui_tick'), true); },
     back: () => void app.go(() => menuScreen()),
     shown: () => void G.gag(),

@@ -48,14 +48,17 @@ export function startTutorial(): void {
       if (s.paul === 'block') return o.state === 'attack' && o.slot !== 'throw' ? away : 0;
       return 0;
     } };
+    // the lessons name the buttons of part 1; on a touch screen its own layout is taught instead (the caps follow)
+    const me = new Human(0, false, 0, touch.on ? undefined : 'classic');
     const m = await FightMode.create({
       defs, info: [{ name: t(tr('YOU', 'DU')), title: t(tr('Freshly built', 'Frisch gebaut')) }, { name: 'Paul', title: t(FOES.paul.title) }], stage: 'yard', music: 'yard', foe: FOES.paul, voices: ['snowman', 'tiny'], intro: 'none', time: false, opts: { training: true, time: 0 },
-      // the lessons name the buttons of part 1; on a touch screen its own layout is taught instead
-      sources: () => [new Human(0, false, 0, touch.on ? undefined : 'classic'), paul],
+      sources: () => [me, paul],
       onEvent: (e, w, fm) => { const s = cur(); if (s && wait <= 0 && s.event?.(e, w)) next(fm); },
       onTick: (w, fm) => {
         if (wait > 0) { wait--; if (wait === 0) { if (n >= (cur()?.n ?? 1)) { at++; n = 0; box.classList.remove('ok'); } cur()?.init?.(w); draw(fm); } return; }
-        const s = cur(); if (s?.tick?.(w)) next(fm); if (w.opts.training) { if (at !== 5 && w.f[0].hp < w.defs[0].maxHp * 0.5 && w.f[0].state === 'idle') w.f[0].hp += 60; w.f[1].hp = w.defs[1].maxHp; }
+        const s = cur(); if (s?.tick?.(w)) next(fm);
+        // the one-button scheme has no Snow Impact: that lesson is for people with more buttons
+        else if (s && me.scheme === 'snowman' && s.text.en.includes('{IM}')) next(fm); if (w.opts.training) { if (at !== 5 && w.f[0].hp < w.defs[0].maxHp * 0.5 && w.f[0].state === 'idle') w.f[0].hp += 60; w.f[1].hp = w.defs[1].maxHp; }
       },
       onEnd: () => { save.tutorial = true; persist(); award({ mode: 'tutorial' }); void app.go(() => shopScreen()); },
       onPause: (fm) => app.push(pauseScreen(fm, { quit: t(tr('Skip school', 'Schule schwänzen')), onQuit: () => { save.tutorial = true; persist(); void app.go(() => shopScreen()); }, defs })),

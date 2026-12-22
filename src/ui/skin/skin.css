@@ -564,3 +564,4 @@ html.calm .hp-crack, html.calm .frost-melt, html.calm .bind.listen, html.calm .t
 .rot-phone i { position:absolute; inset:18% 12%; border-radius:50% 50% 45% 45%; background:radial-gradient(circle at 50% 28%,#fff 0 22%,transparent 23%),radial-gradient(circle at 50% 70%,#fff 0 34%,transparent 35%); }
 @keyframes rot-turn { 0%, 25% { transform:rotate(0); } 55%, 100% { transform:rotate(-90deg); } }
 @media (orientation:portrait) and (pointer:coarse) { .rotate-hint { display:grid; } }
+.key.tcap { text-transform:uppercase; font-size:.8em; }
