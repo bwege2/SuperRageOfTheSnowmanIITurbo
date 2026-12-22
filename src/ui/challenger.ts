@@ -18,10 +18,13 @@ import './trip.css';
 
 /** development: the next check says yes (?go=trip&view=challenger) */
 export const challenge = { force: false };
+/** keys a single player presses anyway: Enter, Escape and the rest that confirm or leave a menu (Enter is also the
+ *  dash of the numpad set). A lone player who skips the intro with Enter must not challenge himself. */
+const MENU_KEYS = ['Enter', 'NumpadEnter', 'Escape', 'Backspace', 'Space', 'Tab'];
 /** a button of the second keyboard set that player one does not use, or Start on a second gamepad */
 export function challengerPressed(): boolean {
   if (challenge.force) { challenge.force = false; return true; }
-  const s = save.settings, own = new Set(Object.values(s.keys1).flat());
+  const s = save.settings, own = new Set([...Object.values(s.keys1).flat(), ...MENU_KEYS]);
   const map = Object.fromEntries(Object.entries(s.keys2).map(([a, keys]) => [a, ['L', 'R', 'U', 'D'].includes(a) ? [] : keys.filter((k) => !own.has(k))])) as KeyMap;
   if (input.read([{ kind: 'keys', map }])) return true;
   return input.pads().slice(1).some((p) => p.buttons[9]?.pressed);
