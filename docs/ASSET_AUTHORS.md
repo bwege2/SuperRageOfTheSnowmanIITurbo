@@ -46,3 +46,4 @@ the 25 impact sounds (`tools/audio/sfx/blocks/hits.js`).
 | "Super", "II", "Turbo" stamped on the logo | `src/ui/screens/menu.ts`, end of `src/ui/skin/skin.css` | done |
 | Thawing floors and snow on props (`setThaw`: slush, puddles, grass, mud), weather (sleet, drizzle, Föhn) | `src/assets/stages/thaw.ts` | done |
 | Stage "Suburbia in March": the front yard three months later, grey snow, Christmas lights next to Easter eggs, a leaf blower, trees nobody collects | `src/assets/stages/suburb.ts` | done |
+| Stage "Ski Resort, Snow Not Included": one white strip on a green mountain, snow cannons, an empty chairlift, cows, après-ski hut, the price board | `src/assets/stages/ski.ts` | done |

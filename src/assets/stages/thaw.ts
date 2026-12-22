@@ -26,6 +26,8 @@ export interface FloorLook {
   scale?: number;
   /** how many puddles 0..1 */
   puddles?: number;
+  /** groomed lines of a piste basher in the snow ('cover' mode), strength 0..1 */
+  groomed?: number;
 }
 
 const FLOOR = /* glsl */ `
@@ -42,7 +44,7 @@ const FLOOR = /* glsl */ `
   pud = (1.0 - pud) * smoothstep(0.1, 0.6, sl + gr * 0.5); ring *= sl * (1.0 - pud);
   vec3 base = diffuseColor.rgb, snow = base, ground, slush = uThawSlush * (0.82 + 0.36 * fine);
   if (uThawK.z < 0.5) ground = mix(uThawGA, uThawGB, smoothstep(0.38, 0.62, mid + (fine - 0.5) * 0.3)) * (0.78 + 0.44 * fine);
-  else if (uThawK.z < 1.5) { snow = uThawSnow * (0.84 + 0.12 * mid + 0.16 * fine); ground = base; float cover = smoothstep(0.35, 0.65, inBox + (n1 - 0.5) * 0.9); sl = max(sl, 1.0 - cover); gr = max(gr, 1.0 - cover); }
+  else if (uThawK.z < 1.5) { snow = uThawSnow * (0.84 + 0.12 * mid + 0.16 * fine) * (1.0 - uThawK.w * smoothstep(0.2, 1.0, sin(p.y * 28.0 + sin(p.x * 0.7) * 0.6))); ground = base; float cover = smoothstep(0.35, 0.65, inBox + (n1 - 0.5) * 0.9); sl = max(sl, 1.0 - cover); gr = max(gr, 1.0 - cover); }
   else { slush = base * 0.8; ground = base * 0.72; }
   vec3 old = mix(snow, snow * uThawSlush / max(max(uThawSlush.r, uThawSlush.g), max(uThawSlush.b, 0.01)), wet * 0.35) * (1.0 - wet * 0.12);
   vec3 c = mix(mix(old, slush, sl), ground, gr);
@@ -53,14 +55,14 @@ const FLOOR = /* glsl */ `
   vec3 water = mix(ground * 0.35, uThawWater, 0.6);
   diffuseColor.rgb = mix(c, water, pud);
   roughnessFactor = mix(roughnessFactor, mix(mix(0.42, 0.75, gr), 0.3, ring), max(sl, damp * 0.8));
-  roughnessFactor = mix(roughnessFactor, 0.05, pud);
+  roughnessFactor = mix(roughnessFactor, 0.32, pud);
   if (pud > 0.01) {
     vec2 rp = p * 3.0 + vec2(uThawT * 0.13, uThawT * -0.09);
     vec3 rip = vec3(texture2D(tNoise, rp).r - texture2D(tNoise, rp + vec2(0.03, 0.0)).r, 0.0, texture2D(tNoise, rp).r - texture2D(tNoise, rp + vec2(0.0, 0.03)).r) * 0.9;
     normal = normalize(mix(normal, normalize((viewMatrix * vec4(rip.x, 1.0, rip.z, 0.0)).xyz), pud));
     vec3 V = normalize(cameraPosition - sbP); float fr = pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
-    totalEmissiveRadiance += uThawSky * pud * (0.08 + 0.7 * fr);
-    diffuseColor.rgb *= 1.0 - pud * 0.3;
+    totalEmissiveRadiance += uThawSky * pud * (0.1 + 0.85 * fr) * (0.85 + 0.3 * texture2D(tNoise, rp * 0.3).g);
+    diffuseColor.rgb *= 1.0 - pud * 0.45;
   }
 }
 #endif
@@ -111,7 +113,7 @@ export class Thaw {
   floor(m: THREE.Material, o: FloorLook = {}): this {
     const b = o.box ?? [-40, 40, -40, 40], G = o.ground ?? [0x56702e, 0x5c4632];
     this.patch(m, 'floor', {
-      uThawK: { value: new THREE.Vector4(o.scale ?? 0.32, o.puddles ?? 1, o.mode === 'cover' ? 1 : o.mode === 'wet' ? 2 : 0, 0) }, uThawBox: { value: new THREE.Vector4(...b) },
+      uThawK: { value: new THREE.Vector4(o.scale ?? 0.32, o.puddles ?? 1, o.mode === 'cover' ? 1 : o.mode === 'wet' ? 2 : 0, o.groomed ?? 0) }, uThawBox: { value: new THREE.Vector4(...b) },
       uThawSnow: this.col(o.snow ?? 0xdfe6f2), uThawSlush: this.col(o.slush ?? 0x8e96a4), uThawGA: this.col(G[0]), uThawGB: this.col(G[1]),
       uThawWater: this.col(o.water ?? 0x1c2838), uThawSky: this.col(o.sky ?? 0x9aa8c0),
     }, (s) => { const g = s.uniforms.uGlitter as { value: number } | undefined; if (g && !this.glitter.some((x) => x.u === g)) this.glitter.push({ u: g, v: g.value }); });
