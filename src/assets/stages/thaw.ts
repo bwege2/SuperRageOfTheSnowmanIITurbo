@@ -172,13 +172,16 @@ export type WeatherKind = 'sleet' | 'drizzle' | 'foehn';
 /** Cheap weather in front of a stage: sleet (wet flakes), drizzle (thin streaks) or Föhn (warm wind, dust and leaves blown sideways). */
 export class Weather {
   readonly group = new THREE.Group(); private m: Motes[] = [];
-  constructor(kind: WeatherKind, o: { strength?: number; color?: number; wind?: number } = {}) {
-    const k = o.strength ?? 1, w = o.wind ?? (kind === 'foehn' ? 3.2 : -0.6);
-    if (kind === 'sleet') this.m.push(new Motes({ count: Math.round(260 * k), min: [-12, 0, -4], max: [12, 6, 3.4], vel: [w, -2.6, 0.1], size: 0.05, color: o.color ?? 0xdfe6f0, additive: false, alpha: 0.75, wobble: 0.08, seed: 21, stretch: 1.8 }));
+  /** size: how big the flakes are (1 = stage dressing far away, about 2 = weather the fighters stand in) */
+  constructor(kind: WeatherKind, o: { strength?: number; color?: number; wind?: number; size?: number } = {}) {
+    const k = o.strength ?? 1, w = o.wind ?? (kind === 'foehn' ? 3.2 : -0.6), z = o.size ?? 1;
+    if (kind === 'sleet') this.m.push(new Motes({ count: Math.round(260 * k), min: [-12, 0, -4], max: [12, 6, 3.4], vel: [w, -2.6, 0.1], size: 0.05 * z, color: o.color ?? 0xdfe6f0, additive: false, alpha: 0.75, wobble: 0.08, seed: 21, stretch: 1.8 }));
     if (kind === 'drizzle') this.m.push(new Motes({ count: Math.round(420 * k), min: [-12, 0, -5], max: [12, 6, 3.4], vel: [w, -6.5, 0], size: 0.022, color: o.color ?? 0xc8d4e6, additive: false, alpha: 0.5, seed: 23, stretch: 9 }));
     if (kind === 'foehn') {
-      this.m.push(new Motes({ count: Math.round(180 * k), min: [-13, 0.05, -5], max: [13, 3.6, 3.2], vel: [w, 0.25, 0], size: 0.035, color: o.color ?? 0xe8d8b8, additive: false, alpha: 0.55, wobble: 0.35, seed: 25, stretch: 0.35 }));
-      this.m.push(new Motes({ count: Math.round(40 * k), min: [-13, 0.1, -4], max: [13, 2.6, 2.6], vel: [w * 1.3, 0.4, 0], size: 0.09, color: 0x9a7a3a, additive: false, alpha: 0.9, wobble: 0.5, seed: 27, stretch: 0.6 }));
+      this.m.push(new Motes({ count: Math.round(180 * k), min: [-13, 0.05, -5], max: [13, 3.6, 3.2], vel: [w, 0.25, 0], size: 0.035 * z, color: o.color ?? 0xe8d8b8, additive: false, alpha: 0.55, wobble: 0.35, seed: 25, stretch: 0.35 }));
+      this.m.push(new Motes({ count: Math.round(40 * k), min: [-13, 0.1, -4], max: [13, 2.6, 2.6], vel: [w * 1.3, 0.4, 0], size: 0.09 * z, color: 0x9a7a3a, additive: false, alpha: 0.9, wobble: 0.5, seed: 27, stretch: 0.6 }));
+      // gusts: long thin lines, so that one sees which way it blows
+      if (z > 1) this.m.push(new Motes({ count: Math.round(60 * k), min: [-13, 0.3, -3], max: [13, 3.4, 2.6], vel: [w * 2.4, 0, 0], size: 0.5 * z, color: 0xfff6e6, additive: true, alpha: 0.42, wobble: 0.2, seed: 29, stretch: 0.035 }));
     }
     for (const m of this.m) this.group.add(m.mesh);
   }

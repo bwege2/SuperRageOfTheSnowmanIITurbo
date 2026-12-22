@@ -72,8 +72,8 @@ export class ClimateView {
     const wx = w.opts.weather; this.made = wx ?? '';
     this.foehn?.dispose(); this.sleet?.dispose(); for (const o of [this.foehn?.group, this.sleet?.group, this.shaft, ...this.mounds]) o?.removeFromParent();
     this.foehn = this.sleet = null; this.shaft = null; this.shaftMat = []; this.mounds = [];
-    if (wx === 'foehn') { this.foehn = new Weather('foehn', { strength: 1.1 }); this.scene.add(this.foehn.group); }
-    if (wx === 'sleet') { this.sleet = new Weather('sleet', { strength: 1.3 }); this.scene.add(this.sleet.group); }
+    if (wx === 'foehn') { this.foehn = new Weather('foehn', { strength: 1.3, size: 2.2 }); this.scene.add(this.foehn.group); }
+    if (wx === 'sleet') { this.sleet = new Weather('sleet', { strength: 1.4, size: 1.9 }); this.scene.add(this.sleet.group); }
     if (wx === 'sunhole') {
       // a shaft of sunshine through a hole in the clouds: two crossed planes with a soft gradient, and a bright spot on the floor
       const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d')!;
