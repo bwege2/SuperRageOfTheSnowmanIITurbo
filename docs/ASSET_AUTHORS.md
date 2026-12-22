@@ -47,5 +47,6 @@ the 25 impact sounds (`tools/audio/sfx/blocks/hits.js`).
 | Thawing floors and snow on props (`setThaw`: slush, puddles, grass, mud), weather (sleet, drizzle, Föhn) | `src/assets/stages/thaw.ts` | done |
 | Stage "Suburbia in March": the front yard three months later, grey snow, Christmas lights next to Easter eggs, a leaf blower, trees nobody collects | `src/assets/stages/suburb.ts` | done |
 | Stage "Ski Resort, Snow Not Included": one white strip on a green mountain, snow cannons, an empty chairlift, cows, après-ski hut, the price board | `src/assets/stages/ski.ts` | done |
+| Stage "The Last Glacier": the ice tongue with markers for 1990, 2010 and today, fleece blankets, seracs, selfie platform, melt water, a piece of the edge that breaks off on a knock-out | `src/assets/stages/glacier.ts` | done |
 | Props of the playable roster: Form 27B paper plane (Bernd), one-star review, the manager (Karen), the rug (Harry), ring light, fan snowmen (frostine), protest banner, sit-in buddies (Klaus), report flag (Steve), hollow chocolate bomb (Harald) | `src/assets/rosterprops.ts` | done |
 | System widgets of the roster in the fight HUD (lunch, manager, price chart, followers, glue, tilt, season; muted, no nose, stuck) and the system line of the move list | `src/ui/kitHud.ts`, `src/ui/screens/moves.ts`, end of `src/ui/skin/skin.css` | done |
