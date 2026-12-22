@@ -44,3 +44,5 @@ the 25 impact sounds (`tools/audio/sfx/blocks/hits.js`).
 | Select screen with its joke (17 snowmen in other hats, the glass breaks), cards for every fighter | `src/ui/screens/select.ts`, `src/game/roster.ts`, end of `src/ui/skin/skin.css` | done |
 | Portraits of all fighters, taken from the real models in front of a green wall | `src/dev/portraits.ts`, `tools/portraits.mjs`, `public/portraits/*.webp` | done |
 | "Super", "II", "Turbo" stamped on the logo | `src/ui/screens/menu.ts`, end of `src/ui/skin/skin.css` | done |
+| Thawing floors and snow on props (`setThaw`: slush, puddles, grass, mud), weather (sleet, drizzle, Föhn) | `src/assets/stages/thaw.ts` | done |
+| Stage "Suburbia in March": the front yard three months later, grey snow, Christmas lights next to Easter eggs, a leaf blower, trees nobody collects | `src/assets/stages/suburb.ts` | done |

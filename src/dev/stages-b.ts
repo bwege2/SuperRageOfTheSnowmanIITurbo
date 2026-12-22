@@ -1,6 +1,6 @@
 // Preview of the stages with the game's renderer.
 // URL: stage=yard|market|shop|training|factory|summit|basement, camera as in viewer.ts (tx ty tz dist yaw pitch fov, t = freeze time),
-// ev=heavy (StageEvent fired `evt` seconds before the freeze time, default 0.25) evx=0, heat=0..1, fighters=0,
+// ev=heavy (StageEvent fired `evt` seconds before the freeze time, default 0.25) evx=0, heat=0..1, thaw=0..1, fighters=0,
 // focus=x (where the key light looks), env=0.55 (environment intensity)
 // views=tx:dist:yaw:ty:pitch:fov;... draws several cameras into one picture (cols=2, cell=960), everything after tx is optional
 import * as THREE from 'three';
@@ -10,7 +10,7 @@ import { applyPose } from '../render/rig.ts';
 import { BASES } from '../render/pose.ts';
 import type { StageEvent, StageModel } from '../assets/contracts.ts';
 
-const mods = import.meta.glob('../assets/stages/{yard,market,training,factory,summit,basement,shop}.ts') as Record<string, () => Promise<{ build(r: THREE.WebGLRenderer): StageModel }>>;
+const mods = import.meta.glob('../assets/stages/{yard,market,training,factory,summit,basement,shop,suburb,ski,glacier,easter,skihall,depot}.ts') as Record<string, () => Promise<{ build(r: THREE.WebGLRenderer): StageModel }>>;
 const name = params.get('stage') ?? 'yard';
 const isShop = name === 'shop';
 const v = createViewer({ lights: false, floor: false, dist: isShop ? 4.61 : 6.5, ty: isShop ? 1.0 : 1.1 });
@@ -61,6 +61,7 @@ if (params.get('fighters') !== '0') {
 const ev = params.get('ev') as StageEvent | null, evx = num('evx', focus), evAt = num('t', 0) - num('evt', 0.25);
 let fired = false;
 if (params.has('heat')) stage.setHeat?.(num('heat', 0));
+if (params.has('thaw')) stage.setThaw?.(num('thaw', 0));
 /** draw calls and triangles of the stage alone */
 const stats = () => {
   let calls = 0, shadow = 0, tris = 0;

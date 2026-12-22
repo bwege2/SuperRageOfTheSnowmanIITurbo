@@ -18,7 +18,7 @@ export type HatId =
 export type CostumeId =
   | 'paul' | 'sloppy' | 'klaus' | 'karen' | 'chad' | 'harry' | 'bernd' | 'frostine' | 'dennis' | 'nils';
 export type BossId = 'steve' | 'guenther' | 'bunny' | 'santa' | 'sun' | 'ruprecht';
-export type StageId = 'yard' | 'market' | 'factory' | 'summit' | 'basement' | 'training' | 'shop';
+export type StageId = 'yard' | 'market' | 'factory' | 'summit' | 'basement' | 'training' | 'shop' | 'suburb' | 'ski' | 'glacier' | 'easter';
 export type ProjectileId =
   | 'snowball' | 'carrot' | 'rocket' | 'gift' | 'elf' | 'parcel' | 'egg' | 'salt' | 'paper' | 'bottle' | 'flame'
   | 'sunflare' | 'jet' | 'tool' | 'coin' | 'stamp' | 'glue' | 'heart' | 'bomb' | 'sock';
@@ -171,6 +171,8 @@ export interface StageModel {
   react(event: StageEvent, x: number): void;
   /** temperature of the final boss etc., 0..1 */
   setHeat?(heat: number): void;
+  /** thaw of the floor and the snow on props: 0 = fresh snow, 1 = everything thawed (slush, puddles, grass, mud) */
+  setThaw?(v: number): void;
   dispose(): void;
 }
 

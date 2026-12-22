@@ -24,7 +24,7 @@ import { award } from '../medals.ts';
 import { CELLS, unlocked } from '../../game/roster.ts';
 import { Grid } from './select.ts';
 
-export const STAGES: [StageId, T, MusicName][] = [['yard', tr('Front Yard', 'Vorgarten'), 'yard'], ['market', tr('Christmas Market', 'Weihnachtsmarkt'), 'market'], ['factory', tr('Santa\'s Workshop', 'Santas Werkstatt'), 'factory'], ['summit', tr('Climate Summit', 'Klimagipfel'), 'summit'], ['basement', tr('Ruprecht\'s Basement', 'Ruprechts Keller'), 'ruprecht'], ['training', tr('The Freezer', 'Die Tiefkühltruhe'), 'training']];
+export const STAGES: [StageId, T, MusicName][] = [['yard', tr('Front Yard', 'Vorgarten'), 'yard'], ['market', tr('Christmas Market', 'Weihnachtsmarkt'), 'market'], ['factory', tr('Santa\'s Workshop', 'Santas Werkstatt'), 'factory'], ['summit', tr('Climate Summit', 'Klimagipfel'), 'summit'], ['basement', tr('Ruprecht\'s Basement', 'Ruprechts Keller'), 'ruprecht'], ['training', tr('The Freezer', 'Die Tiefkühltruhe'), 'training'], ['suburb', tr('Suburbia in March', 'Vorstadt im März'), 'yard']];
 const HATS = ['none', 'tophat', 'santa', 'cone', 'chef', 'ushanka', 'party', 'beer', 'crown', 'halo', 'viking', 'propeller', 'headset', 'bucket', 'duck'] as const;
 export const LISTS = { armR: ARMS, armL: ARMS, head: HEADS, base: BASES, back: BACKS, hat: HATS } as const;
 const LABEL: Record<keyof Loadout, T> = { armR: tr('Right arm', 'Rechter Arm'), armL: tr('Left arm', 'Linker Arm'), head: tr('Head', 'Kopf'), base: tr('Bottom', 'Unterteil'), back: tr('Back', 'Rücken'), hat: tr('Hat', 'Hut') };
