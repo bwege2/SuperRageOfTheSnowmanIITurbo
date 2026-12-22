@@ -9,6 +9,8 @@ export interface Settings {
   lang: 'en' | 'de'; quality: 'auto' | 'low' | 'medium' | 'high'; shake: number; flashes: boolean; kg: boolean; hitboxes: boolean;
   master: number; music: number; sfx: number; voice: number; difficulty: 0 | 1 | 2;
   keys1: KeyMap; keys2: KeyMap; pad: PadMap; layout: 'wasd' | 'arrows' | 'custom'; fullscreen: boolean; rumble: boolean;
+  /** changes nothing, see the patch notes */
+  remastered: boolean;
 }
 export interface Save {
   v: 1;
@@ -34,7 +36,7 @@ export const defaults = (): Save => ({
   tutorial: false, firstFree: false, beaten: [], achievements: [], records: { combo: 0, comboDmg: 0, parries: 0 }, nick: null,
   settings: {
     lang: (globalThis.navigator?.language ?? 'en').toLowerCase().startsWith('de') ? 'de' : 'en', quality: 'auto', shake: 1, flashes: true, kg: false, hitboxes: false, master: 0.8, music: 0.55, sfx: 0.9, voice: 0.9, difficulty: 1,
-    keys1: structuredClone(PRESETS.wasd), keys2: structuredClone(PRESETS.numpad), pad: structuredClone(PAD), layout: 'wasd', fullscreen: false, rumble: true,
+    keys1: structuredClone(PRESETS.wasd), keys2: structuredClone(PRESETS.numpad), pad: structuredClone(PAD), layout: 'wasd', fullscreen: false, rumble: true, remastered: false,
   },
 });
 function read(): Save {

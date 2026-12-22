@@ -433,3 +433,33 @@ html.calm .hp-crack, html.calm .frost-melt, html.calm .bind.listen, html.calm .t
 .seq-super { left:1%; top:-3%; font-size:9.5cqw; padding:.1em .3em 0; color:#fff; background:var(--flyer-red,#e3000f); border:.06em solid var(--ink); box-shadow:.08em .1em 0 var(--ink); transform:rotate(-11deg); animation-delay:.35s; }
 .seq-ii { right:-4%; top:-2%; font-size:27cqw; color:#ffc93c; -webkit-text-stroke:.07em var(--ink); paint-order:stroke fill; text-shadow:.04em .05em 0 var(--ink), 0 0 .15em rgba(255,140,0,.6); transform:rotate(8deg) skewX(-8deg); animation-delay:.5s; }
 .seq-turbo { right:-2%; bottom:-1%; font-size:8.5cqw; padding:.1em .35em 0; color:#fff; background:var(--deep); border:.06em solid var(--ink); box-shadow:.08em .1em 0 var(--ink); transform:rotate(-6deg) skewX(-10deg); animation-delay:.65s; }
+/* extras of part 2: patch notes, season pass, the remastered sticker */
+.seq-rm { left:50%; bottom:-9%; font-size:6.5cqw; padding:.12em .4em 0; color:var(--ink); background:linear-gradient(100deg,#fff6c8,#ffd23c 40%,#fff 50%,#ffd23c 60%,#c89a1c); border:.06em solid var(--ink); box-shadow:.08em .1em 0 var(--ink); transform:translateX(-50%) rotate(2deg); animation-delay:.8s; letter-spacing:.06em; }
+.xt .panel h2 small { opacity:.65; font-size:.45em; letter-spacing:.04em; }
+.xt-list { flex:1; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#fff8 transparent; padding-right:calc(var(--u)*1.5); display:flex; flex-direction:column; gap:calc(var(--u)*2.2); }
+.xt-ver h3 { font-family:var(--head); font-weight:400; font-size:calc(var(--u)*3.6); color:#fff; letter-spacing:.02em; margin-bottom:calc(var(--u)*.8); }
+.xt-v { display:inline-block; background:var(--rage); color:#fff; padding:0 calc(var(--u)*1); margin-right:calc(var(--u)*.6); transform:skewX(-8deg); }
+.xt-ver ul { list-style:none; display:flex; flex-direction:column; gap:calc(var(--u)*.7); }
+.xt-ver li { font-size:calc(var(--u)*2.45); line-height:1.25; padding-left:calc(var(--u)*2.6); position:relative; }
+.xt-ver li::before { content:"❄"; position:absolute; left:0; color:var(--ice); }
+.xt-ver.known h3 { color:var(--yel); } .xt-ver.known li::before { content:"!"; color:var(--yel); font-weight:800; left:calc(var(--u)*.6); }
+.xt-claim { display:flex; flex-direction:column; gap:calc(var(--u)*.4); }
+.xt-claim b { font-family:var(--head); font-weight:400; font-size:calc(var(--u)*5.2); color:var(--good); line-height:1; }
+.xt-claim span { font-size:calc(var(--u)*2.8); opacity:.85; }
+.xt-track { position:relative; height:calc(var(--u)*17); margin:calc(var(--u)*3) calc(var(--u)*4) 0; }
+.xt-fill { position:absolute; left:0; right:0; top:calc(var(--u)*5.2); height:calc(var(--u)*1.6); background:rgba(255,255,255,.12); border:calc(var(--u)*.25) solid var(--ink); }
+.xt-fill i { display:block; height:100%; background:linear-gradient(90deg,var(--ice),var(--good)); }
+.xt-tier { position:absolute; top:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; width:calc(var(--u)*15); text-align:center; opacity:.55; }
+.xt-tier.got { opacity:1; }
+.xt-n { width:calc(var(--u)*5); height:calc(var(--u)*5); display:grid; place-items:center; font-family:var(--head); font-size:calc(var(--u)*2.6); background:var(--deep); border:calc(var(--u)*.35) solid var(--ink); color:#fff; transform:rotate(45deg); margin-bottom:calc(var(--u)*3.6); }
+.xt-n b { transform:rotate(-45deg); font-weight:400; }
+.xt.pass .panel { justify-content:space-around; }
+.xt-tier.got .xt-n { background:var(--good); color:var(--ink); }
+.xt-tier:last-child .xt-n { background:var(--yel); color:var(--ink); }
+.xt-r { font-size:calc(var(--u)*2.1); line-height:1.1; }
+.xt-prog { font-size:calc(var(--u)*2.6); text-align:center; opacity:.9; }
+.xt-price { display:flex; align-items:baseline; justify-content:center; gap:calc(var(--u)*1.6); }
+.xt-price span { opacity:.7; font-size:calc(var(--u)*2.6); }
+.xt-price b { font-family:var(--head); font-weight:400; font-size:calc(var(--u)*6); color:var(--yel); }
+.xt-price small { font-size:calc(var(--u)*2.3); opacity:.8; }
+.xt.pass .row { justify-content:center; }

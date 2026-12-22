@@ -1,5 +1,6 @@
 // Direct jumps to a screen: /?go=menu|shop|arena|tutorial|training|versus|cpu|perk|result|options|controls|moves|title&lang=de&coal=500
 import { audio } from '../audio/engine.ts';
+import { patchNotesScreen, seasonPassScreen } from '../ui/screens/extras.ts';
 import { app } from '../ui/app.ts';
 import { Arena } from '../ui/arena.ts';
 import { save } from '../game/save.ts';
@@ -52,7 +53,7 @@ export async function jump(go: string, q: URLSearchParams): Promise<void> {
     case 'perk': await sub(() => { const r = newRun(save); r.at = 2; app.open(perkScreen([{ label: { en: 'Prize money', de: 'Preisgeld' }, coal: 26 }, { label: { en: 'Perfect parries, show-off', de: 'Perfekte Paraden, Angeber' }, coal: 18 }], 44, offers(r), r, () => {})); }); break;
     case 'result': { const r = newRun(save); r.at = 5; r.kos = 5; r.perks = ['antifreeze', 'extra_scoop', 'yellow_snow']; r.time = 422; r.best = { combo: 9, dmg: 4210 }; await app.go(() => resultScreen(r, 231, { foe: FOES.karen, gaveUp: false }, { again() {}, shop() {}, menu() {} })); break; }
     case 'online': await app.go(() => onlineScreen()); break;
-    case 'options': await sub(() => app.push(optionsScreen())); break; case 'controls': await sub(() => app.push(controlsScreen())); break; case 'credits': await sub(() => app.push(creditsScreen())); break;
+    case 'options': await sub(() => app.push(optionsScreen())); break; case 'controls': await sub(() => app.push(controlsScreen())); break; case 'notes': await sub(() => app.push(patchNotesScreen())); break; case 'pass': await sub(() => app.push(seasonPassScreen())); break; case 'credits': await sub(() => app.push(creditsScreen())); break;
     case 'medals': save.achievements = MEDALS.filter((_, i) => i % 3 === 0).map((m) => m.id); await sub(() => app.push(medalScreen())); break;
     case 'moves': await sub(() => app.push(moveScreen(buildDef('you', 'You', save.loadout), { tab: Number(q.get('tab') ?? 1) }))); break;
   }
