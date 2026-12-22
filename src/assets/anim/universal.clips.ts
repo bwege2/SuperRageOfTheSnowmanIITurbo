@@ -111,6 +111,17 @@ const rage1: Clip = { id: 'u.rage1', face: [[0, 'angry'], [2.2, 'dizzy']], keys:
   { t: 2.6, p: { crouch: 0, bsq: -0.1, hy: 0.14, hnod: -10, roll: 6, lean: -8, lx: 0.5, ly: 1.4, lz: -0.6, rx: 0.1, ry: 1.3, rz: 0.75 } },      // unrolls, the head arrives last
   { t: 2.82, p: { lean: 8, roll: -5, htilt: 12, hx: 0.06, crouch: 0.3 } },
   { t: 3, p: {} } ] };
+// Critical Mass: bowls a snowball along the floor, then a fist in the air
+const bowlBack: P = { twist: -38, lean: 18, crouch: 0.62, bx: 0.06, hx: -0.04, hnod: 12, lx: 0.55, ly: 1.15, lz: -0.2, lp: 30, rx: -0.62, ry: 0.72, rz: 0.36, rp: -70 };
+const rage2: Clip = { id: 'u.rage2', face: [[0, 'angry'], [1, 'effort'], [2.2, 'grin']], keys: [
+  { t: 0, p: {} },
+  { t: 0.35, p: { ...both(0.34, 0.92), lean: 22, crouch: 0.45, hnod: 24, msq: -0.08, lp: -30, rp: -30 } },     // grabs a big handful of himself
+  { t: 0.75, p: bowlBack, e: 'out' },                                                                          // the backswing of a bowler
+  { t: 1, p: { twist: 34, lean: 40, crouch: 0.8, x: 0.12, bx: -0.08, hx: 0.1, hnod: 4, lx: -0.35, ly: 1.25, lz: -0.3, lp: 40, rx: 0.95, ry: 0.32, rz: 0.12, rp: 30 }, e: 'in' },
+  { t: 1.6, p: { twist: 40, lean: 30, crouch: 0.6, x: 0.12, hx: 0.08, hnod: -4, lx: -0.4, ly: 1.3, lz: -0.3, lp: 40, rx: 1.0, ry: 0.95, rz: 0.1, rp: 60 }, e: 'out' },
+  { t: 2.3, p: { twist: 10, lean: -6, crouch: 0.15, hnod: -14, lx: 0.2, ly: 1.0, lz: -0.3, rx: 0.25, ry: 1.95, rz: 0.2, rp: 170 }, e: 'back' },     // yes!
+  { t: 2.7, p: { twist: 10, lean: -4, crouch: 0.1, hnod: -10, lx: 0.2, ly: 1.0, lz: -0.3, rx: 0.22, ry: 1.85, rz: 0.2, rp: 170 } },
+  { t: 3, p: {} } ] };
 const rageHit: P = { ...lback, twist: 84, lean: 35, crouch: 0.25, x: 0.2, bx: -0.12, mx: 0.06, hx: 0.14, hnod: -6, rx: 1.16, ry: 1.3, rz: 0.02, rp: 0, lx: -0.5, ly: 1.2 };
 const rage3: Clip = { id: 'u.rage3', face: 'angry', keys: [
   { t: 0, p: {} },
@@ -327,6 +338,6 @@ const cine: Clip = { id: 'cine', keys: [{ t: 0, p: { lean: 2, twist: -30, crouch
 
 export default [
   snowball, impact, reversal, uthrow, throwingFwd, thrownFwd, throwingBack, thrownBack, throwingCane, throwingNose, throwingSack,
-  rage1, rage3, taunt, win0, win1, win2, win3, win4, win5,
+  rage1, rage2, rage3, taunt, win0, win1, win2, win3, win4, win5,
   paul, sloppy, klaus, karen, chad, harry, bernd, frostine, dennis, nils, intro0, cine,
 ] satisfies Clip[];

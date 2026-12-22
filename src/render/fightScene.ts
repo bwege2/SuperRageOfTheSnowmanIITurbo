@@ -188,7 +188,7 @@ export class FightScene {
       o.position.set(p.x, p.y, 0.05); const s = p.scale; o.scale.set(s * (p.def.kind === 'linear' && Math.sign(p.vx) < 0 ? -1 : 1), s, s);
       if (p.def.kind === 'held' || UPRIGHT.has(p.def.model)) { o.rotation.z = 0; o.scale.x = s * (p.def.kind === 'held' || p.def.kind === 'static' ? w.f[p.owner].facing : Math.sign(w.f[1 - p.owner].x - p.x) || 1); }
       else if (p.def.kind === 'linear' && !p.def.id.startsWith('snowball')) o.rotation.z = Math.atan2(p.vy, Math.abs(p.vx)) * (p.vx < 0 ? -1 : 1);
-      else if (p.def.kind === 'ground' && p.def.id === 'critmass') { q.spin -= dt * 60 * p.vx / Math.max(0.05, p.def.h * s); o.rotation.z = q.spin; o.position.y = p.def.h * s; }
+      else if (p.def.kind === 'ground' && p.def.id === 'critmass') { const r = 0.24 * s; q.spin -= dt * 60 * p.vx / r; o.rotation.z = q.spin; o.position.y = r; o.scale.setScalar(s * 2); }     // Critical Mass: model radius 0.12, drawn twice as big, rolls
       else if (p.def.kind === 'ground') { o.rotation.z = 0; o.scale.x = s * (p.vx < 0 ? -1 : 1); }
       else if (p.def.model === 'rocket') o.rotation.z = Math.atan2(p.vy, p.vx);
       else { q.spin -= dt * (p.def.id === 'chicken' ? 24 : 11) * Math.sign(p.vx || 1); o.rotation.z = q.spin; }
@@ -219,7 +219,7 @@ export class FightScene {
   private addPile(e: Extract<GameEvent, { e: 'pile' }>, owner: 0 | 1, kind: SnowKind = 'snow') {
     if (this.piles.has(e.uid)) { const v = this.piles.get(e.uid)!; v.mesh.scale.multiplyScalar(1.2); return; }
     const mat = this.climate.pileMat(kind, owner, this.pileMat[owner]);
-    const mesh = new THREE.Mesh(kind === 'yellow' ? this.climate.yellowGeo : this.pileGeo, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.rotation.y = e.uid * 1.7; mesh.visible = false;
+    const mesh = new THREE.Mesh(this.climate.geo(kind, this.pileGeo), mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.rotation.y = e.uid * 1.7; mesh.visible = false; this.climate.decorate(kind, mesh);
     const fly = new THREE.Mesh(chunk, kind === 'yellow' ? this.pileMat[owner] : mat); fly.castShadow = true;
     this.scene.add(mesh, fly); this.piles.set(e.uid, { mesh, fly, x: e.x, fromX: e.fromX, fromY: e.fromY, r: 0.1, kind });
   }

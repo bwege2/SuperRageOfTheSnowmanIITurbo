@@ -156,5 +156,5 @@ export const BOSS_STATS: Record<BossId, BossStats> = {
 };
 export function bossMoves(id: BossId): Set {
   const u = universalMoves();
-  return { impact: u.impact, reversal: u.reversal, throw: u.throw, taunt: u.taunt, ...SETS[id]() };
+  return { impact: u.impact, reversal: u.reversal, throw: u.throw, taunt: u.taunt, rage2: u.rage2, ...SETS[id]() };
 }

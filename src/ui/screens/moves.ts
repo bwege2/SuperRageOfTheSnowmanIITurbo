@@ -11,7 +11,7 @@ import { SCHEME_HOW, schemeLabel, schemeOf, schemeTag } from '../schemeUi.ts';
 /** how a slot is pressed; {F} towards the opponent, {B} away from him */
 export const SLOT_INPUT: Partial<Record<Slot, string>> = {
   stL: '{LA}', crL: '{D} + {LA}', airL: '{U} {LA}', stH: '{RA}', crH: '{D} + {RA}', fwH: '{F} + {RA}', airH: '{U} {RA}', stB: '{BA}', crB: '{D} + {BA}', airB: '{U} {BA}',
-  spN: '{SP}', spF: '{F} + {SP}', spD: '{D} + {SP}', spB: '{B} + {SP}', impact: '{IM}', throw: '{TH}', rage1: '{D} + {RG}', rage3: '{RG}', taunt: '{TAUNT}',
+  spN: '{SP}', spF: '{F} + {SP}', spD: '{D} + {SP}', spB: '{B} + {SP}', impact: '{IM}', throw: '{TH}', rage1: '{D} + {RG}', rage2: '{F} + {RG}', rage3: '{RG}', taunt: '{TAUNT}',
   'spN+': '{PA} + {SP}', 'spF+': '{PA} + {F} + {SP}', 'spD+': '{PA} + {D} + {SP}', 'spB+': '{PA} + {B} + {SP}',
 };
 /** the same for Schneemann, the one-button scheme: what it cannot press directly comes out of the auto combo */
@@ -19,7 +19,7 @@ function snowInput(slot: Slot): string {
   const hold = t(tr('hold', 'halten')), auto = `{LA} {LA} {LA} ${t(tr('(auto)', '(Auto)'))}`;
   const m: Partial<Record<Slot, string>> = {
     stL: '{LA}', airL: '{U} {LA}', stH: `{LA} ${hold}`, airH: `{U} {LA} ${hold}`, crL: auto, crH: auto, fwH: auto, stB: auto, crB: auto, airB: auto, spN: auto,
-    spF: '{F} + {LA}', spD: '{D} + {LA}', spB: '{B} + {LA}', throw: '{PA} + {LA}', rage1: `{LA} ${t(tr('hold long', 'lange halten'))}`, rage3: `{LA} ${t(tr('hold long', 'lange halten'))}`, taunt: '{TAUNT}',
+    spF: '{F} + {LA}', spD: '{D} + {LA}', spB: '{B} + {LA}', throw: '{PA} + {LA}', rage1: `{LA} ${t(tr('hold long', 'lange halten'))}`, rage2: `{LA} ${t(tr('hold long', 'lange halten'))}`, rage3: `{LA} ${t(tr('hold long', 'lange halten'))}`, taunt: '{TAUNT}',
   };
   return m[slot] ?? '–';
 }
@@ -50,7 +50,8 @@ const RULES: [string, T][] = [
   ['{TH}', tr('Throw. Goes through every guard. Press it at the same time to escape.', 'Wurf. Geht durch jede Deckung. Im selben Moment drücken, um zu entkommen.')],
   ['{B} + {SP}', tr('Snowball, made of your own body. Hold to make a big one. After everything that flies (and the boxing glove) you need about two seconds to make the next one: watch the small snowball next to the Frost gauge. Overdrive does not wait.', 'Schneeball aus eigener Produktion. Gedrückt halten für einen großen. Nach allem, was fliegt (und dem Boxhandschuh), dauert der nächste etwa zwei Sekunden: Das zeigt der kleine Schneeball neben der Frostleiste. Overdrive wartet nicht.')],
   ['{D} + {RG}', tr('Snowball Effect, costs one Rage level: you become the problem.', 'Schneeballeffekt, kostet eine Wutstufe: Du wirst zum Problem.')],
-  ['{RG}', tr('Rage is full: the finisher of your right arm. Film it.', 'Wut ist voll: der Finisher deines rechten Arms. Mitfilmen.')],
+  ['{F} + {RG}', tr('Critical Mass, costs two Rage levels: a snowball rolls him up, grows with every hit and ends as an avalanche. Hit him while he is inside and it grows faster.', 'Kritische Masse, kostet zwei Wutstufen: Ein Schneeball rollt ihn ein, wächst mit jedem Treffer und endet als Lawine. Schlag zu, solange er drinsteckt, dann wächst er schneller.')],
+  ['{RG}', tr('Rage is full: the finisher of your right arm. Film it. With two levels: Critical Mass.', 'Wut ist voll: der Finisher deines rechten Arms. Mitfilmen. Mit zwei Stufen: Kritische Masse.')],
   ['{TAUNT}', tr('Taunt. Gives Rage. Costs friends.', 'Verspotten. Bringt Wut. Kostet Freunde.')],
 ];
 const COMBOS: [string, T][] = [
@@ -88,7 +89,7 @@ export function moveScreen(d: FighterDef, o: { tab?: number; scheme?: Scheme } =
   const banner = sc === 'classic' ? null : div('rule mv-scheme', div('mv-in', schemeTag(sc), ' ', schemeLabel(sc)), h('p', null, t(SCHEME_HOW[sc])));
   const show = (i: number) => {
     tab = (i + tabs.length) % tabs.length; tabs.forEach((b, k) => b.classList.toggle('on', k === tab));
-    body.replaceChildren(tab === 0 ? div('mv-list rules', banner, ...(sys ? [div('rule kit-sys', div('mv-in', t(sys.name)), h('p', null, rich(t(sys.text))))] : []), ...rules.map(([k, x]) => div('rule', div('mv-in', rich(k)), h('p', null, rich(t(x)))))) : tab === 1 ? draw(ORDER.slice(0, 10)) : tab === 2 ? div('mv-specials', sys ? div('mv-sys', h('b', null, t(sys.name)), ' ', rich(t(sys.text))) : null, draw([...ORDER.slice(10), ...(d.kit ? (['spN+', 'spF+', 'spD+', 'spB+'] as Slot[]) : []), 'rage1', 'rage3', 'impact', 'throw'])) : div('mv-list rules', ...(sc === 'classic' ? COMBOS : sc === 'modern' ? [MODERN[0], ...COMBOS] : SNOW_COMBOS).map(([k, x]) => div('rule wide', div('mv-in', rich(k)), h('p', null, t(x))))));
+    body.replaceChildren(tab === 0 ? div('mv-list rules', banner, ...(sys ? [div('rule kit-sys', div('mv-in', t(sys.name)), h('p', null, rich(t(sys.text))))] : []), ...rules.map(([k, x]) => div('rule', div('mv-in', rich(k)), h('p', null, rich(t(x)))))) : tab === 1 ? draw(ORDER.slice(0, 10)) : tab === 2 ? div('mv-specials', sys ? div('mv-sys', h('b', null, t(sys.name)), ' ', rich(t(sys.text))) : null, draw([...ORDER.slice(10), ...(d.kit ? (['spN+', 'spF+', 'spD+', 'spB+'] as Slot[]) : []), 'rage1', 'rage2', 'rage3', 'impact', 'throw'])) : div('mv-list rules', ...(sc === 'classic' ? COMBOS : sc === 'modern' ? [MODERN[0], ...COMBOS] : SNOW_COMBOS).map(([k, x]) => div('rule wide', div('mv-in', rich(k)), h('p', null, t(x))))));
   };
   show(tab);
   const s: Screen = { el: div('scr moves', div('panel big', div('tabs', ...tabs), d.boss || d.kit ? null : div('mv-parts', `${t(partName('arm', L.armL))} · ${t(partName('arm', L.armR))} · ${t(partName('head', L.head))} · ${t(partName('base', L.base))} · ${t(partName('back', L.back))}`), body)), back: () => app.close(s), nav: (n) => { if (n === 'prev' || n === 'left') { show(tab - 1); return true; } if (n === 'next' || n === 'right') { show(tab + 1); return true; } if (n === 'up' || n === 'down') { body.scrollBy({ top: (n === 'down' ? 1 : -1) * body.clientHeight * 0.3, behavior: 'smooth' }); return true; } return false; } };

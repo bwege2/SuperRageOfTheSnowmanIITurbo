@@ -148,7 +148,7 @@ export function kitAfterHit(w: World, a: Fighter, d: Fighter, h: HitDef, dm: num
   // the sit-in: glued to the spot, and the friends sit down on top
   if (kit(w, a) === 'klaus' && !proj && a.slot === 'rage3') { d.stuck = Math.max(d.stuck, SITIN.stuck); for (const b of BUDDIES) spawnProj(w, a, b, 0, clamp(d.x + b.x * a.facing, -w.opts.wall + 0.4, w.opts.wall - 0.4), b.y); say(w, a, 'kit_sitin'); }
   // the season: every special that lands, every egg; a hard knock-down costs one
-  if (kit(w, a) === 'bunny' && (proj || a.slot?.startsWith('sp') || a.slot === 'rage3')) season(w, a, 1);
+  if (kit(w, a) === 'bunny' && ((proj && proj.def.id !== 'critmass') || a.slot?.startsWith('sp') || a.slot === 'rage3')) season(w, a, 1);
   if (kit(w, d) === 'bunny' && h.kd === 'hard' && d.k1 > 0) season(w, d, -1);
   // reported: no specials and no rage for five seconds
   if (proj?.def.id === 'report') { d.mute = MUTE; say(w, d, 'kit_muted', MUTE); }

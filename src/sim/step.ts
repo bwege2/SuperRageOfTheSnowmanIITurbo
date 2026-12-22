@@ -5,6 +5,7 @@ import { BODY,
   SCALING, SNOW, STOP, THROW,
 } from './consts.ts';
 import { CINES } from './cines.ts';
+import { CRIT, CRIT_AVALANCHE } from './moves/critmass.ts';
 import { IN } from './types.ts';
 import type { Box, Btn, Fighter, FighterDef, GameEvent, HitDef, Move, On, ProjDef, Projectile, Slot, SnowKind, StateId, World } from './types.ts';
 import { hitTraits, projTraits, randomGift, tickTraits } from './traits.ts';
@@ -190,10 +191,13 @@ function startSpecial(w: World, f: Fighter): boolean {
   if (beginMove(w, f, s)) { use(f, I.SP); return true; }
   return false;
 }
+/** down + Rage: level 1, forward + Rage: level 2 (Critical Mass), Rage alone: the biggest one the gauge pays for */
 function startRage(w: World, f: Fighter): boolean {
-  const d = defOf(w, f), down = (f.dirs[I.RG] & IN.D) !== 0, full = f.rage >= RAGE_MAX || w.opts.training;
+  const d = defOf(w, f), down = (f.dirs[I.RG] & IN.D) !== 0, fwd = (f.dirs[I.RG] & fwdBit(f)) !== 0, full = f.rage >= RAGE_MAX || w.opts.training, two = f.rage >= CRIT.cost;
   if (f.mute > 0) return false;
+  if (fwd && !down && d.moves.rage2 && beginMove(w, f, 'rage2')) { use(f, I.RG); return true; }
   if (full && !down && d.moves.rage3 && beginMove(w, f, 'rage3')) { use(f, I.RG); return true; }
+  if (two && !down && !fwd && d.moves.rage2 && beginMove(w, f, 'rage2')) { use(f, I.RG); return true; }
   if (d.moves.rage1 && beginMove(w, f, 'rage1')) { use(f, I.RG); return true; }
   return false;
 }
@@ -699,7 +703,7 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
   hurt(w, d, dm, a);
   a.stats.dealt += dm; a.stats.hits++; d.stats.taken += dm;
   loseSnow(w, d, dm, h); heatUp(w, dm, h); d.buried = 0;
-  if (a.slot !== 'rage1' && a.slot !== 'rage3') addRage(w, a, (dm * RAGE.deal + RAGE.dealFlat) * (h.rageMul ?? 1));
+  if (a.slot !== 'rage1' && a.slot !== 'rage2' && a.slot !== 'rage3') addRage(w, a, (dm * RAGE.deal + RAGE.dealFlat) * (h.rageMul ?? 1));
   addRage(w, d, dm * RAGE.take + RAGE.takeFlat);
   if (ad.mods.lifesteal) heal(w, a, dm * ad.mods.lifesteal);
   if (dd.mods.thorns && !c.proj) { hurt(w, a, Math.min(dd.mods.thorns, a.hp - 1), d); }
@@ -760,6 +764,7 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
   if (h.effect === 'swap' && !ko) { const nx = clamp(d.x + dir * 0.95, -w.opts.wall + 0.3, w.opts.wall - 0.3); a.x = nx; }
   hitTraits(w, a, d, h, dm, c.proj);
   if (ad.kit || dd.kit) kitAfterHit(w, a, d, h, dm, c.proj, counter, fresh ? dmv : null, dmvAt);
+  if (!c.proj && w.proj.length) critmassFeed(w, a);
   return 1;
 }
 
@@ -902,6 +907,7 @@ function tickProjectiles(w: World) {
       case 'static': break;
     }
     if (w.opts.weather === 'foehn' && (pd.kind === 'linear' || pd.kind === 'arc' || pd.kind === 'ground') && !pd.atFoe) p.x += w.wind * FOEHN.proj;
+    if (pd.id === 'critmass') critmassCarry(w, p, tgt);
     if (pd.track && p.t <= pd.track) p.x = clamp(p.x + clamp(tgt.x - p.x, -0.12, 0.12), -w.opts.wall + 0.3, w.opts.wall - 0.3);
     if (p.t >= pd.life && !p.dead) endProj(w, p);
     if (Math.abs(p.x) > w.opts.wall + 0.6 && pd.kind !== 'beam') endProj(w, p);
@@ -933,6 +939,42 @@ export function endProj(w: World, p: Projectile, quiet = false) {
   }
   projTraits(w, p);
 }
+// ------------------------------------------------------------------------------------------------ Critical Mass (moves/critmass.ts)
+
+function critmassGrow(w: World, p: Projectile, ds: number, dv: number) {
+  p.scale = Math.min(CRIT.maxScale, p.scale + ds); p.v += dv;
+  emit(w, { e: 'snow', what: 'grow', who: p.owner, x: p.x, y: p.y, v: p.scale });
+}
+/** once it has hit, the ball pushes the one inside ahead of itself */
+function critmassCarry(w: World, p: Projectile, d: Fighter) {
+  if (p.hitsLeft >= (p.def.hits ?? 1)) return;
+  if (d.state !== 'hit' && d.state !== 'airhit') { p.vx = p.dir * CRIT.speed; return; }
+  p.vx = p.dir * CRIT.carry;
+  const gap = p.def.w * p.scale + defOf(w, d).half * 0.75, lim = w.opts.wall - defOf(w, d).half * 0.6;
+  d.x = clamp(p.x + p.dir * gap, -lim, lim); d.pushN = 0;
+  p.x = d.x - p.dir * gap;
+}
+function critmassHit(w: World, p: Projectile, a: Fighter, d: Fighter, r: number) {
+  p.gap = p.def.gap ?? 9;
+  // blocked, parried or caught: it breaks
+  if (r !== 1) { endProj(w, p); return; }
+  if (--p.hitsLeft > 0) { critmassGrow(w, p, CRIT.grow, CRIT.v); return; }
+  // the last turn: an avalanche
+  p.dead = true; p.v += CRIT.v;
+  emit(w, { e: 'proj', what: 'end', uid: p.uid, id: p.def.id, x: p.x, y: p.y, by: p.owner, blast: 0, hit: true });
+  const dir = p.dir;
+  applyHit(w, a, d, CRIT_AVALANCHE, d.x, 0.9, { proj: p, total: 1, from: 1, first: false, rush: false, move: 'critmass', air: false });
+  if (d.hp > 0 || w.opts.training) {
+    setState(d, 'hit', CRIT.bury); d.y = 0; d.vx = 0; d.vy = 0; d.pushN = 0; d.effect = ''; d.crouch = false; d.kd = 'none'; d.buried = CRIT.bury; d.comboScale += CRIT.scale;
+  }
+  emit(w, { e: 'snow', what: 'avalanche', who: a.id, x: d.x, y: 0.5, v: p.scale });
+  addPile(w, clamp(d.x - dir * 0.75, -w.opts.wall + 0.3, w.opts.wall - 0.3), CRIT.pile * (0.6 + p.scale * 0.3), a.id, p.x, p.y + 0.5);
+}
+/** every own blow on the one in the ball makes it bigger too */
+function critmassFeed(w: World, a: Fighter) {
+  for (const p of w.proj) if (p.owner === a.id && !p.dead && p.def.id === 'critmass' && p.hitsLeft < (p.def.hits ?? 1)) critmassGrow(w, p, CRIT.feed, CRIT.feedV);
+}
+
 function projHits(w: World) {
   for (const p of w.proj) {
     if (p.dead || p.gap > 0 || p.stop > 0 || !p.armed || p.hitsLeft <= 0 || (p.def.blast && p.def.kind === 'arc')) continue;
@@ -958,6 +1000,7 @@ function projHits(w: World) {
         const h: HitDef = { ...p.def.hit, from: 1, to: 1, box: [0, 0, 0, 0] };
         const cx = beam ? clamp(d.x - p.dir * 0.2, Math.min(x0, x1), Math.max(x0, x1)) : (p.x + d.x) / 2;
         const r = applyHit(w, a, d, h, cx, clamp(p.y, 0.2, d.y + 1.6), { proj: p, total: 22, from: 1, first: p.hitsLeft === (p.def.hits ?? 1), rush: false, move: p.def.id, air: false });
+        if (r && p.def.id === 'critmass') { critmassHit(w, p, a, d, r); break; }
         if (r) {
           p.hitsLeft--; p.gap = p.def.gap ?? 6;
           if (a.state === 'attack' && beam) a.contact = r === 1 ? 1 : 2;
@@ -1025,6 +1068,7 @@ function gauges(w: World, f: Fighter) {
     if (f.frost >= FROST_MAX) { f.frost = FROST_MAX; f.burnout = 0; emit(w, { e: 'state', who: f.id, s: 'burnoutEnd', x: f.x, y: 1 }); }
   } else if (f.frostWait > 0) f.frostWait--;
   else if (f.state !== 'parry' && f.state !== 'rush' && f.noseless < NOSE_GONE) f.frost = Math.min(FROST_MAX, f.frost + FROST.regen * d.mods.frostRegen * (f.state === 'walkF' ? 1.5 : 1) * (f.hp < d.maxHp * RAGE_AT ? 1.25 : 1) * (w.opts.training ? 8 : 1));
+  if (f.buried > 0) f.buried = f.state === 'hit' ? f.buried - 1 : 0;
   const dot = (f.burn > 0 ? 1.6 : 0) + (f.poison > 0 ? 1.1 : 0);
   if (f.burn > 0) f.burn--; if (f.poison > 0) f.poison--; if (f.slow > 0) f.slow--; if (f.noseless > 0) f.noseless--; if (f.shockT > 0) f.shockT--;
   if (f.reload > 0 && !(f.state === 'attack' && moveOf(w, f)?.reload)) f.reload--;

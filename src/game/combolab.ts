@@ -18,7 +18,7 @@ export function arena(a: FighterDef, b: FighterDef, dist = 1, opts: Partial<Worl
 export const PRESS: Partial<Record<Slot, number>> = {
   stL: IN.LA, crL: IN.LA | IN.D, stH: IN.RA, crH: IN.RA | IN.D, fwH: IN.RA | IN.R, stB: IN.BA, crB: IN.BA | IN.D,
   spN: IN.SP, spF: IN.SP | IN.R, spD: IN.SP | IN.D, spB: IN.SP | IN.L, 'spN+': IN.SP | IN.PA, 'spF+': IN.SP | IN.PA | IN.R, 'spD+': IN.SP | IN.PA | IN.D, 'spB+': IN.SP | IN.PA | IN.L,
-  impact: IN.IM, throw: IN.TH, rage1: IN.RG | IN.D, rage3: IN.RG, taunt: IN.TAUNT, stH2: IN.RA, stH3: IN.RA,
+  impact: IN.IM, throw: IN.TH, rage1: IN.RG | IN.D, rage2: IN.RG | IN.R, rage3: IN.RG, taunt: IN.TAUNT, stH2: IN.RA, stH3: IN.RA,
 };
 
 export type Act = Slot | 'jc' | 'rush' | 'dash' | 'jump';

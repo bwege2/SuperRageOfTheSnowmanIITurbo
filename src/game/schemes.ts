@@ -67,6 +67,7 @@ export function bitsFor(f: Fighter, s: Slot): number {
     case 'spF': return IN.SP | fwdOf(f);
     case 'spD': return IN.SP | IN.D;
     case 'spB': return IN.SP | backOf(f);
+    case 'rage2': return IN.RG | fwdOf(f);
     case 'rage3': return IN.RG;
     default: return 0;
   }
@@ -185,7 +186,7 @@ export function translate(scheme: Scheme, st: TrState, raw: number, w: World | u
       if (st.hold === HOLD_HEAVY && st.did === 0) { st.did = 1; st.queue |= IN.RA; }
       // the heavy arm stays held for the moves that charge
       else if (st.did === 1 && st.hold > HOLD_HEAVY && !(st.queue & IN.RA)) out |= IN.RA;
-      // full: the finisher, one level: the Snowball Effect (the simulation decides)
+      // full: the finisher, two levels: Critical Mass, one level: the Snowball Effect (the simulation decides)
       if (st.hold === HOLD_RAGE && (f.rage >= RAGE_MAX / 3 || w.opts.training)) st.queue |= IN.RG;
     } else st.hold = 0;
     add = auto(st, w, side, raw, delay);

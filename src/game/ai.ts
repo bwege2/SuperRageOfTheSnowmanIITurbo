@@ -196,7 +196,7 @@ export class Cpu {
     }
     // snow on the floor
     if (st.greed > this.r() && dist > 1.6 && !glued) {
-      let best = 0, bx = 0; for (const p of w.piles) { const v = p.amt * (p.owner === this.id ? 1 : 0.5) / (0.6 + Math.abs(p.x - me.x)); if (p.t > 26 && Math.abs(p.x - me.x) < Math.abs(op.x - p.x) + 0.5 && v > best) { best = v; bx = p.x; } }
+      let best = 0, bx = 0; for (const p of w.piles) { const v = p.amt * (p.owner === this.id ? 1 : 0.5) / (0.6 + Math.abs(p.x - me.x)); if (p.kind !== 'yellow' && p.t > 26 && Math.abs(p.x - me.x) < Math.abs(op.x - p.x) + 0.5 && v > best) { best = v; bx = p.x; } }
       if (best > 130 && hurt < 1.02) { const dir = bx > me.x ? IN.R : IN.L; return Math.abs(bx - me.x) < 1.9 ? this.go(dir | IN.DASH, 2) : move(dir, 8); }
     }
     // beginners simply throw the finisher at you and hope
@@ -287,6 +287,8 @@ export class Cpu {
     const full = me.rage >= RAGE_MAX, near = this.level > 0.5, e = this.ender(d, me);
     if (this.level < 0.3) return ['stH'];
     if (full && near && this.chance(0.8)) { const k = knack(d).rage[0]; if (k.length) return ['stB', ...k[Math.floor(this.r() * k.length)]]; }
+    // Critical Mass: two levels spent, unless the third is close
+    if (me.rage >= 2000 && me.rage < 2700 && near && d.moves.rage2 && this.chance(0.4)) return ['stB', 'stH', 'rage2'];
     if (me.rage >= 1000 && near && op.hp < 3500) return ['stB', 'stH', 'spN', 'rage1'];
     return this.chance(0.5) ? ['stB', ...this.launcher(d, me)] : ['stB', 'stH', ...(me.frost > 4200 && near ? (['rush', 'stB', 'stH'] as Act[]) : []), e];
   }
@@ -393,7 +395,7 @@ export class Cpu {
     const F = fwdBit(me), B = backBit(me);
     if (a === 'jc') return IN.U; if (a === 'rush' || a === 'dash') return IN.DASH | F; if (a === 'wait') return 0;
     if (!d.moves[a] && !a.startsWith('air')) return 0;
-    if (a === 'fwH') return IN.RA | F; if (a === 'spF') return IN.SP | F; if (a === 'spF+') return IN.SP | IN.PA | F; if (a === 'spB') return IN.SP | B; if (a === 'spB+') return IN.SP | IN.PA | B;
+    if (a === 'fwH') return IN.RA | F; if (a === 'rage2') return IN.RG | F; if (a === 'spF') return IN.SP | F; if (a === 'spF+') return IN.SP | IN.PA | F; if (a === 'spB') return IN.SP | B; if (a === 'spB+') return IN.SP | IN.PA | B;
     return BITS[a] ?? 0;
   }
   private start(me: Fighter, d: FighterDef, r: Act[]): number {
@@ -413,7 +415,7 @@ export class Cpu {
     // was the last hit blocked? stop unless the string is safe enough
     if (me.state === 'attack' && me.contact === 2 && this.seenHit !== w.frame - me.mt) {
       this.seenHit = w.frame - me.mt;
-      const n = d.moves[a as Slot], risky = a === 'jc' || a === 'rush' || a === 'rage3' || a === 'rage1' || a === 'crH' || (n?.hits[0]?.adv?.[1] ?? -5) < -9;
+      const n = d.moves[a as Slot], risky = a === 'jc' || a === 'rush' || a === 'rage3' || a === 'rage2' || a === 'rage1' || a === 'crH' || (n?.hits[0]?.adv?.[1] ?? -5) < -9;
       if (risky && this.chance(lerp(0.2, 0.95, this.level))) { this.queue.length = 0; return 0; }
     }
     if (me.state === 'attack' && me.contact === 0 && me.mt > (d.moves[me.slot!]?.last ?? 0) + 2) { this.queue.length = 0; return 0; }

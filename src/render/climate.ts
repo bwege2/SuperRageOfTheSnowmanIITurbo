@@ -2,6 +2,7 @@
 // the floor thaws (StageModel.setThaw), the grass patches and the sun hole of the simulation go into the floor shader,
 // Föhn and sleet are particles in front of the stage, the sun hole is a shaft of light, buried fighters sit in a mound.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { StageModel, VfxSystem } from '../assets/contracts.ts';
 import { PAL } from '../assets/mat.ts';
 import { THAW_SIM, Weather } from '../assets/stages/thaw.ts';
@@ -11,7 +12,7 @@ import { bareWidth, patches, SUNHOLE } from '../sim/thaw.ts';
 import type { GameEvent, SnowKind, World } from '../sim/types.ts';
 
 /** shape of a pile per kind: width and height factors */
-export const PILE_SHAPE: Record<SnowKind, [number, number]> = { snow: [1, 1], powder: [1.18, 0.62], pack: [0.9, 1.22], fake: [1.08, 0.9], yellow: [1, 1] };
+export const PILE_SHAPE: Record<SnowKind, [number, number]> = { snow: [1, 1], powder: [1.2, 0.6], pack: [0.95, 1.05], fake: [1.05, 0.85], yellow: [1, 1] };
 const YUCK = [tr('YUCK!', 'IGITT!'), tr('NOT LEMON!', 'KEIN ZITRONENEIS!'), tr('BLEAH!', 'BÄH!'), tr('WHO DID THIS?', 'WER WAR DAS?')];
 const SLUSH = new THREE.Color(0x9aa2ae);
 
@@ -23,7 +24,9 @@ export class ClimateView {
   private shower = 0; private made: string | null = null; private bare = [0, 0, 0, 0];
   /** pile materials per kind and owner, and their colours when fresh */
   private mats = new Map<string, { m: THREE.MeshStandardMaterial; c: THREE.Color }>();
-  readonly yellowGeo: THREE.BufferGeometry;
+  readonly yellowGeo: THREE.BufferGeometry; private packGeo: THREE.BufferGeometry; private fakeGeo: THREE.BufferGeometry;
+  /** twinkling glitter on powder */
+  private glitter: THREE.PointsMaterial; private glitterGeo: THREE.BufferGeometry;
   constructor(scene: THREE.Scene, vfx: VfxSystem, heap: THREE.BufferGeometry) {
     this.scene = scene; this.vfx = vfx;
     this.moundMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.95, emissive: 0x9fb8e0, emissiveIntensity: 0.12 });
@@ -31,7 +34,22 @@ export class ClimateView {
     const g = heap.clone(), pos = g.attributes.position, col = new Float32Array(pos.count * 3), cw = new THREE.Color(0xf4f8ff), cy = new THREE.Color(0xf0c818), c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), k = THREE.MathUtils.smoothstep(y + Math.sin(x * 9) * 0.05 + Math.cos(z * 7) * 0.05, 0.3, 0.5); c.copy(cw).lerp(cy, k); col.set([c.r, c.g, c.b], i * 3); }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); this.yellowGeo = g;
+    // packing snow: a heap of ready-made snowballs
+    const balls: THREE.BufferGeometry[] = [];
+    for (const [x, y, z, r] of [[-0.42, 0.3, 0.12, 0.36], [0.4, 0.3, -0.1, 0.38], [0, 0.3, -0.38, 0.34], [0.05, 0.3, 0.42, 0.33], [0, 0.72, 0, 0.36]]) balls.push(new THREE.SphereGeometry(r, 16, 12).translate(x, y, z));
+    this.packGeo = mergeGeometries(balls)!;
+    // artificial snow: an unnaturally smooth dome
+    this.fakeGeo = new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.66, 1);
+    const n = 18, gp = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / n) * 0.95, y = Math.sqrt(Math.max(0, 1 - r * r)) * 0.62 + 0.04; gp.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3); }
+    this.glitterGeo = new THREE.BufferGeometry(); this.glitterGeo.setAttribute('position', new THREE.BufferAttribute(gp, 3));
+    const c2 = document.createElement('canvas'); c2.width = c2.height = 32; const x2 = c2.getContext('2d')!, rg = x2.createRadialGradient(16, 16, 0, 16, 16, 16); rg.addColorStop(0, '#fff'); rg.addColorStop(0.25, 'rgba(220,240,255,.9)'); rg.addColorStop(1, 'rgba(200,230,255,0)'); x2.fillStyle = rg; x2.fillRect(0, 0, 32, 32);
+    x2.fillStyle = '#fff'; x2.fillRect(15, 2, 2, 28); x2.fillRect(2, 15, 28, 2);
+    this.glitter = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c2), size: 0.1, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffffff });
   }
+  /** shape of a pile */
+  geo(kind: SnowKind, heap: THREE.BufferGeometry): THREE.BufferGeometry { return kind === 'yellow' ? this.yellowGeo : kind === 'pack' ? this.packGeo : kind === 'fake' ? this.fakeGeo : heap; }
+  /** extras on a pile: glitter on powder */
+  decorate(kind: SnowKind, mesh: THREE.Mesh): void { if (kind === 'powder') { const p = new THREE.Points(this.glitterGeo, this.glitter); p.frustumCulled = false; mesh.add(p); } }
 
   /** the material of a pile */
   pileMat(kind: SnowKind, owner: 0 | 1, base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
@@ -39,9 +57,9 @@ export class ClimateView {
     const key = `${kind}${owner}`; let e = this.mats.get(key);
     if (!e) {
       const tint = owner ? PAL.p2 : PAL.p1;
-      const m = kind === 'powder' ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: tint, emissiveIntensity: 0.2 })
-        : kind === 'pack' ? new THREE.MeshStandardMaterial({ color: 0xc9d3de, roughness: 0.5, emissive: tint, emissiveIntensity: 0.12 })
-        : kind === 'fake' ? new THREE.MeshStandardMaterial({ color: 0xe8fbff, roughness: 0.22, metalness: 0.05, emissive: 0x58c8ff, emissiveIntensity: 0.32 })
+      const m = kind === 'powder' ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: new THREE.Color(tint).lerp(new THREE.Color(0xffffff), 0.5), emissiveIntensity: 0.22 })
+        : kind === 'pack' ? new THREE.MeshStandardMaterial({ color: 0xd8e0ea, roughness: 0.62, emissive: tint, emissiveIntensity: 0.14 })
+        : kind === 'fake' ? new THREE.MeshStandardMaterial({ color: 0xd8f6ff, roughness: 0.12, metalness: 0.1, emissive: 0x38b8ff, emissiveIntensity: 0.45 })
         : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, vertexColors: true, emissive: tint, emissiveIntensity: 0.1 });
       e = { m, c: m.color.clone() }; this.mats.set(key, e);
     }
@@ -90,6 +108,7 @@ export class ClimateView {
     // slush: the piles get grey and sink a little
     const grey = on ? Math.max(0, Math.min(1, (w.thaw - 0.35) / 0.6)) : 0;
     for (const e of this.mats.values()) e.m.color.copy(e.c).lerp(SLUSH, grey * 0.45);
+    this.glitter.size = 0.07 + 0.06 * Math.abs(Math.sin(time * 5.3)); this.glitter.opacity = (0.55 + 0.45 * Math.sin(time * 8.1)) * (1 - grey);
     if (this.foehn) { this.foehn.group.visible = !hide; this.foehn.setWind(w.wind, time); this.foehn.update(time); }
     if (this.sleet) { this.shower = Math.max(0, this.shower - dt * 0.6); this.sleet.group.visible = !hide; this.sleet.setStrength(0.35 + 0.65 * this.shower); this.sleet.update(time); }
     if (this.shaft) {

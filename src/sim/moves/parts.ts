@@ -3,6 +3,7 @@ import type { BackId, BaseId, HeadId } from '../../assets/contracts.ts';
 import { FROST, SNOW } from '../consts.ts';
 import type { HitDef, Move, ProjDef, Slot } from '../types.ts';
 import { finalize, move, od, type H } from './build.ts';
+import { critMass } from './critmass.ts';
 
 const MED = { chain: ['stH', 'crH', 'crB'] as Slot[], special: 'contact', super: 'contact', rush: 'contact' } as const;
 const SP = { super: 'contact' } as const;
@@ -156,6 +157,7 @@ export function universalMoves(): Moves {
     reversal: move('reversal', 'u.reversal', 'Melt Reversal', { f: [16, 4, 30], part: 'body', inv: [[1, 20, 'all']], cost: { frost: FROST.reversal }, motion: [[10, 18, 0.5]], hit: { box: [0.0, 0.2, 1.35, 1.7], dmg: 450, str: 4, adv: [0, -8], launch: [0.1, 0.1], fx: 'block_heavy', sfx: 'guard_break' }, info: 'Press Impact while blocking' }),
     throw: finalize({ id: 'u.throw', name: 'Throw', slot: 'throw', stance: 'stand', part: 'body', total: 30, hits: [], grab: { from: 5, to: 7, range: 1.0, dmg: 1200, id: 'throw' }, hurt: [[4, 22, [0.1, 0.8, 0.75, 1.3]]], cues: [{ f: 2, sfx: 'throw_grab' }], info: 'Hold back to throw behind you. Press Throw to escape' }),
     rage1: move('rage1', 'u.rage1', 'Snowball Effect', { f: [9, 35, 34], part: 'body', flash: 44, cost: { rage: 1000 }, inv: [[1, 13, 'all']], motion: [[8, 42, 5.2]], hits: roll, cancel: {}, voice: false, whoosh: null, cues: [{ f: 1, voice: 'super' }, { f: 6, sfx: 'snowball_big_roll' }], info: 'Level 1: become a giant snowball' }),
+    rage2: critMass(),
     taunt: finalize({ id: 'u.taunt', name: 'Taunt', slot: 'taunt', stance: 'stand', part: 'body', total: 84, hits: [], script: 'taunt', cues: [{ f: 8, voice: 'taunt' }], info: 'Finishing it fills some Rage. And hurts feelings' }),
   };
 }
