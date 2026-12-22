@@ -199,7 +199,7 @@ export function progress(t: Trip): number {
 const RANGE = [[0.06, 0.52], [0.18, 0.8], [0.4, 1]] as const;
 /** how well the computer plays at this point of the trip */
 export function aiLevel(t: Trip): number { const [lo, hi] = RANGE[t.difficulty]; return lo + (hi - lo) * progress(t); }
-export function foePower(t: Trip): number { return (0.8 + 0.25 * progress(t)) * [0.85, 1, 1.12][t.difficulty]; }
+export function foePower(t: Trip): number { return (0.72 + 0.33 * progress(t)) * [0.85, 1, 1.12][t.difficulty]; }
 
 /** thaw of the stage and its rate: the start value of the place, plus the real CO₂ (certificates do not cool anything), plus the heat wave */
 export function thawOf(t: Trip, stage: StageId): WorldOpts['thaw'] | undefined {
