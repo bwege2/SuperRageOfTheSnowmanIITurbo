@@ -48,6 +48,8 @@ const FLOOR = /* glsl */ `
   else { slush = base * 0.8; ground = base * 0.72; }
   vec3 old = mix(snow, snow * uThawSlush / max(max(uThawSlush.r, uThawSlush.g), max(uThawSlush.b, 0.01)), wet * 0.35) * (1.0 - wet * 0.12);
   vec3 c = mix(mix(old, slush, sl), ground, gr);
+  // snow hides the bumps of the ground (cobbles) until it has gone
+  if (uThawK.z > 0.5 && uThawK.z < 1.5) normal = normalize(mix(normal, nonPerturbedNormal, (1.0 - gr) * (1.0 - sl * 0.6) * 0.9));
   float edge = smoothstep(0.0, 0.03, v * 1.32 - 0.36 - th) * (1.0 - smoothstep(0.03, 0.09, v * 1.32 - 0.36 - th)) * inBox;
   c *= 1.0 - 0.28 * edge - 0.3 * ring;
   // outside the box: everything only gets wet and darker
