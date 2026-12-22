@@ -6,6 +6,7 @@ import type { Btn } from '../../sim/types.ts';
 import { app, type Screen } from '../app.ts';
 import { div, h, span, type Child } from '../dom.ts';
 import { DIFFICULTY, level } from '../level.ts';
+import { award } from '../medals.ts';
 import { SCHEMES, type Scheme } from '../../game/schemes.ts';
 import { SCHEME_HOW, SCHEME_JOKE, schemeLabel, schemeTag } from '../schemeUi.ts';
 
@@ -33,7 +34,7 @@ export function optionsScreen(onLang?: () => void): Screen {
     slider(tr('Screen shake', 'Bildwackeln'), 'shake'), pickRow(t(tr('Flashes', 'Lichtblitze')), onOff, () => S.flashes, set('flashes') as (v: boolean) => void, t(tr('Off if you are sensitive to flashing pictures.', 'Aus, wenn du auf Blitzlicht empfindlich reagierst.'))),
     pickRow(t(tr('Gamepad vibration', 'Gamepad-Vibration')), onOff, () => S.rumble, (v) => { set('rumble')(v); if (v) input.rumble(0.8, 0.8, 220); }, t(tr('Shivering is part of the job.', 'Zittern gehört zum Beruf.'))),
     pickRow(t(tr('Show mass in kilograms', 'Masse in Kilogramm anzeigen')), onOff, () => S.kg, set('kg') as (v: boolean) => void),
-    pickRow('Remastered', onOff, () => S.remastered, set('remastered') as (v: boolean) => void, t(tr('Changes nothing. Tested very thoroughly.', 'Ändert nichts. Sehr gründlich getestet.'))),
+    pickRow('Remastered', onOff, () => S.remastered, (v: boolean) => { set('remastered')(v); if (v) award({ event: 'remaster' }); }, t(tr('Changes nothing. Tested very thoroughly.', 'Ändert nichts. Sehr gründlich getestet.'))),
     h('button', { class: 'opt link', click: () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.().catch(() => {}); } }, span('opt-l', t(tr('Full screen', 'Vollbild'))), div('val', '⛶')),
     h('button', { class: 'opt link danger', click: () => app.ask(t(tr('Delete progress?', 'Fortschritt löschen?')), t(tr('All coal, all parts, all memories.', 'Alle Kohle, alle Teile, alle Erinnerungen.')), [[t(tr('No', 'Nein')), () => {}], [t(tr('Yes, I want pain', 'Ja, ich will leiden')), () => { reset(); location.reload(); }]]) }, span('opt-l', t(tr('Delete progress', 'Fortschritt löschen'))), div('val', '✕'))));
   const s: Screen = { el: div('scr options'), back: () => app.close(s) }; s.el.append(build());

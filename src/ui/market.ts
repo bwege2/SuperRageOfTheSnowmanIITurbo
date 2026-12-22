@@ -7,6 +7,7 @@ import { save } from '../game/save.ts';
 import { nameOf, randomName } from '../net/insults.ts';
 import { app } from './app.ts';
 import { div, h, span } from './dom.ts';
+import { award } from './medals.ts';
 import './m7.css';
 
 const W = 256, H = 192, LOOP = 17;
@@ -44,6 +45,7 @@ export class Cabinet {
   /** a coin from 1991: the machine takes it and keeps it */
   coin(): void {
     this.credits = Math.min(9, this.credits + 1); this.coinT = 0; audio.sfx('ui_coal'); setTimeout(() => audio.sfx(this.credits > 2 ? 'sad_trombone' : 'bell', { gain: 0.5 }), 300);
+    if (this.credits === 3) award({ event: 'coins' });
     if (this.credits === 3) app.toast('coal', t(tr('OUT OF ORDER', 'DEFEKT')), t(tr('Out of order since 1992. The technician is on the way. Your three Marks are not.', 'Defekt seit 1992. Der Techniker ist unterwegs. Deine drei Mark nicht.')));
   }
   frame(dt: number): void { this.t += Math.min(dt, 0.1); if (this.coinT >= 0) { this.coinT += dt; if (this.coinT > 5) this.coinT = -1; } this.draw(); }

@@ -18,6 +18,7 @@ import { IN, type Btn, type FighterDef, type Loadout, type World } from '../sim/
 import { createWorld } from '../sim/world.ts';
 import { app, type Mode, type Screen } from './app.ts';
 import { div } from './dom.ts';
+import { award } from './medals.ts';
 import { touch } from './players.ts';
 import './previously.css';
 
@@ -207,7 +208,8 @@ class Reel implements Mode {
     // the tape only plays on when every stage stands
     const card = this.cuts[0].to;
     this.T = !this.loaded && this.T + dt >= card - 0.02 ? card - 0.02 : this.T + dt;
-    if (this.T >= this.end) { this.finish(); return; }
+    // watched to the end without skipping: that deserves a trophy
+    if (this.T >= this.end) { if (!this.ended) award({ event: 'coldopen' }); this.finish(); return; }
     this.draw(dt, draw);
   }
   private enter(c: Cut): void {

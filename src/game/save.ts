@@ -39,11 +39,13 @@ export interface Save {
   trip: Trip | null; trips: number; tripBest: number; endings: string[];
   /** rank points of this computer (game/ranks.ts); an empty season means: never played for points */
   rank: RankState;
+  /** small facts that trophies collect over several fights, e.g. "wx:sleet" (game/achievements.ts) */
+  marks: string[];
   settings: Settings;
 }
 const KEY = 'super-rage-of-the-snowman-2';
 export const defaults = (): Save => ({
-  v: 1, coal: 0, owned: ['arm:twig', 'head:carrot', 'base:ball', 'back:scarf', 'hat:none'], loadout: { ...STARTER }, seen: [], runs: 0, wins: 0, best: 0, bestLoop: 0, kos: 0, spent: 0, heads: 0, learned: [], select: false, trip: null, trips: 0, tripBest: 0, endings: [], rank: { pts: 0, season: '', best: 0, w: 0, l: 0 },
+  v: 1, coal: 0, owned: ['arm:twig', 'head:carrot', 'base:ball', 'back:scarf', 'hat:none'], loadout: { ...STARTER }, seen: [], runs: 0, wins: 0, best: 0, bestLoop: 0, kos: 0, spent: 0, heads: 0, learned: [], select: false, trip: null, trips: 0, tripBest: 0, endings: [], rank: { pts: 0, season: '', best: 0, w: 0, l: 0 }, marks: [],
   tutorial: false, firstFree: false, beaten: [], achievements: [], records: { combo: 0, comboDmg: 0, parries: 0 }, nick: null,
   settings: {
     lang: (globalThis.navigator?.language ?? 'en').toLowerCase().startsWith('de') ? 'de' : 'en', quality: 'auto', shake: 1, flashes: true, kg: false, hitboxes: false, master: 0.8, music: 0.55, sfx: 0.9, voice: 0.9, difficulty: 1,

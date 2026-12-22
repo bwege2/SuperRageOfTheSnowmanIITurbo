@@ -1,0 +1,5 @@
+/* the trophy wall: two pages, the trip north (part 2) and the first winter (part 1) */
+.medal-tabs { margin:0 0 calc(var(--u)*1.4) calc(var(--u)*.6); flex:none; }
+.medal-tabs .tab { font-size:calc(var(--u)*2.4); cursor:pointer; color:inherit; border:0; }
+.medal-tabs .tab small { margin-left:.5em; font-size:.72em; opacity:.7; }
+.medal-grid { align-content:start; }

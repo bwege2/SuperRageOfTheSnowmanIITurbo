@@ -19,6 +19,7 @@ import { devices, Human, schemeOf } from './players.ts';
 import type { Scheme } from '../game/schemes.ts';
 import { schemeTag } from './schemeUi.ts';
 import { Weather } from './weather.ts';
+import { watch } from './medals.ts';
 
 export interface FightSetup {
   defs: [FighterDef, FighterDef]; info: [SideInfo, SideInfo]; stage: StageId; music: MusicName; heat?: number; voices?: [VoiceSet, VoiceSet];
@@ -172,7 +173,7 @@ export class FightMode implements Mode {
   }
 
   private event(e: GameEvent, w: World): void {
-    this.hud.event(e, w); this.weather.event(e, w); this.o.onEvent?.(e, w, this); this.rumble(e);
+    this.hud.event(e, w); this.weather.event(e, w); this.o.onEvent?.(e, w, this); this.rumble(e); watch(e, w);
     // the same line on both screens of an online duel: chosen by the clock of the fight, not by chance
     if (e.e === 'taunt') { const own = e.who === 1 && this.o.foe ? TAUNTS[this.o.foe.id] : undefined, l = own ?? INSULTS; this.hud.say(e.who, t(l[(w.frame * 7 + e.who * 5) % l.length]), 2.2); }
     if (e.e === 'trait') { const foe = this.o.foe, l = e.who === 1 ? foe?.says?.[e.id === 'market' ? ((e.v ?? 0) > 0 ? 'market_up' : 'market_down') : e.id] : null; if (l) this.hud.say(1, t(pickOne(l)), 1.7); }

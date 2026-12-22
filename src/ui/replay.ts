@@ -11,6 +11,7 @@ import { div, h, span, wait } from './dom.ts';
 import { FightMode } from './fightMode.ts';
 import type { SideInfo } from './hud.ts';
 import { icon } from './icon.ts';
+import { award } from './medals.ts';
 import { touch } from './players.ts';
 import { menuScreen } from './screens/menu.ts';
 import { STAGES, versusMenu } from './screens/versus.ts';
@@ -47,7 +48,7 @@ export function replayButtons(rec: Replay, o: { watch?: boolean } = {}): HTMLEle
   const save = h('button', { class: 'btn rp-save', click: () => void ready.then(() => {
     if (!x) { audio.sfx('ui_deny'); return; }
     const on = !x.fav; if (!favourite(x.id, on)) { audio.sfx('ui_deny'); app.toast('star', t(tr('THE SHELF IS FULL', 'DAS REGAL IST VOLL')), t(tr('Thirty saved replays. Delete one first.', 'Dreißig gespeicherte Replays. Erst eins löschen.'))); return; }
-    x.fav = on; audio.sfx(on ? 'stamp' : 'ui_back'); draw();
+    x.fav = on; audio.sfx(on ? 'stamp' : 'ui_back'); if (on) award({ event: 'replay' }); draw();
   }) });
   const draw = () => save.replaceChildren(x?.fav ? t(tr('★ Saved', '★ Gespeichert')) : t(tr('Save replay', 'Replay speichern')));
   draw();
@@ -80,7 +81,7 @@ export function replaysScreen(): Screen {
     const b = (l: T | string, f: () => void, first = false) => h('button', { class: `btn${first ? ' is-first' : ''}`, click: () => { app.close(d); f(); } }, typeof l === 'string' ? l : t(l));
     const d: Screen = { el: div('scr modal', div('panel dialog rp-act', h('h2', null, `${x.names[0]} vs ${x.names[1]}`), h('p', null, `${stageName(x.stage)} · ${x.score[0]} : ${x.score[1]} · ${when(x.at)}`), div('rp-btns',
       b(tr('Watch', 'Ansehen'), () => void open(x.text), true),
-      b(x.fav ? tr('Do not keep', 'Nicht mehr behalten') : tr('Save', 'Speichern'), () => { if (!favourite(x.id, !x.fav)) { audio.sfx('ui_deny'); app.toast('star', t(tr('THE SHELF IS FULL', 'DAS REGAL IST VOLL')), t(tr('Thirty saved replays. Delete one first.', 'Dreißig gespeicherte Replays. Erst eins löschen.'))); } else audio.sfx(x.fav ? 'ui_back' : 'stamp'); draw(x.id); }),
+      b(x.fav ? tr('Do not keep', 'Nicht mehr behalten') : tr('Save', 'Speichern'), () => { if (!favourite(x.id, !x.fav)) { audio.sfx('ui_deny'); app.toast('star', t(tr('THE SHELF IS FULL', 'DAS REGAL IST VOLL')), t(tr('Thirty saved replays. Delete one first.', 'Dreißig gespeicherte Replays. Erst eins löschen.'))); } else { audio.sfx(x.fav ? 'ui_back' : 'stamp'); if (!x.fav) award({ event: 'replay' }); } draw(x.id); }),
       b(tr('Copy as text', 'Als Text kopieren'), () => void copy(x.text)),
       b(tr('Delete', 'Löschen'), () => { unshelve(x.id); audio.sfx('melt'); draw(); }),
       b(tr('Back', 'Zurück'), () => {})))), back: () => app.close(d) };

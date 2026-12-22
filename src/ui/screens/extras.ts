@@ -3,6 +3,7 @@ import { audio } from '../../audio/engine.ts';
 import { t, tr, type T } from '../../game/lang.ts';
 import { app, type Screen } from '../app.ts';
 import { div, h, span } from '../dom.ts';
+import { award } from '../medals.ts';
 
 const NOTES: [string, T, T[]][] = [
   ['2.0.0', tr('SUPER', 'SUPER'), [
@@ -60,7 +61,7 @@ export function seasonPassScreen(): Screen {
   const days = Math.round((to - from) / 864e5), done = Math.round(p * days), tier = Math.max(1, Math.round(p * 100));
   /** tiers stand at equal distances, so the bar is drawn in pieces */
   const at = (v: number) => { for (let i = 1; i < TIERS.length; i++) if (v <= TIERS[i][0]) return (i - 1 + (v - TIERS[i - 1][0]) / (TIERS[i][0] - TIERS[i - 1][0])) / (TIERS.length - 1); return 1; };
-  const buy = h('button', { class: 'btn big is-first', click: () => { audio.sfx('cash_register'); app.ask(t(tr('Purchase successful', 'Kauf erfolgreich')), t(tr('Spring arrives on 20 March. It always did.', 'Der Frühling kommt am 20. März. Wie jedes Jahr.')), [[t(tr('Great', 'Super')), () => {}]]); } }, t(tr('Buy anyway', 'Trotzdem kaufen')));
+  const buy = h('button', { class: 'btn big is-first', click: () => { audio.sfx('cash_register'); award({ event: 'pass' }); app.ask(t(tr('Purchase successful', 'Kauf erfolgreich')), t(tr('Spring arrives on 20 March. It always did.', 'Der Frühling kommt am 20. März. Wie jedes Jahr.')), [[t(tr('Great', 'Super')), () => {}]]); } }, t(tr('Buy anyway', 'Trotzdem kaufen')));
   const s: Screen = {
     el: div('scr xt pass', div('panel big',
       h('h2', null, t(tr('SEASON PASS', 'SEASON PASS')), ' ', h('small', null, t(tr('Season 2: Spring', 'Saison 2: Frühling')))),

@@ -11,6 +11,7 @@ import { dialogue, ENDINGS, SPRING, TRAVELLERS, WIN_QUOTES } from '../../game/tr
 import { app, type Screen } from '../app.ts';
 import { div, h, span, type Child } from '../dom.ts';
 import { icon } from '../icon.ts';
+import { award } from '../medals.ts';
 import { touch } from '../players.ts';
 import { dateOf } from './map.ts';
 import { endingArt, endingColour, EVENT_ART } from './tripArt.ts';
@@ -105,7 +106,7 @@ export function eventScreen(trip: Trip, e: EventId, done: () => void, pause: () 
   };
   const pick = (x: Choice) => {
     if (gone) return; gone = true;
-    const o = choose(trip, e, x, save);
+    const o = choose(trip, e, x, save); award({ trip });
     audio.sfx(x.coal ? 'cash_register' : x.id === 'leave' ? 'ui_back' : 'ui_perk');
     if (o.fight) setTimeout(() => audio.sfx('airhorn', { gain: 0.5 }), 400);
     paint();

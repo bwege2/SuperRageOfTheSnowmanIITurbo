@@ -1,14 +1,27 @@
 // Small medals for big stupidity. Checked after every fight and at a few special moments; each one pays some coal.
+// The first 28 are from part 1 (their ids stay, old saves keep them); the medals of part 2 have `part: 2`.
+import { THAW } from '../sim/consts.ts';
 import type { World } from '../sim/types.ts';
 import { HATS_ALL, ARMS_ALL } from './catalog.ts';
 import { tr, type T } from './lang.ts';
 import { persist, save, type Save } from './save.ts';
+import type { Trip } from './trip.ts';
+import { TRAVELLERS } from './tripTexts.ts';
 
-/** what just happened. `me` is the side of the player */
-export interface Moment { w?: World; me?: 0 | 1; foe?: string; boss?: boolean; won?: boolean; mode?: 'arena' | 'versus' | 'online' | 'tutorial'; event?: 'giveup' | 'loop' | 'bought' | 'code' | 'school' }
-export interface Medal { id: string; name: T; text: T; icon: string; coal: number; secret?: boolean; test(m: Moment, s: Save): boolean }
+/** what just happened. `me` is the side of the player. `trip`: the trip north that is under way (or just ended).
+ *  `seen`: what happened during the fight that its end no longer shows (see watch() in ui/medals.ts) */
+export interface Moment {
+  w?: World; me?: 0 | 1; foe?: string; boss?: boolean; won?: boolean; mode?: 'arena' | 'versus' | 'online' | 'tutorial';
+  event?: 'giveup' | 'loop' | 'bought' | 'code' | 'school' | 'coldopen' | 'pass' | 'remaster' | 'coins' | 'replay';
+  trip?: Trip; seen?: ReadonlySet<string>;
+}
+export interface Medal { id: string; name: T; text: T; icon: string; coal: number; secret?: boolean; part?: 2; test(m: Moment, s: Save): boolean }
 const F = (m: Moment) => m.w!.f[m.me ?? 0], O = (m: Moment) => m.w!.f[(1 - (m.me ?? 0)) as 0 | 1], fight = (m: Moment) => !!m.w && m.mode !== 'tutorial', won = (m: Moment) => fight(m) && !!m.won;
 const beat = (id: string) => (m: Moment) => won(m) && m.mode === 'arena' && m.foe === id;
+/** the system of the opponent (a character of the roster), and a finished trip */
+const foeKit = (m: Moment) => m.w!.defs[1 - (m.me ?? 0)].kit, arrived = (m: Moment) => m.trip?.done === 'won' && m.trip.legs.length > 0;
+/** the weather a fight was won in, remembered in save.marks */
+const WEATHER = ['sleet', 'foehn', 'sunhole'] as const;
 
 export const MEDALS: Medal[] = [
   { id: 'intern', name: tr('Workplace Bullying', 'Mobbing am Arbeitsplatz'), text: tr('Finish the tutorial', 'Das Tutorial abschließen'), icon: 'book', coal: 10, test: (m) => m.mode === 'tutorial' },
@@ -39,10 +52,38 @@ export const MEDALS: Medal[] = [
   { id: 'arms', name: tr('Arms Race', 'Wettrüsten'), text: tr('Own every weapon', 'Alle Waffen besitzen'), icon: 'shop', coal: 150, test: (_, s) => ARMS_ALL.every((k) => s.owned.includes(k)) },
   { id: 'spender', name: tr('Coal Phase-Out Postponed', 'Kohleausstieg verschoben'), text: tr('Spend 1500 coal', '1500 Kohle ausgeben'), icon: 'coal', coal: 50, test: (_, s) => s.spent >= 1500 },
   { id: 'online', name: tr('Social Contact', 'Soziale Kontakte'), text: tr('Fight somebody online', 'Online gegen jemanden kämpfen'), icon: 'online', coal: 30, test: (m) => m.mode === 'online' && !!m.w },
+  // ---------------------------------------------------------------------------------------------- part 2: the trip north
+  { id: 'arrived', part: 2, name: tr('Punctual for Once', 'Ausnahmsweise pünktlich'), text: tr('Reach the Easter bonfire before spring', 'Vor dem Frühling am Osterfeuer ankommen'), icon: 'rage', coal: 60, test: (_, s) => s.endings.length > 0 },
+  { id: 'rail', part: 2, name: tr('Rail Enthusiast', 'Bahnfahrer aus Überzeugung'), text: tr('Reach the bonfire by train only', 'Nur mit dem Zug am Osterfeuer ankommen'), icon: 'train', coal: 60, test: (m) => arrived(m) && m.trip!.legs.every((l) => l.by === 'train') },
+  { id: 'zero', part: 2, name: tr('Carbon Neutral, Really', 'Wirklich klimaneutral'), text: tr('Reach the bonfire on foot only: zero tonnes of CO₂', 'Nur zu Fuß ankommen: null Tonnen CO₂'), icon: 'leaf', coal: 80, test: (m) => arrived(m) && m.trip!.co2 === 0 },
+  { id: 'endings', part: 2, name: tr('Eight Times North', 'Achtmal nach Norden'), text: tr('See all eight endings', 'Alle acht Enden sehen'), icon: 'crown', coal: 200, test: (_, s) => TRAVELLERS.every((id) => s.endings.includes(id)) },
+  { id: 'sev', part: 2, name: tr('End of the Line', 'Endstation'), text: tr('Lose to the rail replacement bus', 'Gegen den Schienenersatzverkehr verlieren'), icon: 'bus', coal: 15, secret: true, test: (m) => fight(m) && !m.won && m.trip?.stops[m.trip.at]?.tag === 'sev' },
+  { id: 'offset', part: 2, name: tr('Indulgence Granted', 'Ablass erteilt'), text: tr('Buy a carbon certificate on the way', 'Unterwegs ein CO₂-Zertifikat kaufen'), icon: 'tree', coal: 5, test: (m) => (m.trip?.offset ?? 0) > 0 },
+  { id: 'suitcase', part: 2, name: tr('Not Mine, Officer', 'Ist nicht meiner, Herr Wachtmeister'), text: tr('Take the suitcase that is not yours', 'Den Koffer mitnehmen, der nicht deiner ist'), icon: 'sack', coal: 20, test: (m) => (m.trip?.bags ?? 0) >= 2 },
+  // ---------------------------------------------------------------------------------------------- part 2: thaw and weather
+  { id: 'grass', part: 2, name: tr('Groundskeeper', 'Platzwart'), text: tr('Win a fight on grass', 'Einen Kampf auf Rasen gewinnen'), icon: 'flower', coal: 25, test: (m) => won(m) && m.w!.thaw >= THAW.grass },
+  { id: 'yellow', part: 2, name: tr('We Did Warn You', 'Wir hatten dich gewarnt'), text: tr('Pick up yellow snow', 'Gelben Schnee aufheben'), icon: 'poison', coal: 1, secret: true, test: (m) => fight(m) && !!m.seen?.has('yellow') },
+  { id: 'weather', part: 2, name: tr('All-Weather Snowman', 'Allwetter-Schneemann'), text: tr('Win in sleet, in the Föhn and under the sun hole', 'Bei Schneeregen, im Föhn und unter dem Sonnenloch gewinnen'), icon: 'frost', coal: 50, test: (_, s) => WEATHER.every((x) => s.marks.includes(`wx:${x}`)) },
+  // ---------------------------------------------------------------------------------------------- part 2: the roster
+  { id: 'nose', part: 2, name: tr('Rhinoplasty', 'Nasenkorrektur'), text: tr('Get your stolen nose back from Harald', 'Die geklaute Nase bei Harald wieder abholen'), icon: 'carrot', coal: 25, test: (m) => fight(m) && !!m.seen?.has('nose') },
+  { id: 'glued', part: 2, name: tr('Sit-In Cleared', 'Sitzblockade geräumt'), text: tr('Beat Klaus while he is glued to the floor', 'Klaus besiegen, während er festklebt'), icon: 'slow', coal: 30, test: (m) => won(m) && foeKit(m) === 'klaus' && O(m).k1 === 1 },
+  { id: 'cancel', part: 2, name: tr('Cancelled', 'Gecancelt'), text: tr('Beat frostine after she has lost every follower', 'frostine besiegen, nachdem sie alle Follower verloren hat'), icon: 'headset', coal: 30, test: (m) => won(m) && foeKit(m) === 'frostine' && O(m).k4 === 1 && O(m).k1 === 0 },
+  // ---------------------------------------------------------------------------------------------- part 2: what every sequel has
+  { id: 'coldopen', part: 2, name: tr('Previously On', 'Was bisher geschah'), text: tr('Watch the whole cold open without skipping', 'Den ganzen Rückblick ansehen, ohne zu überspringen'), icon: 'tape', coal: 20, test: (m) => m.event === 'coldopen' },
+  { id: 'pass', part: 2, name: tr('Valued Customer', 'Geschätzter Kunde'), text: tr('Buy the season pass anyway', 'Den Season Pass trotzdem kaufen'), icon: 'sale', coal: 0, test: (m) => m.event === 'pass' },
+  { id: 'remaster', part: 2, name: tr('Placebo', 'Placebo'), text: tr('Turn on Remastered', 'Remastered einschalten'), icon: 'gear', coal: 10, test: (m, s) => m.event === 'remaster' || s.settings.remastered },
+  { id: 'coins', part: 2, name: tr('Pay to Win', 'Pay to Win'), text: tr('Put three coins into the cabinet of 1991', 'Drei Münzen in den Automaten von 1991 werfen'), icon: 'coin', coal: 3, test: (m) => m.event === 'coins' },
+  { id: 'replay', part: 2, name: tr('Director\'s Cut', 'Director\'s Cut'), text: tr('Keep a replay for good', 'Ein Replay für immer behalten'), icon: 'arrow', coal: 15, test: (m) => m.event === 'replay' },
 ];
 /** returns the medals that were just won; the coal is already in the purse */
 export function checkMedals(m: Moment): Medal[] {
+  remember(m, save);
   const got = MEDALS.filter((x) => !save.achievements.includes(x.id) && x.test(m, save));
   for (const x of got) { save.achievements.push(x.id); save.coal += x.coal; }
   if (got.length) persist(); return got;
+}
+/** what a medal needs from more than one fight goes into save.marks: the weather of every won fight */
+function remember(m: Moment, s: Save): void {
+  const wx = m.w?.opts.weather;
+  if (wx && won(m) && !s.marks.includes(`wx:${wx}`)) { s.marks.push(`wx:${wx}`); persist(); }
 }

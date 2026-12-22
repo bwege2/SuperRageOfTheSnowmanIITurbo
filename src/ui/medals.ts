@@ -1,23 +1,58 @@
-// Medals: toast when one is won, and a wall to look at them.
-import { checkMedals, MEDALS, type Moment } from '../game/achievements.ts';
+// Medals: toast when one is won, and a wall to look at them (two pages: the trip north of part 2, the winter of part 1).
+import { audio } from '../audio/engine.ts';
+import { checkMedals, MEDALS, type Medal, type Moment } from '../game/achievements.ts';
 import { t, tr } from '../game/lang.ts';
 import { save } from '../game/save.ts';
+import type { GameEvent, World } from '../sim/types.ts';
 import { app, type Screen } from './app.ts';
 import { div, h, span } from './dom.ts';
 import { icon } from './icon.ts';
+import './medals.css';
 
-export function award(m: Moment): void { const got = checkMedals(m); if (got.length) document.querySelectorAll('.purse b').forEach((b) => { b.textContent = String(save.coal); }); got.forEach((x, i) => setTimeout(() => app.toast(x.icon, t(x.name), `${t(x.text)} · +${x.coal} ${t(tr('coal', 'Kohle'))}`), i * 900)); }
+/** what happened in a fight that its end no longer shows, per side ("yellow0", "nose1"). Keyed by the static data of the
+ *  world, which every snapshot of the same fight shares */
+const seen = new WeakMap<object, Set<string>>();
+/** FightMode hands every event of every fight in here */
+export function watch(e: GameEvent, w: World): void {
+  const note = (k: string, who: number) => { let s = seen.get(w.defs); if (!s) seen.set(w.defs, (s = new Set())); s.add(`${k}${who}`); };
+  if (e.e === 'snow' && e.what === 'yellow' && e.who !== -1) note('yellow', e.who);
+  // only the roster's Harald throws the nose behind him: fetching it is the trophy
+  if (e.e === 'trait' && e.id === 'nose_back' && w.defs[1 - e.who].kit === 'bunny') note('nose', e.who);
+}
+const seenBy = (m: Moment): Set<string> | undefined => {
+  const s = m.w && seen.get(m.w.defs); if (!s) return undefined;
+  const me = String(m.me ?? 0); return new Set([...s].filter((k) => k.endsWith(me)).map((k) => k.slice(0, -1)));
+};
+
+export function award(m: Moment): void { const got = checkMedals({ seen: seenBy(m), ...m }); if (got.length) document.querySelectorAll('.purse b').forEach((b) => { b.textContent = String(save.coal); }); got.forEach((x, i) => setTimeout(() => app.toast(x.icon, t(x.name), `${t(x.text)} · +${x.coal} ${t(tr('coal', 'Kohle'))}`), i * 900)); }
 
 app.onSecret = () => award({ event: 'code' });
 
+const PAGES: [ReturnType<typeof tr>, (x: Medal) => boolean][] = [[tr('THE TRIP NORTH', 'DIE REISE NACH NORDEN'), (x) => x.part === 2], [tr('THE FIRST WINTER', 'DER ERSTE WINTER'), (x) => x.part !== 2]];
 export function medalScreen(): Screen {
-  const n = save.achievements.length;
+  const n = save.achievements.length, grid = div('medal-grid');
+  const card = (x: Medal) => {
+    const got = save.achievements.includes(x.id), hide = !got && x.secret;
+    return div(`medal${got ? ' got' : ''}${hide ? ' secret' : ''}`, h('i', { class: 'ic', html: icon(got ? x.icon : 'lock') }), div('medal-t', h('b', null, hide ? '???' : t(x.name)), h('small', null, hide ? t(tr('You will find out. Painfully.', 'Findest du noch raus. Schmerzhaft.')) : t(x.text))), span('medal-c', `+${x.coal}`));
+  };
+  let page = 0;
+  const tabs = PAGES.map(([name, of], i) => {
+    const all = MEDALS.filter(of), have = all.filter((x) => save.achievements.includes(x.id)).length;
+    return h('button', { class: 'tab', click: () => show(i) }, t(name), h('small', null, `${have}/${all.length}`));
+  });
+  const show = (i: number) => {
+    if (i !== page) audio.sfx('ui_move');
+    page = i; tabs.forEach((b, k) => b.classList.toggle('on', k === i));
+    grid.replaceChildren(...MEDALS.filter(PAGES[i][1]).map(card)); grid.scrollTop = 0;
+  };
+  show(0);
   const s: Screen = {
-    el: div('scr medals', div('panel big', h('h2', null, t(tr('TROPHIES', 'TROPHÄEN')), ' ', h('small', null, `${n}/${MEDALS.length}`)), div('medal-grid', ...MEDALS.map((x) => {
-      const got = save.achievements.includes(x.id), hide = !got && x.secret;
-      return div(`medal${got ? ' got' : ''}${hide ? ' secret' : ''}`, h('i', { class: 'ic', html: icon(got ? x.icon : 'lock') }), div('medal-t', h('b', null, hide ? '???' : t(x.name)), h('small', null, hide ? t(tr('You will find out. Painfully.', 'Findest du noch raus. Schmerzhaft.')) : t(x.text))), span('medal-c', `+${x.coal}`));
-    })))),
-    back: () => app.close(s), nav: (k) => { const g = s.el.querySelector('.medal-grid')!; if (k === 'up' || k === 'down') { g.scrollBy({ top: (k === 'down' ? 1 : -1) * g.clientHeight * 0.4, behavior: 'smooth' }); return true; } if (k === 'ok') { app.close(s); return true; } return false; },
+    el: div('scr medals', div('panel big', h('h2', null, t(tr('TROPHIES', 'TROPHÄEN')), ' ', h('small', null, `${n}/${MEDALS.length}`)), div('tabs medal-tabs', ...tabs), grid)),
+    back: () => app.close(s), nav: (k) => {
+      if (k === 'up' || k === 'down') { grid.scrollBy({ top: (k === 'down' ? 1 : -1) * grid.clientHeight * 0.4, behavior: 'smooth' }); return true; }
+      if (k === 'left' || k === 'right' || k === 'prev' || k === 'next') { show((page + 1) % PAGES.length); return true; }
+      if (k === 'ok') { app.close(s); return true; } return false;
+    },
   };
   return s;
 }

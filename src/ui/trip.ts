@@ -104,7 +104,7 @@ export class Journey {
   }
   private end(plan: FightPlan, w: World, m: FightMode): void {
     const tr0 = this.trip, win = w.winner === 0;
-    award({ w, me: 0, foe: plan.foe, boss: plan.boss, won: win, mode: 'arena' });
+    award({ w, me: 0, foe: plan.foe, boss: plan.boss, won: win, mode: 'arena', trip: tr0 });
     if (!win) { this.lose(plan, w, m.photo); return; }
     const list = rewards(tr0, w), got = list.reduce((a, x) => a + x.coal, 0);
     if (!save.beaten.includes(plan.foe)) {
@@ -129,7 +129,7 @@ export class Journey {
 
   /** at the Easter bonfire: the ending of the character */
   private async finish(): Promise<void> {
-    const tr0 = this.trip, coal = settle(save, tr0); persist();
+    const tr0 = this.trip, coal = settle(save, tr0); persist(); award({ trip: tr0 });
     void audio.music('victory', 0.3);
     await app.go(() => {
       // every traveller gets a drawn scene of his own ending (tripScreens), no 3D stage behind it
