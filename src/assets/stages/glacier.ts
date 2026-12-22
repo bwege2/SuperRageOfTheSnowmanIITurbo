@@ -67,11 +67,34 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
   for (let i = 0; i < 30; i++) { const z = -60 - r() * 60, x = (r() - 0.5) * 60, y = valley(x, z); if (Math.abs(x - river(EDGE - 0.8 - z)) < 4) continue; for (let k = 0; k < 3; k++) far.add(new THREE.ConeGeometry(0.9 + r() * 0.6, 3 + r() * 2, 6), mixHex(0x2a4a3a, 0x3a5a3a, r()), M(x + (r() - 0.5) * 3, y + 1.4, z + (r() - 0.5) * 3)); }
 
   // ---------------------------------------------------------------------------------------- ice at the sides: seracs, blankets, crevasses, the grotto
+  /** one faceted block of ice: an uneven prism with a slanted top, each side a low pyramid of four facets; the edges are
+   *  light (light comes through thin ice), the middle of a face deep blue; cracks and a chipped highlight on some faces */
+  const shard = (m: THREE.Matrix4, w: number, h: number, d: number, col: number) => {
+    const n = 5 + Math.floor(r() * 3), a0 = r() * 6.3, cut = (r() - 0.5) * 0.5, ca = r() * 6.3, bot: THREE.Vector3[] = [], top: THREE.Vector3[] = [];
+    for (let i = 0; i < n; i++) { const a = a0 + (i / n) * Math.PI * 2 + (r() - 0.5) * 0.5, k = 0.75 + r() * 0.25, x = Math.cos(a) * w * 0.5 * k, z = Math.sin(a) * d * 0.5 * k, t = 0.62 + r() * 0.3;
+      bot.push(new THREE.Vector3(x, -0.08, z)); top.push(new THREE.Vector3(x * t + (r() - 0.5) * w * 0.08, h * (0.86 + r() * 0.14) + cut * (x * Math.cos(ca) + z * Math.sin(ca)), z * t)); }
+    const pos: number[] = [], cl: number[] = [], deep = new THREE.Color(col).lerp(new THREE.Color(0x0e4a9a), 0.5), lite = new THREE.Color(col).lerp(new THREE.Color(0xa8f0ff), 0.55), topC = new THREE.Color(0xe0f6ff);
+    const tri = (p: THREE.Vector3[], c: THREE.Color[]) => { for (let i = 0; i < 3; i++) { pos.push(p[i].x, p[i].y, p[i].z); cl.push(c[i].r, c[i].g, c[i].b); } };
+    const faces: [THREE.Vector3, THREE.Vector3, THREE.Vector3][] = [];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, b0 = bot[i], b1 = bot[j], t0 = top[i], t1 = top[j], c = b0.clone().add(b1).add(t0).add(t1).multiplyScalar(0.25), out = new THREE.Vector3(c.x, 0, c.z).normalize();
+      c.addScaledVector(out, Math.min(w, d) * (0.04 + r() * 0.08)); const tc = lite.clone().lerp(topC, 0.25), cc = deep.clone().lerp(lite, r() * 0.25);
+      tri([b0, b1, c], [deep, deep, cc]); tri([b1, t1, c], [deep, tc, cc]); tri([t1, t0, c], [tc, tc, cc]); tri([t0, b0, c], [tc, deep, cc]); faces.push([c, out, t0.clone().add(t1).multiplyScalar(0.5)]);
+    }
+    const tcn = top.reduce((a, v) => a.add(v), new THREE.Vector3()).multiplyScalar(1 / n); tcn.y += 0.06; for (let i = 0; i < n; i++) tri([top[i], top[(i + 1) % n], tcn], [topC, topC, topC]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeVertexNormals(); ice.add(g, 0xffffff, m);
+    // cracks: a jagged dark line from the top edge down into the face, with a chipped light edge next to it
+    for (let q = 0; q < 2; q++) { if (r() < 0.35) continue; const [c, out, te] = faces[Math.floor(r() * n)], side = new THREE.Vector3(-out.z, 0, out.x), pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 4; k++) pts.push(te.clone().lerp(c, (k / 4) * (0.55 + r() * 0.35)).addScaledVector(side, (r() - 0.5) * 0.1).addScaledVector(out, 0.012));
+      for (const [wd, o, cc] of [[0.018, 0, 0x1e5494], [0.01, 0.03, 0xd8f4ff]] as [number, number, number][]) { const cp: number[] = [];
+        for (let k = 0; k < 4; k++) { const a = pts[k].clone().addScaledVector(side, o), b = pts[k + 1].clone().addScaledVector(side, o), s0 = side.clone().multiplyScalar(wd * (1 - k / 5)), s1 = side.clone().multiplyScalar(wd * (1 - (k + 1) / 5));
+          cp.push(a.x - s0.x, a.y, a.z - s0.z, a.x + s0.x, a.y, a.z + s0.z, b.x + s1.x, b.y, b.z + s1.z, a.x - s0.x, a.y, a.z - s0.z, b.x + s1.x, b.y, b.z + s1.z, b.x - s1.x, b.y, b.z - s1.z); }
+        const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cracks.add(cg, cc, m); } }
+  };
   const serac = (x: number, z: number, w: number, h: number, d: number, ry: number) => {
     const base = M(x, 0, z, 0, ry);
-    for (let k = 0; k < 7; k++) { const t = k / 6, bw = w * (0.22 + r() * 0.16), bh = h * (0.35 + r() * 0.55) * (1 - Math.abs(t - 0.5) * 0.6), bx = (t - 0.5) * w * 0.85, bz = (r() - 0.5) * d * 0.6, bd = d * (0.35 + r() * 0.3), tilt = M(bx, bh / 2 - 0.05, bz, (r() - 0.5) * 0.25, (r() - 0.5) * 0.8, (r() - 0.5) * 0.3);
-      ice.add(rbox(bw, bh, bd, 0.05), pick(r, [0x6aaedc, 0x7cbce4, 0x4a8ac8, 0x8ccaec, 0x5a9ed4]), base.clone().multiply(tilt)); ice.add(pillow(bw * 1.02, bd * 0.98, 0.1, r, 0.03), 0xf4f8fc, base.clone().multiply(tilt).multiply(M(0, bh / 2, 0)));
-      for (let q = 0; q < 2; q++) cracks.add(new THREE.PlaneGeometry(0.03 + r() * 0.03, bh * (0.4 + r() * 0.4)), 0x2a6aa8, base.clone().multiply(tilt).multiply(M((r() - 0.5) * bw * 0.8, (r() - 0.5) * bh * 0.2, bd / 2 + 0.004))); }
+    for (let k = 0; k < 7; k++) { const t = k / 6, bw = w * (0.22 + r() * 0.16), bh = h * (0.35 + r() * 0.55) * (1 - Math.abs(t - 0.5) * 0.6), bx = (t - 0.5) * w * 0.85, bz = (r() - 0.5) * d * 0.6, bd = d * (0.35 + r() * 0.3), tilt = M(bx, -0.05, bz, (r() - 0.5) * 0.2, (r() - 0.5) * 0.8, (r() - 0.5) * 0.25);
+      shard(base.clone().multiply(tilt), bw * 1.25, bh, bd * 1.2, pick(r, [0x6aaedc, 0x7cbce4, 0x4a8ac8, 0x8ccaec, 0x5a9ed4])); }
   };
   for (const [x, z, w, h, d, ry] of [[-11.0, -1.6, 4.2, 3.6, 3.4, 0.3], [-12.8, 1.4, 4, 5.6, 3.6, 0.8], [-11.6, 4.2, 2.4, 2.6, 2.2, 0.1], [10.6, -1.4, 4.4, 4.0, 3.6, -0.4], [12.6, 1.8, 4.2, 6, 4, -0.9], [11.4, 4.4, 2.2, 2.8, 2, 0.4], [-15, -3.6, 5, 7, 4, 0.2], [15.5, -3.4, 5, 7.5, 4, -0.2]]) serac(x, z, w, h, d, ry);
   // white fleece over the big seracs and over the edge behind the fight, held down by sandbags
