@@ -31,6 +31,7 @@ export const SUNHOLE = { w: 1.4, extra: 0.4, ramp: 1200, melt: 2 };
 export const STAGE_SNOW: Record<string, { yellow: number; fake: number }> = {
   yard: { yellow: 0.08, fake: 0 }, market: { yellow: 0.05, fake: 0.35 }, factory: { yellow: 0, fake: 0.5 }, summit: { yellow: 0.03, fake: 0.25 },
   basement: { yellow: 0.04, fake: 0.2 }, suburb: { yellow: 0.12, fake: 0 }, ski: { yellow: 0.1, fake: 0.6 }, glacier: { yellow: 0.03, fake: 0 }, easter: { yellow: 0.06, fake: 0.1 },
+  skihall: { yellow: 0.02, fake: 0.9 }, depot: { yellow: 0, fake: 0.3 },
 };
 
 /** small deterministic hash 0..1 */
