@@ -35,6 +35,8 @@ export class HintCard {
     const tick = m.run.onTick, ev = m.run.onEvent;
     m.run.onTick = (w) => { tick?.(w); c.tick(w); };
     m.run.onEvent = (e, w) => { ev?.(e, w); c.event(e, w); };
+    // a change of language in the pause menu: the card follows the rest of the fight
+    const relang = m.relang.bind(m); m.relang = () => { relang(); if (c.cur) c.draw(c.cur); };
     // development: screenshots reach the fight and the save from outside (.work tours)
     if (import.meta.env.DEV) Object.assign(globalThis, { __hint: { m, save, card: c } });
     return c;
@@ -71,10 +73,14 @@ export class HintCard {
     if (!k || k === '–' || /auto/i.test(k) || (k.includes('{TAUNT}') && touch.on)) return null;
     return rich(k, this.humans.length > 1 ? devices(side, true)[0] : undefined);
   }
-  private show(a: Ask): void {
+  private draw(a: Ask): string {
     const x: Hint = HINTS[a.id], k = this.keys(x, a.side), line = t(x.line);
     this.el.replaceChildren(span('hint-tag', t(tr('NEW IN II', 'NEU IN II')), this.humans.length > 1 ? h('small', null, `P${a.side + 1}`) : null),
       div('hint-b', div('hint-h', k ? span('hint-k', k) : x.tag ? span('hint-x', t(x.tag)) : null, h('b', null, t(x.name))), h('p', null, line)));
+    return line;
+  }
+  private show(a: Ask): void {
+    const line = this.draw(a);
     this.el.className = 'hint'; void this.el.offsetWidth; this.el.className = `hint on p${a.side + 1}`;
     // about as long as it takes to read it twice
     this.cur = a; this.shown = 0; this.life = Math.round(60 * Math.min(8, Math.max(5, 2.5 + line.length / 25)));
