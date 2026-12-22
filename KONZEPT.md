@@ -144,8 +144,21 @@ für Menschen statt für die KI tunen, Balancing per `tools/duel.ts`.
 | **M7** | Replays, Zuschauen, Ränge |
 | **M8** | Musik (neue Suno-Runde, bwege2 wählt aus), Werbefilm, itch.io-Seite |
 
-## Offene Fragen
+## Entschieden (22.12.2026)
 
-- Musik: Wann die nächste Suno-Runde? Teil 1 hat gezeigt: nicht zu hart.
-- Assets: neue Körper (Eismann, Kunstschnee-Mann …) von Fable oder selbst gemacht?
-- Ziel und Zeitrahmen: nächster Jam, eigenes Release auf itch.io, oder einfach fertig, wenn es fertig ist?
+- **Musik** kommt ganz am Ende: neue Suno-Runde, bwege2 wählt aus. Bis dahin laufen die Songs aus Teil 1.
+- **Assets** (Bühnen, Körper, Requisiten) macht Claude selbst, alles steht in `docs/ASSET_AUTHORS.md`.
+- **Ziel:** ein richtiger Knaller. Gearbeitet wird mindestens bis 23.12.2026, 13 Uhr.
+
+## Fahrplan bis 23.12., 13 Uhr
+
+Höchstens zwei Helfer arbeiten gleichzeitig, jeder an eigenen Dateien.
+
+| Welle | Wann | Helfer 1 | Helfer 2 |
+|---|---|---|---|
+| 1 | Abend | M2 Kader mit eigenen Systemen | M5 Bühnen (Vorstadt im März, Skigebiet, Gletscher, Osterfeuer), Boden kann tauen |
+| 2 | Nacht | M3 Tauwetter in der Simulation | M4 Die Reise nach Norden |
+| 3 | Morgen | M6 Steuerungen und Touch | M7 Replays, Ränge, Parodie-Menü |
+| – | Vormittag | Zusammenbau, Feinschliff, Testlauf wie ein neuer Spieler, Werbefilm, itch-Seite | |
+
+Musik danach zusammen mit bwege2.
