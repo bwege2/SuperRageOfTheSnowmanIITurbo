@@ -11,6 +11,7 @@ import { KITS, trial } from './spam.ts';
 import { hunt } from './stuck.ts';
 import { cloneWorld, createWorld, hashWorld } from '../src/sim/world.ts';
 import { rosterChecks } from './rostertest.ts';
+import { schemeChecks } from './schemetest.ts';
 
 let pass = 0; const fails: string[] = [];
 const ok = (c: unknown, name: string) => { if (c) pass++; else fails.push(name); };
@@ -217,6 +218,8 @@ checkMoves('all', D(), ['impact']);
 }
 // --------------------------------------------------------------------------- the playable roster of part 2
 rosterChecks(ok);
+// --------------------------------------------------------------------------- the control schemes (Classic, Modern, Schneemann)
+schemeChecks(ok);
 void buildDef;
 console.log(`${pass} checks passed, ${fails.length} failed`);
 for (const f of fails.slice(0, 60)) console.log('  ✗ ' + f);

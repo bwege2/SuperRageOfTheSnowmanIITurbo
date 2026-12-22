@@ -15,7 +15,9 @@ import { app, type Mode, type Screen } from './app.ts';
 import { div, raf } from './dom.ts';
 import { Hud, type SideInfo } from './hud.ts';
 import { input, type Nav } from '../game/input.ts';
-import { devices } from './players.ts';
+import { devices, Human, schemeOf } from './players.ts';
+import type { Scheme } from '../game/schemes.ts';
+import { schemeTag } from './schemeUi.ts';
 import { Weather } from './weather.ts';
 
 export interface FightSetup {
@@ -53,7 +55,7 @@ export class FightMode implements Mode {
     m.w = createWorld(o.defs, { time: 99, intro: 1e9, ...o.opts }, o.seed ?? (Math.random() * 1e9) | 0, o.start ?? []);
     m.run = new FightRunner(m.w, s, o.sources(m.w)); m.run.onEvent = (e, w) => m.event(e, w); m.run.onTick = (w) => { input.endTick(); m.aim(w); m.missed(w); m.weather.tick(w); o.onTick?.(w, m); };
     m.hud = new Hud(s, o.defs, o.info, { rounds: o.rounds, boss: o.boss, time: o.time, tag: o.tag }); m.el.append(m.hud.el); m.weather = new Weather([o.info[0].name, o.info[1].name]); m.el.append(m.weather.el);
-    o.prepare?.(m);
+    o.prepare?.(m); m.tags();
     await Promise.all([m.portraits(), s.director.warm(m.w)]);
     // whoever wears the pylon gets the song about the pylon. Bosses have no sense of humour
     const cone = !o.boss && audio.owns('pylon') && (o.humans ?? [0]).some((i) => o.defs[i].loadout.hat === 'cone');
@@ -75,13 +77,27 @@ export class FightMode implements Mode {
     cam.hold(null); cam.cut(); app.size(); cam.resize(app.aspect); await raf();
   }
   resize(aspect: number): void { this.scene.camera.resize(aspect); }
+  /** the little letter of the control scheme at the outer edge of each human side: C, M or S */
+  private tagEls: (HTMLElement | null)[] = [null, null]; private tagOf: (Scheme | null)[] = [null, null];
+  private schemeAt(i: 0 | 1): Scheme | null {
+    const src = this.run.sources[i], H = this.o.humans ?? [0];
+    if (src instanceof Human) return src.scheme;
+    return H.includes(i) ? schemeOf(H.length > 1 ? i : 0) : null;
+  }
+  tags(): void {
+    for (const i of [0, 1] as const) {
+      const s = this.schemeAt(i); if (s === this.tagOf[i]) continue;
+      this.tagOf[i] = s; this.tagEls[i]?.remove(); this.tagEls[i] = s ? schemeTag(s, 'hud-tag') : null;
+      if (this.tagEls[i]) this.hud.sides[i].el.append(this.tagEls[i]!);
+    }
+  }
 
   // ---------------------------------------------------------------------------------------------- frame
 
   frame(dt: number): void {
     // behind the wipe: draw (so that shaders compile), but do not start yet
     if (app.busy && !this.time) { this.scene.update(this.w, 1 / 60, dt, 0.1); this.scene.render(0.1); return; }
-    this.time += dt; if (!this.paused) this.entrance(dt);
+    this.time += dt; if (!this.paused) this.entrance(dt); this.tags();
     this.run.paused = this.paused; this.run.frame(dt); this.hud.update(this.w, this.paused ? 0 : dt);
     if (this.ready) this.snap();
     if (!this.paused) { this.finale(dt); this.alarm(dt); }

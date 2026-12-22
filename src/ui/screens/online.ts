@@ -6,7 +6,7 @@ import { FOES, opponent } from '../../game/opponents.ts';
 import { persist, save } from '../../game/save.ts';
 import { INSULTS, nameOf, randomName, type NameId } from '../../net/insults.ts';
 import { anybody, CODE_LETTERS, host, join, LinkError, type Link, type Msg, type NetError } from '../../net/link.ts';
-import { Rollback, type Packet } from '../../net/rollback.ts';
+import { DELAY, Rollback, type Packet } from '../../net/rollback.ts';
 import { IN, type Loadout, type World } from '../../sim/types.ts';
 import { STARTER } from '../../sim/loadout.ts';
 import { app, type Screen } from '../app.ts';
@@ -158,7 +158,9 @@ export class Room {
   private async fight(seed: number): Promise<void> {
     const match = this.match; this.where = 'fight'; this.toLobby = false; this.again = [false, false]; while (app.busy) await new Promise((r) => setTimeout(r, 50));
     await app.go(async () => {
-      const st = STAGES[this.stage], me = this.me, round = this.wins[0] + this.wins[1] + 1, net = div('net-stat'), slow = div('net-slow', t(tr('Waiting for the other one ...', 'Warte auf den anderen ...'))), human = new Human();
+      const st = STAGES[this.stage], me = this.me, round = this.wins[0] + this.wins[1] + 1, net = div('net-stat'), slow = div('net-slow', t(tr('Waiting for the other one ...', 'Warte auf den anderen ...'))), human = new Human(0, false, me);
+      // the scheme translates on this side only, with the latency the own buttons have; the other computer gets classic bits
+      human.delay = DELAY;
       const voice = (i: 0 | 1) => (this.picks[i].who === 'own' ? 'snowman' as const : opponent(this.picks[i].who).voice), info = (i: 0 | 1) => ({ name: t(nameOf(this.names[i])), title: this.picks[i].who === 'own' ? (i === me ? t(tr('You', 'Du')) : '') : t(opponent(this.picks[i].who).name), wins: this.wins[i] });
       let n = 0, over = false;
       const m = await FightMode.create({

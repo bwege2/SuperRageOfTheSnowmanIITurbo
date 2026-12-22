@@ -40,6 +40,9 @@ export async function jump(go: string, q: URLSearchParams): Promise<void> {
   if (q.has('lang')) save.settings.lang = q.get('lang') as 'en' | 'de'; if (q.has('coal')) save.coal = Number(q.get('coal')); if (q.has('free')) save.firstFree = true; if (q.has('beaten')) save.beaten = q.get('beaten')!.split(',');
   for (const kv of (q.get('wear') ?? '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); (save.loadout as unknown as Record<string, string>)[k] = v; }
   if (q.has('diff')) save.settings.difficulty = Number(q.get('diff')) as typeof save.settings.difficulty;
+  // control schemes: &scheme=modern (player 1) or &scheme=modern,snowman, the buttons on the screen: &touch=on
+  if (q.has('scheme')) { const [a, b] = q.get('scheme')!.split(','); save.settings.schemes = [a, b ?? 'classic'] as typeof save.settings.schemes; save.settings.touchScheme = a === 'modern' ? 'modern' : 'snowman'; }
+  if (q.has('touch')) save.settings.touch = q.get('touch') as typeof save.settings.touch;
   // soak test: ?go=arena&auto=0.9&speed=6 plays and clicks through everything by itself
   if (q.has('auto')) {
     auto.level = Number(q.get('auto')); auto.speed = Number(q.get('speed') ?? 1); let n = 0; const log: string[] = []; (globalThis as unknown as { __log: string[] }).__log = log;
@@ -50,7 +53,7 @@ export async function jump(go: string, q: URLSearchParams): Promise<void> {
     case 'title': await app.go(() => titleScreen()); break; case 'menu': await app.go(() => menuScreen()); break; case 'shop': await app.go(() => shopScreen()); break;
     case 'arena': { const a = new Arena(); if (q.has('at')) a.run.at = Number(q.get('at')); if (q.has('foe')) a.run.nodes[a.run.at].foe = q.get('foe')!; if (q.has('perks')) a.run.perks = q.get('perks')!.split(','); await a.next(); break; }
     case 'tutorial': startTutorial(); await wait(3000); break; case 'training': await trainingRoom(); break; case 'school': await trainingRoom(undefined, true); break; case 'versus': await app.go(() => versusSetup(false)); break; case 'cpu': await app.go(() => versusSetup(true)); break;
-    case 'duel': await duel({ picks: [{ who: q.get('a') ?? 'chad', load: save.loadout }, { who: q.get('b') ?? 'karen', load: save.loadout }], cpu: 0.5, stage: Number(q.get('stage') ?? 0), best: 2, wins: [0, 0] }); if (q.has('thaw') && app.mode instanceof FightMode) app.mode.scene.stage.setThaw?.(Number(q.get('thaw'))); break;
+    case 'duel': await duel({ picks: [{ who: q.get('a') ?? 'chad', load: save.loadout }, { who: q.get('b') ?? 'karen', load: save.loadout }], cpu: Number(q.get('cpu') ?? 0.5), stage: Number(q.get('stage') ?? 0), best: 2, wins: [0, 0] }); if (q.has('thaw') && app.mode instanceof FightMode) app.mode.scene.stage.setThaw?.(Number(q.get('thaw'))); break;
     case 'perk': await sub(() => { const r = newRun(save); r.at = 2; app.open(perkScreen([{ label: { en: 'Prize money', de: 'Preisgeld' }, coal: 26 }, { label: { en: 'Perfect parries, show-off', de: 'Perfekte Paraden, Angeber' }, coal: 18 }], 44, offers(r), r, () => {})); }); break;
     case 'result': { const r = newRun(save); r.at = 5; r.kos = 5; r.perks = ['antifreeze', 'extra_scoop', 'yellow_snow']; r.time = 422; r.best = { combo: 9, dmg: 4210 }; await app.go(() => resultScreen(r, 231, { foe: FOES.karen, gaveUp: false }, { again() {}, shop() {}, menu() {} })); break; }
     case 'online': await app.go(() => onlineScreen()); break;

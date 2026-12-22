@@ -32,11 +32,13 @@ class Input {
   /** pressed since the last poll: a key that goes down and up between two frames is not lost */
   private tapped = new Set<string>();
   private listeners = new Set<(code: string) => void>();
-  lastUsed: 'keys' | 'pad' = 'keys';
+  lastUsed: 'keys' | 'pad' | 'touch' = 'keys';
   /** menus switch this off */
   captureAll = false;
   /** touch or other virtual buttons */
   virtual = 0;
+  /** the buttons on the screen (ui/touch.ts): they belong to player 1 only */
+  touch = 0;
 
   attach(target: Window = window): void {
     target.addEventListener('keydown', (e) => {

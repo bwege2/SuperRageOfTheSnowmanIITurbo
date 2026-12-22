@@ -3,6 +3,7 @@ import type { ArmId, BackId, BaseId, HatId, HeadId } from '../assets/contracts.t
 import type { Loadout } from '../sim/types.ts';
 import { STARTER } from '../sim/loadout.ts';
 import { PAD, PRESETS, type KeyMap, type PadMap } from './input.ts';
+import type { Scheme } from './schemes.ts';
 
 export type PartKey = `arm:${ArmId}` | `head:${HeadId}` | `base:${BaseId}` | `back:${BackId}` | `hat:${HatId}`;
 export interface Settings {
@@ -11,6 +12,10 @@ export interface Settings {
   keys1: KeyMap; keys2: KeyMap; pad: PadMap; layout: 'wasd' | 'arrows' | 'custom'; fullscreen: boolean; rumble: boolean;
   /** changes nothing, see the patch notes */
   remastered: boolean;
+  /** control scheme of player 1 and 2 (game/schemes.ts) */
+  schemes: [Scheme, Scheme];
+  /** buttons on the screen: automatically on touch screens, always, never; and which of the two layouts */
+  touch: 'auto' | 'on' | 'off'; touchScheme: 'modern' | 'snowman';
 }
 export interface Save {
   v: 1;
@@ -37,6 +42,7 @@ export const defaults = (): Save => ({
   settings: {
     lang: (globalThis.navigator?.language ?? 'en').toLowerCase().startsWith('de') ? 'de' : 'en', quality: 'auto', shake: 1, flashes: true, kg: false, hitboxes: false, master: 0.8, music: 0.55, sfx: 0.9, voice: 0.9, difficulty: 1,
     keys1: structuredClone(PRESETS.wasd), keys2: structuredClone(PRESETS.numpad), pad: structuredClone(PAD), layout: 'wasd', fullscreen: false, rumble: true, remastered: false,
+    schemes: ['classic', 'classic'], touch: 'auto', touchScheme: 'snowman',
   },
 });
 function read(): Save {

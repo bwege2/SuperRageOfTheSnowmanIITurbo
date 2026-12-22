@@ -8,7 +8,8 @@ import { CELLS, GAG, KIND, PLAYS, portraitUrl, unlocked } from '../../game/roste
 import { isKit } from '../../sim/moves/roster.ts';
 import { persist, save } from '../../game/save.ts';
 import { IN } from '../../sim/types.ts';
-import { div, h, span, wait } from '../dom.ts';
+import { cap, div, h, span, wait } from '../dom.ts';
+import { cycleScheme, schemeLabel, schemeOf, schemeTag } from '../schemeUi.ts';
 
 const COLS = 6;
 type Col = 0 | 1;
@@ -84,9 +85,17 @@ export class Grid {
       div('sel-who', c ? (this.cpu ? 'CPU' : t(tr('PLAYER 2', 'SPIELER 2'))) : t(tr('PLAYER 1', 'SPIELER 1'))),
       kind ? span('sel-kind', kind) : null, h('b', { class: 'sel-name' }, t(name)), div('sel-title', t(title)), div('sel-line', t(line)),
       this.done[c] ? span('sel-ok', 'OK') : null,
+      this.cpu && c === 1 ? null : this.scheme(c),
     ].filter((x): x is HTMLElement => !!x));
     el.classList.toggle('done', this.done[c]);
   }
+
+  /** the control scheme of a human side: one button (or a tap) changes it */
+  private scheme(c: Col): HTMLElement {
+    const sc = schemeOf(c), key = cap('TAUNT', c ? { kind: 'keys', map: save.settings.keys2 } : undefined);
+    return h('button', { class: 'sel-scheme', click: () => this.nextScheme(c) }, span('sel-scheme-l', t(tr('Controls', 'Steuerung'))), schemeTag(sc), h('b', null, schemeLabel(sc)), key);
+  }
+  private nextScheme(c: Col): void { cycleScheme(c); audio.sfx('ui_tick'); this.card(c); }
 
   // ---------------------------------------------------------------------------------------------- choosing
 
@@ -113,6 +122,7 @@ export class Grid {
     const now = input.read(dev), hit = now & ~this.last[c]; this.rep[c] = now & 15 ? this.rep[c] + dt : 0; let d = hit; if (this.rep[c] > 0.35) { this.rep[c] -= 0.09; d |= now & 15; } this.last[c] = now;
     if (!d) return;
     if (this.busy) { if (d & (IN.LA | IN.SP | IN.RA)) this.skip = true; return; }
+    if (d & IN.TAUNT && !(this.cpu && c === 1)) { this.nextScheme(c); return; }
     if (this.done[c]) { if (d & (IN.RA | IN.BA | IN.TH)) this.undo(c); return; }
     if (d & IN.L) this.move(c, -1, 0); else if (d & IN.R) this.move(c, 1, 0); else if (d & IN.U) this.move(c, 0, -1); else if (d & IN.D) this.move(c, 0, 1);
     else if (d & (IN.LA | IN.SP)) this.confirm(c); else if (d & (IN.RA | IN.BA | IN.TH)) this.hooks.back(c);

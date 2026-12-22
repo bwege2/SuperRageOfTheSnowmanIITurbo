@@ -9,7 +9,7 @@ import { IN, type GameEvent, type World } from '../sim/types.ts';
 import { app } from './app.ts';
 import { div, h, rich } from './dom.ts';
 import { FightMode } from './fightMode.ts';
-import { Human } from './players.ts';
+import { Human, touch } from './players.ts';
 import { pauseScreen } from './screens/pause.ts';
 import { shopScreen } from './screens/shop.ts';
 import { award } from './medals.ts';
@@ -50,7 +50,8 @@ export function startTutorial(): void {
     } };
     const m = await FightMode.create({
       defs, info: [{ name: t(tr('YOU', 'DU')), title: t(tr('Freshly built', 'Frisch gebaut')) }, { name: 'Paul', title: t(FOES.paul.title) }], stage: 'yard', music: 'yard', foe: FOES.paul, voices: ['snowman', 'tiny'], intro: 'none', time: false, opts: { training: true, time: 0 },
-      sources: () => [new Human(), paul],
+      // the lessons name the buttons of part 1; on a touch screen its own layout is taught instead
+      sources: () => [new Human(0, false, 0, touch.on ? undefined : 'classic'), paul],
       onEvent: (e, w, fm) => { const s = cur(); if (s && wait <= 0 && s.event?.(e, w)) next(fm); },
       onTick: (w, fm) => {
         if (wait > 0) { wait--; if (wait === 0) { if (n >= (cur()?.n ?? 1)) { at++; n = 0; box.classList.remove('ok'); } cur()?.init?.(w); draw(fm); } return; }

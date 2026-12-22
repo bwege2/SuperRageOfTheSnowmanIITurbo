@@ -6,6 +6,8 @@ import type { Btn } from '../../sim/types.ts';
 import { app, type Screen } from '../app.ts';
 import { div, h, span, type Child } from '../dom.ts';
 import { DIFFICULTY, level } from '../level.ts';
+import { SCHEMES, type Scheme } from '../../game/schemes.ts';
+import { SCHEME_HOW, SCHEME_JOKE, schemeLabel, schemeTag } from '../schemeUi.ts';
 
 export function row(label: Child, value: () => Child, adjust: (d: 1 | -1) => void, hint?: string): HTMLElement {
   const v = div('val'), draw = () => v.replaceChildren(...[value()].flat().filter(Boolean).map((x) => (x instanceof Node ? x : String(x))) as (Node | string)[]); draw();
@@ -57,7 +59,13 @@ export function controlsScreen(): Screen {
     const id = setInterval(() => { const p = input.pads(), i = p.flatMap((x) => x.buttons.map((q, k) => (q.pressed && (k < 12) ? k : -1))).find((k) => k >= 0) ?? -1; if (i < 0) { ready = true; return; } if (ready) { clearInterval(id); off(); stop(); f(i); } }, 16); waiting = () => clearInterval(id);
   };
   const preset = (n: 'wasd' | 'arrows') => { S.keys1 = structuredClone(PRESETS[n]) as KeyMap; S.layout = n; persist(); redraw(); audio.sfx('ui_select'); };
-  const build = () => div('panel big', h('h2', null, t(tr('CONTROLS', 'STEUERUNG'))), div('row', h('button', { class: `btn small${S.layout === 'wasd' ? ' on' : ''}`, click: () => preset('wasd') }, 'WASD + JKL'), h('button', { class: `btn small${S.layout === 'arrows' ? ' on' : ''}`, click: () => preset('arrows') }, t(tr('Arrow keys + ASD', 'Pfeiltasten + ASD'))), h('button', { class: 'btn small', click: () => { S.keys2 = structuredClone(PRESETS.numpad); S.pad = structuredClone(PAD); persist(); redraw(); } }, t(tr('Reset player 2 and pad', 'Spieler 2 und Pad zurücksetzen')))),
+  // the three schemes, per player, and the buttons on the screen
+  const scheme = (p: 0 | 1) => pickRow(span('', t(p ? tr('Player 2', 'Spieler 2') : tr('Player 1', 'Spieler 1'))), SCHEMES.map((x): [Scheme, Child] => [x, [schemeTag(x), ' ', schemeLabel(x)]]), () => S.schemes[p], (v) => { S.schemes = (p ? [S.schemes[0], v] : [v, S.schemes[1]]) as [Scheme, Scheme]; persist(); redraw(); }, t(SCHEME_HOW[S.schemes[p]]));
+  const touchRows = () => [
+    pickRow<'auto' | 'on' | 'off'>(t(tr('Buttons on the screen', 'Tasten auf dem Bildschirm')), [['auto', t(tr('On touch screens', 'Bei Touchscreens'))], ['on', t(tr('Always', 'Immer'))], ['off', t(tr('Never', 'Nie'))]], () => S.touch, (v) => { S.touch = v; persist(); app.settings(); }, t(tr('For phones, tablets and people who hit their monitor anyway.', 'Für Handys, Tablets und Leute, die ihren Monitor sowieso schlagen.'))),
+    pickRow<'modern' | 'snowman'>(t(tr('Layout of the screen buttons', 'Belegung der Bildschirmtasten')), [['snowman', [schemeTag('snowman'), ' ', schemeLabel('snowman')]], ['modern', [schemeTag('modern'), ' ', schemeLabel('modern')]]], () => S.touchScheme, (v) => { S.touchScheme = v; persist(); redraw(); }, t(SCHEME_HOW[S.touchScheme])),
+  ];
+  const build = () => div('panel big', h('h2', null, t(tr('CONTROLS', 'STEUERUNG'))), div('opts scheme-opts', scheme(0), scheme(1), ...touchRows()), div('scheme-jokes', ...SCHEMES.map((x) => span('j', schemeTag(x), t(SCHEME_JOKE[x])))), div('row', h('button', { class: `btn small${S.layout === 'wasd' ? ' on' : ''}`, click: () => preset('wasd') }, 'WASD + JKL'), h('button', { class: `btn small${S.layout === 'arrows' ? ' on' : ''}`, click: () => preset('arrows') }, t(tr('Arrow keys + ASD', 'Pfeiltasten + ASD'))), h('button', { class: 'btn small', click: () => { S.keys2 = structuredClone(PRESETS.numpad); S.pad = structuredClone(PAD); persist(); redraw(); } }, t(tr('Reset player 2 and pad', 'Spieler 2 und Pad zurücksetzen')))),
     div('binds', div('bind-r head', span('', ''), span('', t(tr('Player 1', 'Spieler 1'))), span('', t(tr('Player 2', 'Spieler 2'))), span('', 'Gamepad')), ...ACTIONS.map((a) => div('bind-r', span('', t(ACTION_NAME[a])), cell('keys1', a), cell('keys2', a), pad(a)))));
   const redraw = () => { const i = [...s.el.querySelectorAll('.f')].indexOf(app.focus.cur!); s.el.replaceChildren(build()); app.focus.attach(s.el, [...s.el.querySelectorAll<HTMLElement>('.f')][Math.max(0, i)]); };
   const s: Screen = { el: div('scr controls'), back: () => app.close(s), closed: () => { if (waiting) stop(); } }; s.el.append(build());

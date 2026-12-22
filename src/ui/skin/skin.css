@@ -492,3 +492,17 @@ html.calm .hp-crack, html.calm .frost-melt, html.calm .bind.listen, html.calm .t
 .mv-sys { margin:0 0 calc(var(--u)*1.2); padding:calc(var(--u)*.8) calc(var(--u)*1.4); background:var(--ink); border-left:calc(var(--u)*.8) solid var(--yel); font-size:calc(var(--u)*2.3); line-height:1.3; }
 .mv-sys b { color:var(--yel); text-transform:uppercase; letter-spacing:.05em; margin-right:.4em; }
 .rule.kit-sys .mv-in { color:var(--yel); font-weight:800; text-transform:uppercase; }
+/* control schemes: the letter C / M / S (part 2, M6) */
+.scheme-tag { display:inline-grid; place-items:center; min-width:1.45em; height:1.45em; padding:0 .22em; font-family:var(--head); font-weight:400; font-size:1em; line-height:1; letter-spacing:0; color:var(--ink); background:var(--frost); border:calc(var(--u)*.25) solid var(--ink); transform:skewX(-10deg); box-shadow:calc(var(--u)*.3) calc(var(--u)*.35) 0 var(--shade); vertical-align:middle; text-transform:none; }
+.scheme-tag.is-modern { background:var(--yel); } .scheme-tag.is-snowman { background:var(--rage); color:#fff; }
+.side .hud-tag { position:absolute; top:calc(var(--u)*13.2); left:calc(var(--u)*.4); font-size:calc(var(--u)*2.7); z-index:2; pointer-events:auto; cursor:help; }
+.side.p2 .hud-tag { left:auto; right:calc(var(--u)*.4); transform:skewX(10deg); }
+.scheme-opts { flex:none; overflow:visible; margin-bottom:calc(var(--u)*1.2); }
+.scheme-opts .opt-l small { font-weight:600; max-width:calc(var(--u)*62); }
+.scheme-jokes { display:flex; flex-wrap:wrap; gap:calc(var(--u)*.4) calc(var(--u)*2); font-size:calc(var(--u)*1.8); opacity:.85; margin:0 0 calc(var(--u)*1); }
+.scheme-jokes span.j { display:inline-flex; gap:.5em; align-items:center; }
+.sel-scheme { display:inline-flex; align-items:center; gap:calc(var(--u)*.8); margin-top:calc(var(--u)*1); padding:calc(var(--u)*.35) calc(var(--u)*1) calc(var(--u)*.3); font:inherit; font-size:calc(var(--u)*2); color:#fff; background:rgba(255,255,255,.1); border:calc(var(--u)*.25) solid rgba(255,255,255,.35); cursor:pointer; pointer-events:auto; }
+.sel-scheme:hover, .sel-scheme:active { background:var(--rage); border-color:var(--ink); }
+.sel-scheme-l { font-weight:800; font-size:.8em; letter-spacing:.1em; text-transform:uppercase; opacity:.75; }
+.sel-scheme b { font-weight:800; } .sel-scheme .key { font-size:.85em; }
+.sel-card.p2 .sel-scheme { flex-direction:row-reverse; }
