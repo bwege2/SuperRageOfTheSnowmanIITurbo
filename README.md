@@ -6,13 +6,44 @@ The sequel to [Rage of the Snowman](https://github.com/bwege2/RageOfTheSnowman),
 elements made for the [WinterGenJam 2026](https://itch.io/jam/wintergenjam2026). It is March now, the snow is melting,
 and everybody the snowman beat up in part 1 wants to be playable. The plan, in German: [KONZEPT.md](KONZEPT.md).
 
-**Work in progress.** It starts from the code of part 1, whose history this repository keeps. Your body is three
-snowballs, and that snow is your life: every hit knocks some of it off, it lies on the floor, and whoever dashes through
-it first gets it.
+Your body is three snowballs, and that snow is your life: every hit knocks some of it off, it lies on the floor, and
+whoever dashes through it first gets it. Now the floor melts too.
+
+## What is new in part 2
+
+- **A real select screen.** Eighteen places, with portraits taken from the real models. The first visit has a joke about
+  sequels.
+- **Seven playable characters, each with a system of their own:**
+  - **Bernd:** his lunch break stops the clock.
+  - **Karen Coldfront:** has a manager who stands in the way.
+  - **HODL Harry:** his damage follows a price chart.
+  - **frostine_official:** lives on followers.
+  - **Gluey Klaus:** glues himself to the floor.
+  - **Salty Steve:** has tilt, a lag switch and "Report!".
+  - **Harald the Easter Bunny:** steals your nose.
+- **The trip north.** Thirty days until spring and a map to cross. Travel by plane, train or on foot; the CO₂ meter makes
+  later fights warmer. On the way there are events (indulgence trade, ice-cream parlour, heat wave, rail replacement bus),
+  rivals and win quotes. Every traveller gets an ending, and "Here comes a new challenger" can interrupt at any time.
+- **Thaw.**
+  - The stage melts during the round, from snow to slush to grass.
+  - There are five kinds of snow. Do not pick up the yellow one.
+  - Critical Mass is a snowball that grows through the combo and ends as an avalanche.
+  - Weather: Föhn, sleet, sun hole.
+- **Six new stages:** Suburbia in March, the ski resort without snow, the indoor ski hall in the desert, the frozen-goods
+  depot, the last glacier and the Easter bonfire.
+- **Three control schemes:** Classic, Modern (auto combos) and Schneemann (one button). There are touch controls for
+  phones and tablets.
+- **Online:**
+  - Replays that can be copied as text.
+  - Ranks from Slush to Permafrost, and Permafrost thaws every month.
+  - The lobby is an Easter market with a cabinet of part 1.
+- **What every sequel has:** a cold open "Previously, on Rage of the Snowman", an attract mode, and a weather report
+  instead of a commentator. There are also patch notes, a season pass that contains spring, and a switch called
+  Remastered that changes nothing.
 
 **Film of part 1:** [docs/film/pylon.mp4](docs/film/pylon.mp4), 65 seconds about the game and about pylon, with sound.
 
-Runs in the browser (WebGL 2) with keyboard or gamepad. English and German.
+Runs in the browser (WebGL 2) with keyboard, gamepad or touch screen. English and German.
 
 ## Start it
 
@@ -25,8 +56,9 @@ npm run build    # finished game in dist/
 tools/pack.sh    # the same as a ZIP for itch.io in release/
 ```
 
-While developing, addresses lead straight to a place in the game: `/?go=arena`, `/?go=shop`, `/?go=training`,
-`/?go=cpu&foe=sun`, with `&lang=de` and `&diff=0..2`. `/dev/anim.html`, `/dev/bosses.html` and `/dev/vfx.html` show
+While developing, addresses lead straight to a place in the game: `/?go=trip`, `/?go=previously`, `/?go=cpu`,
+`/?go=duel&a=bernd&b=karen&stage=6&weather=sleet`, `/?go=arena`, `/?go=shop`, `/?go=training`, with `&lang=de` and
+`&diff=0..2`. `src/dev/jump.ts` lists all of them. `/dev/anim.html`, `/dev/bosses.html` and `/dev/vfx.html` show
 animations, bosses and effects one by one.
 
 ## How it is built
@@ -53,11 +85,13 @@ Good places to start reading: [docs/DESIGN.md](docs/DESIGN.md) (ideas and rules 
 - `tools/nettest.ts` plays through a bad connection and compares both sides
 - `tools/online-mixed.mjs` lets Firefox and Chromium fight each other over the real connection
 - `tools/runs.ts`, `tools/usage.ts` and `tools/duel.ts` let the computer play for the balance
+- `tools/roster.ts` plays every roster character against every other one, and `tools/trips.ts` sends the computer on the trip
+  north to measure how often a player of a certain level arrives before spring
 - `tools/stutter.mjs` and `tools/filmperf.mjs` list every moment in which the picture stops
 
 ## Who made what
 
-Idea, direction and test playing: [bwege2](https://github.com/bwege2), a human. Code, jokes and assets: Claude Opus 5.5 and Claude Fable 5.2. Music: Suno. The
+Idea, direction and test playing: [bwege2](https://github.com/bwege2), a human. Code, jokes and assets: Claude Opus 5.5 and Claude Fable 5.2 (part 1); everything new in part 2 by Claude Opus 5.5. Music: Suno. The
 exact split is in [docs/ASSET_AUTHORS.md](docs/ASSET_AUTHORS.md). The conversations in which part 1 was made were
 recorded with pylon (pictures, mail addresses and everything that the human's own browser showed taken out first,
 `tools/clean_sessions.py`). Part 2 is not recorded.
