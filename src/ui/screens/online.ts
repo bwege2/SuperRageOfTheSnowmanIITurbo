@@ -13,11 +13,14 @@ import { app, type Screen } from '../app.ts';
 import { cap, div, h, span } from '../dom.ts';
 import { FightMode } from '../fightMode.ts';
 import { icon } from '../icon.ts';
-import { devices, dummy, Human } from '../players.ts';
+import { devices, dummy, Human, schemeOf, touch } from '../players.ts';
 import { menuScreen } from './menu.ts';
 import { award } from '../medals.ts';
 import { LISTS, Pair, pickDef, Picker, roster, STAGES, type Pick } from './versus.ts';
-import { climateOpts } from '../../game/climate.ts';
+import { CLIMATES, climateLabel, climateOpts } from '../../game/climate.ts';
+import { addRound, newReplay, type Replay } from '../../game/replay.ts';
+import { SCHEMES, type Scheme } from '../../game/schemes.ts';
+import { replayButtons } from '../replay.ts';
 
 const INTRO = 150;
 const ERR: Record<NetError, T> = {
@@ -89,10 +92,14 @@ function joinScreen(): Screen {
 
 export class Room {
   private link: Link; readonly me: 0 | 1; names: [NameId, NameId]; picks: [Pick, Pick]; ready: [boolean, boolean] = [false, false]; stage = 0; best = 2; wins: [number, number] = [0, 0];
+  /** thaw and weather (index into CLIMATES), chosen by the host; the control schemes of both, for the letters on the screen */
+  wx = 0; schemes: [Scheme, Scheme] = ['classic', 'classic'];
+  /** the replay of the match that is running, and the round that is being played */
+  private rec: Replay | null = null; private live: { w: World; seed: number; s: Rollback; done: boolean } | null = null;
   private match = 0; private up = 0; private session: Rollback | null = null; private before: Rollback | null = null; private upWait: (() => void) | null = null; private again: [boolean, boolean] = [false, false]; private dead = false; private lastSay = 0;
   private onPick: (() => void) | null = null; private onSay: ((i: 0 | 1, text: string) => void) | null = null; private onAgain: (() => void) | null = null; private hello = false; private where: 'lobby' | 'fight' | 'end' = 'lobby';
   constructor(l: Link) {
-    this.link = l; this.me = l.host ? 0 : 1; const n = save.nick ?? randomName(); this.names = [n, n]; this.picks = [{ who: 'own', load: { ...save.loadout } }, { who: 'own', load: { ...save.loadout } }];
+    this.link = l; this.me = l.host ? 0 : 1; const n = save.nick ?? randomName(); this.names = [n, n]; this.picks = [{ who: 'own', load: { ...save.loadout } }, { who: 'own', load: { ...save.loadout } }]; this.schemes[this.me] = schemeOf(0);
     l.on = (m) => this.recv(m); l.closed = () => this.lost(); this.send({ k: 'hello', v: NET_VERSION, n });
     if (import.meta.env.DEV) (globalThis as unknown as { __room: Room }).__room = this;
   }
@@ -103,9 +110,9 @@ export class Room {
     switch (m.k) {
       case 'i': { const p = m as unknown as Packet; if (!Array.isArray(p.v)) return; if (this.session?.match === p.m) this.session.receive(p); else if (this.before?.match === p.m) { this.before.receive(p); this.before.ping(); } break; }
       case 'hello': if (m.v !== NET_VERSION) { this.leave(); app.ask(t(tr('DIFFERENT SNOW', 'ANDERER SCHNEE')), t(tr('You both have different versions of the game. Reload the page, then try again.', 'Ihr habt unterschiedliche Versionen des Spiels. Seite neu laden, dann noch mal.')), [['OK', () => void app.go(() => onlineScreen())]]); return; } this.names[o] = nameOfSafe(m.n); if (!this.hello) { this.hello = true; this.send({ k: 'hello', v: NET_VERSION, n: this.names[this.me] }); this.sendPick(); if (this.me === 0) this.sendOpt(); } this.onPick?.(); break;
-      case 'pick': Object.assign(this.picks[o], legal(m.p)); this.ready[o] = !!m.r; this.onPick?.(); if (this.me === 0) this.maybeStart(); break;
-      case 'opt': if (this.me === 1) { this.stage = clampInt(m.s, 0, STAGES.length - 1); this.best = clampInt(m.b, 1, 3); this.onPick?.(); } break;
-      case 'go': if (this.me === 1) { this.picks[0] = legal(m.p?.[0]); this.picks[1] = legal(m.p?.[1]); this.stage = clampInt(m.s, 0, STAGES.length - 1); this.best = clampInt(m.b, 1, 3); this.wins = [clampInt(m.w?.[0], 0, 9), clampInt(m.w?.[1], 0, 9)]; this.match = clampInt(m.m, 1, 1e6); void this.fight(m.seed >>> 0); } break;
+      case 'pick': Object.assign(this.picks[o], legal(m.p)); this.ready[o] = !!m.r; this.schemes[o] = SCHEMES.includes(m.sc) ? m.sc : 'classic'; this.onPick?.(); if (this.me === 0) this.maybeStart(); break;
+      case 'opt': if (this.me === 1) { this.stage = clampInt(m.s, 0, STAGES.length - 1); this.best = clampInt(m.b, 1, 3); this.wx = clampInt(m.x, 0, CLIMATES.length - 1); this.onPick?.(); } break;
+      case 'go': if (this.me === 1) { this.picks[0] = legal(m.p?.[0]); this.picks[1] = legal(m.p?.[1]); this.stage = clampInt(m.s, 0, STAGES.length - 1); this.best = clampInt(m.b, 1, 3); this.wx = clampInt(m.x, 0, CLIMATES.length - 1); this.wins = [clampInt(m.w?.[0], 0, 9), clampInt(m.w?.[1], 0, 9)]; this.match = clampInt(m.m, 1, 1e6); void this.fight(m.seed >>> 0); } break;
       case 'up': this.up = Math.max(this.up, clampInt(m.m, 0, 1e6)); if (this.up >= this.match) this.upWait?.(); break;
       case 'say': { const x = INSULTS[clampInt(m.i, 0, INSULTS.length - 1)]; this.onSay?.(o, t(x)); break; }
       case 'again': this.again[o] = true; this.onAgain?.(); if (this.me === 0) this.maybeAgain(); break;
@@ -118,8 +125,8 @@ export class Room {
   }
   leave(): void { this.dead = true; this.link.close(); }
   insult(): void { const n = performance.now(); if (n - this.lastSay < 1300) return; this.lastSay = n; const i = Math.floor(Math.random() * INSULTS.length); this.send({ k: 'say', i }); this.onSay?.(this.me, t(INSULTS[i])); }
-  private sendPick(): void { this.send({ k: 'pick', p: this.picks[this.me], r: this.ready[this.me] }); }
-  private sendOpt(): void { this.send({ k: 'opt', s: this.stage, b: this.best }); }
+  private sendPick(): void { this.schemes[this.me] = schemeOf(0); this.send({ k: 'pick', p: this.picks[this.me], r: this.ready[this.me], sc: this.schemes[this.me] }); }
+  private sendOpt(): void { this.send({ k: 'opt', s: this.stage, b: this.best, x: this.wx }); }
 
   // ---------------------------------------------------------------------------------------------- lobby
 
@@ -129,13 +136,17 @@ export class Room {
       const pair = new Pair(this.picks), me = this.me, o = this.you; await pair.build(); void audio.music('title');
       const label = (i: 0 | 1) => `${t(nameOf(this.names[i]))}${i === me ? t(tr(' (you)', ' (du)')) : ''}`, says = [div('lob-say p1'), div('lob-say p2')]; let sayT = [0, 0];
       const P = [0, 1].map((i) => new Picker(i as 0 | 1, this.picks[i], () => { pair.touch(); if (i === me) { this.ready[me] = P[me].ready; this.sendPick(); if (me === 0) this.maybeStart(); } }, label(i as 0 | 1))) as [Picker, Picker];
-      const opt = div('vs-bar'), drawOpt = () => opt.replaceChildren(div('vs-opt', span('pl', t(tr('Stage', 'Arena'))), h('b', null, t(STAGES[this.stage][1]))), div('vs-opt', span('pl', t(tr('Rounds to win', 'Runden zum Sieg'))), h('b', null, String(this.best))), div('vs-net', me === 0 ? t(tr('You choose the stage: Q / E or LB / RB', 'Du wählst die Arena: Q / E oder LB / RB')) : t(tr('The host chooses the stage.', 'Der Gastgeber wählt die Arena.')))); drawOpt();
+      // the host chooses stage, rounds and weather: tap the bar, or Q / E (LB / RB) for the stage and X (Start) for the weather
+      const opt = div('vs-bar'), set = (f: () => void) => { if (me !== 0) return; f(); this.sendOpt(); drawOpt(); audio.sfx('ui_tick'); };
+      const o3 = (l: string, v: string, f: () => void) => (me === 0 ? h('button', { class: 'vs-opt', click: () => set(f) }, span('pl', l), h('b', null, v)) : div('vs-opt', span('pl', l), h('b', null, v)));
+      const drawOpt = () => opt.replaceChildren(o3(t(tr('Stage', 'Arena')), t(STAGES[this.stage][1]), () => { this.stage = (this.stage + 1) % STAGES.length; }), o3(t(tr('Rounds to win', 'Runden zum Sieg')), String(this.best), () => { this.best = (this.best % 3) + 1; }), o3(t(tr('Weather', 'Wetter')), t(climateLabel(CLIMATES[this.wx] ?? 'forecast', STAGES[this.stage][0])), () => { this.wx = (this.wx + 1) % CLIMATES.length; }),
+        div('vs-net', me === 0 ? t(touch.on ? tr('You are the host: tap to choose stage, rounds and weather.', 'Du bist Gastgeber: Antippen wählt Arena, Runden und Wetter.') : tr('You choose: stage Q / E or LB / RB, weather X or Start', 'Du wählst: Arena Q / E oder LB / RB, Wetter X oder Start')) : t(tr('The host chooses stage, rounds and weather.', 'Der Gastgeber wählt Arena, Runden und Wetter.')))); drawOpt();
       this.onPick = () => { P[o].ready = this.ready[o]; P[o].row = -1; P[o].draw(); P[o].el.querySelector('h3')!.textContent = label(o); pair.touch(); drawOpt(); };
       this.onSay = (i, text) => { says[i].textContent = text; says[i].classList.remove('on'); void says[i].offsetWidth; says[i].classList.add('on'); sayT[i] = 3.4; audio.voice('snowman', 'taunt'); };
       P[o].el.classList.add('remote'); let was = false, lastReady = false;
       const s: Screen = {
         el: div('scr vs-setup lobby', h('h2', null, t(tr('ONLINE DUEL', 'ONLINE-DUELL'))), P[0].el, P[1].el, opt, ...says, div('vs-hint', cap('TAUNT'), t(tr(' = insult the other one', ' = den anderen beleidigen')))),
-        nav: (n) => { if ((n === 'prev' || n === 'next') && me === 0) { this.stage = (this.stage + (n === 'next' ? 1 : STAGES.length - 1)) % STAGES.length; this.sendOpt(); drawOpt(); audio.sfx('ui_tick'); return true; } if (n === 'back' && app.navFrom === 'pad' && P[me].ready) return true; return n !== 'back'; },
+        nav: (n) => { if ((n === 'prev' || n === 'next') && me === 0) { set(() => { this.stage = (this.stage + (n === 'next' ? 1 : STAGES.length - 1)) % STAGES.length; }); return true; } if (me === 0 && ((n === 'alt' && app.navFrom === 'keys') || (n === 'start' && app.navFrom === 'pad'))) { set(() => { this.wx = (this.wx + 1) % CLIMATES.length; }); return true; } if (n === 'back' && app.navFrom === 'pad' && P[me].ready) return true; return n !== 'back'; },
         back: () => app.ask(t(tr('LEAVE?', 'GEHEN?')), t(tr('The other one will tell everybody.', 'Der andere wird es allen erzählen.')), [[t(tr('Stay', 'Bleiben')), () => {}], [t(tr('Leave', 'Gehen')), () => { this.leave(); void app.go(() => onlineScreen()); }]]),
         frame: (dt) => {
           for (const i of [0, 1]) if (sayT[i] > 0 && (sayT[i] -= dt) <= 0) says[i].classList.remove('on'); pair.frame(dt);
@@ -148,14 +159,20 @@ export class Room {
     });
   }
   private maybeStart(): void { if (this.where === 'lobby' && this.ready[0] && this.ready[1]) this.start(); }
-  private start(): void { const seed = (Math.random() * 4294967296) >>> 0; this.match++; this.where = 'fight'; this.send({ k: 'go', m: this.match, seed, s: this.stage, b: this.best, w: this.wins, p: this.picks }); void this.fight(seed); }
+  private start(): void { const seed = (Math.random() * 4294967296) >>> 0; this.match++; this.where = 'fight'; this.send({ k: 'go', m: this.match, seed, s: this.stage, b: this.best, x: this.wx, w: this.wins, p: this.picks }); void this.fight(seed); }
+  /** the round that was just played goes into the replay, up to the last tick both sides agree on */
+  private keep(): void {
+    const l = this.live, r = this.rec; if (!l || l.done || !r) return; l.done = true;
+    const at = l.s.settled(); if (at) addRound(r, l.seed, l.w, l.s.tape[0], l.s.tape[1], undefined, at[0], at[1]);
+  }
 
   // ---------------------------------------------------------------------------------------------- fight
 
   private toLobby = false;
 
   private async fight(seed: number): Promise<void> {
-    const match = this.match; this.where = 'fight'; this.toLobby = false; this.again = [false, false]; while (app.busy) await new Promise((r) => setTimeout(r, 50));
+    const match = this.match; this.where = 'fight'; this.toLobby = false; this.again = [false, false]; this.keep(); while (app.busy) await new Promise((r) => setTimeout(r, 50));
+    if (!this.rec || this.wins[0] + this.wins[1] === 0) this.rec = newReplay({ mode: 'online', picks: this.picks, names: [t(nameOf(this.names[0])), t(nameOf(this.names[1]))], schemes: [...this.schemes], stage: STAGES[this.stage][0], best: this.best });
     await app.go(async () => {
       const st = STAGES[this.stage], me = this.me, round = this.wins[0] + this.wins[1] + 1, net = div('net-stat'), slow = div('net-slow', t(tr('Waiting for the other one ...', 'Warte auf den anderen ...'))), human = new Human(0, false, me);
       // the scheme translates on this side only, with the latency the own buttons have; the other computer gets classic bits
@@ -163,13 +180,13 @@ export class Room {
       const voice = (i: 0 | 1) => (this.picks[i].who === 'own' ? 'snowman' as const : opponent(this.picks[i].who).voice), info = (i: 0 | 1) => ({ name: t(nameOf(this.names[i])), title: this.picks[i].who === 'own' ? (i === me ? t(tr('You', 'Du')) : '') : t(opponent(this.picks[i].who).name), wins: this.wins[i] });
       let n = 0, over = false;
       const m = await FightMode.create({
-        defs: [pickDef(this.picks[0], 'P1'), pickDef(this.picks[1], 'P2')], info: [info(0), info(1)], stage: st[0], music: st[2], voices: [voice(0), voice(1)], intro: 'fixed', humans: [me], opts: { intro: INTRO, ...climateOpts('forecast', st[0]) }, seed, rounds: this.best, round: this.best > 1 ? round : 0, sources: () => [dummy, dummy],
+        defs: [pickDef(this.picks[0], 'P1'), pickDef(this.picks[1], 'P2')], info: [info(0), info(1)], stage: st[0], music: st[2], voices: [voice(0), voice(1)], intro: 'fixed', humans: [me], schemes: [...this.schemes], opts: { intro: INTRO, ...climateOpts(CLIMATES[this.wx] ?? 'forecast', st[0]) }, seed, rounds: this.best, round: this.best > 1 ? round : 0, sources: () => [dummy, dummy],
         prepare: (fm) => {
-          this.before = this.session; const s = (this.session = new Rollback(me, match, (p) => this.send(p as unknown as Msg))); s.onDesync = (f) => { console.warn('desync at tick', f); if (over) return; over = true; app.ask(t(tr('TWO REALITIES', 'ZWEI WIRKLICHKEITEN')), t(tr('Both computers saw a different fight. Nobody wins, everybody is right.', 'Beide Computer haben einen anderen Kampf gesehen. Keiner gewinnt, alle haben recht.')), [['OK', () => this.lobby()]]); };
+          this.before = this.session; const s = (this.session = new Rollback(me, match, (p) => this.send(p as unknown as Msg))); this.live = { w: fm.w, seed, s, done: false }; s.onDesync = (f) => { console.warn('desync at tick', f); if (over) return; over = true; app.ask(t(tr('TWO REALITIES', 'ZWEI WIRKLICHKEITEN')), t(tr('Both computers saw a different fight. Nobody wins, everybody is right.', 'Beide Computer haben einen anderen Kampf gesehen. Keiner gewinnt, alle haben recht.')), [['OK', () => this.lobby()]]); };
           fm.run.stepper = (w) => { const ok = s.tick(w, () => human.next(w)), quiet = performance.now() - s.lastHeard; slow.classList.toggle('on', quiet > 1200); if (quiet > 15000 && !this.dead) { this.leave(); this.dead = false; this.lost(); } if (n++ % 30 === 0) net.textContent = `${Math.round(s.rtt)} ms`; return ok; };
         },
         onPause: (fm) => app.ask(t(tr('RUN AWAY?', 'ABHAUEN?')), t(tr('There is no pause online. He keeps hitting you while you read this.', 'Online gibt es keine Pause. Während du das liest, wirst du weiter verprügelt.')), [[t(tr('Keep fighting', 'Weiterkämpfen')), () => { void fm; }], [t(tr('Run away', 'Abhauen')), () => { this.leave(); void app.go(() => onlineScreen()); }]]),
-        onEnd: (w) => { if (!over) { over = true; this.round(w, match); } },
+        onEnd: (w) => { if (!over) { over = true; this.keep(); this.round(w, match); } },
       });
       m.hud.extra.append(net, slow); this.onSay = (i, text) => { m.hud.say(i, text, 2.6); };
       // both lift the curtain at the same time
@@ -187,7 +204,7 @@ export class Room {
     const draw = this.wins[0] === this.wins[1], who = this.wins[0] > this.wins[1] ? 0 : 1, mine = who === this.me, score = `${this.wins[0]} : ${this.wins[1]}`; void audio.music(draw || mine ? 'victory' : 'gameover');
     const wait = h('p', null, ''); this.onAgain = () => { wait.textContent = this.again[this.you] ? t(tr('The other one wants more.', 'Der andere will mehr.')) : this.again[this.me] ? t(tr('Waiting for an answer ...', 'Warte auf Antwort ...')) : ''; };
     app.push({ el: div('scr finish duel-end', h('h1', null, draw ? t(tr('DRAW. BORING.', 'UNENTSCHIEDEN. LANGWEILIG.')) : mine ? t(tr('YOU WIN', 'GEWONNEN')) : t(tr('YOU ARE A PUDDLE', 'DU BIST EINE PFÜTZE'))), h('p', { class: 'obit' }, draw ? t(tr('Two puddles. One winner: the floor.', 'Zwei Pfützen. Ein Sieger: der Boden.')) : mine ? t(tr('Somewhere a stranger is shouting at a monitor.', 'Irgendwo schreit gerade jemand einen Monitor an.')) : t(tr('It was the lag. It is always the lag.', 'Es war der Lag. Es ist immer der Lag.'))), div('score', score), wait,
-      div('row', h('button', { class: 'btn big is-first', click: () => { if (this.again[this.me]) return; this.again[this.me] = true; this.send({ k: 'again' }); this.onAgain?.(); if (this.me === 0) this.maybeAgain(); } }, t(tr('Rematch', 'Revanche'))), h('button', { class: 'btn', click: () => { this.send({ k: 'lobby' }); this.lobby(); } }, t(tr('Other parts', 'Andere Teile'))), h('button', { class: 'btn', click: () => { this.leave(); void app.go(() => menuScreen()); } }, t(tr('Enough', 'Reicht'))))) });
+      div('row', h('button', { class: 'btn big is-first', click: () => { if (this.again[this.me]) return; this.again[this.me] = true; this.send({ k: 'again' }); this.onAgain?.(); if (this.me === 0) this.maybeAgain(); } }, t(tr('Rematch', 'Revanche'))), h('button', { class: 'btn', click: () => { this.send({ k: 'lobby' }); this.lobby(); } }, t(tr('Other parts', 'Andere Teile'))), h('button', { class: 'btn', click: () => { this.leave(); void app.go(() => menuScreen()); } }, t(tr('Enough', 'Reicht')))), this.rec?.rounds.length ? replayButtons(this.rec) : null) });
   }
   private maybeAgain(): void { if (this.where === 'end' && this.again[0] && this.again[1]) { this.wins = [0, 0]; this.start(); } }
 }
