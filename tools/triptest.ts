@@ -5,6 +5,8 @@ import { BUDGET, choices, choose, CONTINUE_DAYS, canContinue, co2Paper, fightPla
 import { createWorld } from '../src/sim/world.ts';
 import { step } from '../src/sim/step.ts';
 import type { World } from '../src/sim/types.ts';
+import { dialogue, ENDINGS, TRAVELLERS, WIN_QUOTES } from '../src/game/tripTexts.ts';
+import { COSTUMES } from '../src/assets/costumes.ts';
 
 type Ok = (c: unknown, name: string) => void;
 const save = () => { const s = defaults(); s.settings.difficulty = 1; return s; };
@@ -89,5 +91,20 @@ export function tripChecks(ok: Ok): void {
     }
     ok(!bad, `every fight of the route can be set up (${bad})`);
     const t = newTrip(s, 'own', 1); ok(stopNow(t)?.kind === 'fight' && options(t).length === 3, 'the trip starts with a fight, and from the suburb there are three ways on');
+  }
+  {
+    // texts: every boss and rival talks to every traveller, everybody who can arrive has an ending and something to say after a win
+    const s = defaults(), full = (x: { en: string; de: string }) => !!x.en.trim() && !!x.de.trim();
+    const rivals = [...new Set([...Object.values(PLACES).map((p) => p.boss), 'karen', 'steve', 'klaus'])];
+    const missing: string[] = [];
+    for (const who of TRAVELLERS) {
+      const t = newTrip(s, who, 3);
+      for (const foe of rivals) { const l = dialogue(foe, t); if (l.length < 4 || !l.every((x) => full(x.text)) || !l.some((x) => x.me) || !l.some((x) => !x.me)) missing.push(`${foe}->${who}`); }
+      if (!ENDINGS[who] || !full(ENDINGS[who].title) || !full(ENDINGS[who].text)) missing.push(`ending ${who}`);
+      if ((WIN_QUOTES[who] ?? []).filter(full).length < 3) missing.push(`quotes ${who}`);
+    }
+    ok(!missing.length, `every rival has a dialogue for every traveller, every traveller an ending and win quotes (${missing.join(', ')})`);
+    const foes = ['janitor', 'apres', 'icecream', 'tourist', 'heater'];
+    ok(foes.every((id) => !!COSTUMES[id as keyof typeof COSTUMES]?.build), 'the five people of the trip are dressed');
   }
 }
