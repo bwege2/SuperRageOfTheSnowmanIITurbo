@@ -551,3 +551,19 @@ Mass 10800, walks 2.4 m/s, jump 0.208
 | ↓ PA+SP | Superglue | `klaus.spd+` | - | - | 8 | - | - | - | - |  |
 | RG (full) | Sit-In | `klaus.rage3` | 10 | 5 | 56 | 700 | mid | - | x -0.1..1.5, y 0.1..2 | moves 0.9 m, invincible 1-16 all |
 | counter hit of the stance | Banner Swing | `klaus.x1` | 6 | 4 | 24 | 1100 | mid | - | x 0.2..1.5, y 0.3..2 | launches |
+
+### HODL Harry
+
+Mass 9800, walks 2.7 m/s, jump 0.228
+
+| Input | Move | clip id | Startup | Active | Recovery | Damage | Level | Hit / block | Hit box (m) | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SP | Laser Eyes | `h.laser` | 21 | 1 | 38 | 880 | high | - | - | burn, projectile |
+| → SP | Pump | `harry.spf` | 14 | 4 | 24 | 900 | mid | - | x 0.2..1.05, y 0.5..1.6 | moves 1.7 m |
+| ↓ SP | HODL | `harry.spd` | - | - | 46 | - | - | - | - | armour 3 |
+| ← SP | Airdrop | `harry.spb` | 16 | 1 | 24 | 720 | over | - | - | projectile |
+| PA+SP | LASIK | `h.laser+` | 17 | 1 | 41 | 1400 | mid | - | - | burn, projectile |
+| → PA+SP | Pump and Dump | `harry.spf+` | 14 | 4 | 24 | 1250 | mid | - | x 0.2..1.05, y 0.5..1.6 | moves 2.1 m, launches |
+| ↓ PA+SP | Diamond Hands | `harry.spd+` | - | - | 46 | - | - | - | - | armour 6 |
+| ← PA+SP | Airdrop Season | `harry.spb+` | 16 | 9 | 16 | 1440 | over | - | - | projectile |
+| RG (full) | Rug Pull | `harry.rage3` | 12 | 1 | 68 | 2900 | low | - | - | invincible 1-16 all, projectile |

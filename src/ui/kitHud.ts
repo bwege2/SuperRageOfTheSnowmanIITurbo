@@ -39,8 +39,8 @@ export class KitWidget {
       case 'bernd': val = t(w.freeze > 0 && w.freezeBy === this.i && f.state === 'attack' && f.slot === 'spN' ? S.eating : f.k1 ? S.eaten : S.ready); cls = f.k1 ? 'is-used' : 'is-ready'; if (f.k3 > 0) extra = `${t(S.file)} ${Math.round(f.k2)}`; break;
       case 'karen': val = f.k1 > 0 ? t(S.busy) : t(S.ready); fill = 1 - f.k1 / MANAGER.cd; cls = f.k1 > 0 ? 'is-used' : 'is-ready'; break;
       case 'harry': {
-        const p = f.k1 / 1000; val = `×${p.toFixed(2)}`; cls = f.k1 >= 1000 ? 'is-up' : 'is-down';
-        if (w.frame % 10 === 0 || !this.hist.length) { this.hist.push(f.k1); if (this.hist.length > 31) this.hist.shift(); }
+        const k = f.k1 || PRICE.start, p = k / 1000; val = `×${p.toFixed(2)}`; cls = k >= 1000 ? 'is-up' : 'is-down';
+        if (w.frame % 10 === 0 || !this.hist.length) { this.hist.push(k); if (this.hist.length > 31) this.hist.shift(); }
         const pts = this.hist.map((v, n) => `${(n * 2).toFixed(0)},${(20 - ((v - PRICE.min) / (PRICE.max - PRICE.min)) * 20).toFixed(1)}`).join(' ');
         if (this.path && pts !== this.path.getAttribute('points')) this.path.setAttribute('points', pts);
         break;

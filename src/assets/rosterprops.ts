@@ -86,10 +86,14 @@ export const ROSTER_PROPS = {
       for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? '#e8b23a' : '#1d2a6a'; c.beginPath(); c.moveTo(60 + i * 46, h / 2); c.lineTo(80 + i * 46, h / 2 - 24); c.lineTo(100 + i * 46, h / 2); c.lineTo(80 + i * 46, h / 2 + 24); c.fill(); }
       c.fillStyle = '#e8b23a'; c.beginPath(); c.arc(w / 2, h / 2, 46, 0, 7); c.fill(); fitText(c, ['WAGMI'], w / 2 - 40, h / 2 - 22, 80, 44, '#8a1424', '900');
     });
-    s.add('decal', a.quad(rug, 1.5, 0.66, true), 0xffffff, at(0, 0, 0, -PI / 2, 0, 0));
-    s.add('matte', box(1.5, 0.012, 0.66), 0x5a0c18, at(0, -0.008, 0));
-    for (let i = 0; i < 12; i++) for (const x of [-0.76, 0.76]) s.add('matte', cyl(0.006, 0.004, 0.06, 4), 0xf2ead6, at(x + Math.sign(x) * 0.02, 0, -0.3 + i * 0.055, 0, 0, PI / 2));
-    return () => {};
+    // lies on the floor, tipped towards the camera so that one sees what is being pulled away
+    const r = s.sub(); r.group.rotation.x = 0.55;
+    r.add('decal', a.quad(rug, 1.5, 0.66, true), 0xffffff, at(0, 0, 0, -PI / 2, 0, 0));
+    r.add('matte', box(1.5, 0.012, 0.66), 0x5a0c18, at(0, -0.008, 0));
+    for (let i = 0; i < 12; i++) for (const x of [-0.76, 0.76]) r.add('matte', cyl(0.006, 0.004, 0.06, 4), 0xf2ead6, at(x + Math.sign(x) * 0.02, 0, -0.3 + i * 0.055, 0, 0, PI / 2));
+    let t0 = -1;
+    // pulled: it jerks away sideways and flaps
+    return (dt, t) => { if (t0 < 0) t0 = t; const k = t - t0; r.group.position.x = k > 0.2 ? -Math.min(3, (k - 0.2) ** 2 * 30) : 0; r.group.rotation.z = k > 0.2 ? Math.sin(k * 30) * 0.12 : 0; };
   },
   /** frostine's fans: they film everything */
   fan(k: Kit, s: Kit): Anim {

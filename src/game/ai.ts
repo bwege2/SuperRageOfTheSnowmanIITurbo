@@ -340,6 +340,14 @@ export class Cpu {
         if (dist > 1.5 && dist < 3.2 && this.can(w, me, d, 'spF') && this.chance(0.2)) return this.start(me, d, ['spF']);
         if (dist < 1.2 && op.frost > 2000 && this.chance(0.2)) return this.start(me, d, ['spD']);
         break;
+      // the chart decides: high, go in and pump; low, hold and wait
+      case 'harry': {
+        const price = me.k1 || 1000;
+        if (price >= 1250 && dist > 1.4 && dist < 2.6 && this.chance(0.25)) return this.start(me, d, ['spF']);
+        if (price < 850 && dist < 2.2 && !safe && this.chance(0.3)) { this.hold = 30 + Math.floor(this.r() * 40); this.holdBits = IN.SP | IN.D; return IN.SP | IN.D; }
+        if (price < 950 && dist > 2.4 && this.chance(0.15)) return this.start(me, d, ['spB']);
+        break;
+      }
       // glue down against people who keep their distance, get loose when they run away for good
       case 'klaus':
         if (me.k1 === 0 && dist > 1.3 && dist < 3.2 && safe && this.chance(0.12 + 0.1 * st.zoning)) return this.start(me, d, ['spD']);

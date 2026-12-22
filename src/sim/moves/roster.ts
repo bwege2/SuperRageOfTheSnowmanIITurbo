@@ -109,9 +109,28 @@ export const BUDDIES: ProjDef[] = [3.2, 4.0, 4.8, 5.6, 6.4].map((y, i) => drop('
   // they fall on him, hit once, and then sit down around him until the glue lets go
   { kind: 'ground', vy: -0.04, g: 0.008, x: [-0.55, 0.5, -0.2, 0.75, 0.15][i], y, life: 300, hits: 2, gap: 999 }));
 
+// ------------------------------------------------------------------------------------------------ Harry
+// Gambler. Everything he does is worth what the chart says. Pump it with a dash, hold it with diamond hands, drop
+// coins from the sky; his super pulls the rug, and then his own price crashes.
+function harry(): FighterDef {
+  const head = buildDef('x', 'x', { ...STARTER, head: 'laser' }).moves;
+  const coin = (x: number) => shot('airdrop', 'coin', { kind: 'linear', atFoe: true, x, y: 3.6, vx: 0, vy: -0.15, w: 0.16, h: 0.16, life: 40, scale: 1.6, track: 6 }, { dmg: 720, level: 'over', str: 2, stun: [26, 18], push: [0.2, 0.3], sfx: 'cash_register', word: 'AIRDROP!' });
+  const pump = move('spF', 'harry.spf', 'Pump', { f: [14, 4, 24], part: 'armL', clip: 'r.glove.fw', motion: [[3, 15, 1.7]], hit: { box: [0.2, 0.5, 1.05, 1.6], dmg: 900, str: 3, stun: [28, 16], push: [0.9, 0.8], sfx: 'money_up', word: 'PUMP!', fx: 'money_up' }, info: 'Dashes in. A hit makes the price jump' });
+  const hodl = finalize({ id: 'harry.spd', name: 'HODL', slot: 'spD', stance: 'crouch', part: 'body', clip: 'crouch', total: 46, hits: [], armor: [4, 40, 3], loop: { btn: 'SP', from: 20, to: 40, n: 6 }, cues: [{ f: 2, sfx: 'pan_stance' }], info: 'Diamond hands: hold the button. Takes three hits, the price cannot fall. No walking' });
+  const drop1 = move('spB', 'harry.spb', 'Airdrop', { f: [16, 1, 24], part: 'back', clip: 'k.fireworks', proj: [[16, coin(0)]], cues: [{ f: 14, sfx: 'firework_launch' }], info: 'A coin falls on him from the sky. Block it standing' });
+  const rug: ProjDef = { ...shot('rug', 'carpet', { kind: 'static', atFoe: true, x: 0, y: 0.06, vx: 0, w: 0.75, h: 0.12, life: 34, arm: 12, scale: 1.3 }, { dmg: 2900, str: 4, level: 'low', unblockable: true, launch: [0.0, 0.2], kd: 'hard', stun: [40, 30], minScale: 0.9, sfx: 'record_scratch', word: 'RUG PULL!', stop: 20, jug: [1, 1, 99] }), hits: 1 };
+  return costume('harry', 'HODL Harry', { armR: 'cane', armL: 'glove', head: 'laser', base: 'spring', back: 'fireworks' }, 9800, {
+    spN: head.spN, 'spN+': head['spN+'],
+    spF: pump, 'spF+': od(pump, 'spF+', 'Pump and Dump', { motion: [[3, 15, 2.1]] }, (h) => ({ ...h, dmg: 1250, launch: [0.05, 0.14], kd: 'soft' })),
+    spD: hodl, 'spD+': { ...hodl, id: 'harry.spd+', slot: 'spD+', name: 'Diamond Hands', armor: [2, 40, 6], cost: { frost: 2000 }, cues: [{ f: 1, sfx: 'ex', vfx: 'ex', y: 1 }] },
+    spB: drop1, 'spB+': od(drop1, 'spB+', 'Airdrop Season', { proj: [[16, coin(-0.4)], [24, coin(0.4)]] }),
+    rage3: rage3('harry.rage3', 'Rug Pull', { total: 80, part: 'armR', clip: 'u.throw', proj: [[12, rug]], cues: [{ f: 10, sfx: 'whoosh_huge' }, { f: 24, sfx: 'record_scratch' }], info: 'Level 3. Jump it. Afterwards the price is at the bottom' }),
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ all of them
 
-const SETS: Record<KitId, () => FighterDef> = { bernd, karen, klaus } as Record<KitId, () => FighterDef>;
+const SETS: Record<KitId, () => FighterDef> = { bernd, karen, klaus, harry } as Record<KitId, () => FighterDef>;
 export const KITS = Object.keys(SETS) as KitId[];
 export const isKit = (id: string): id is KitId => (KITS as string[]).includes(id);
 /** a fresh definition every time: the computer player keeps notes per definition */
@@ -127,4 +146,5 @@ const HINTS: Partial<Record<KitId, FighterDef['hints']>> = {
   bernd: { zone: ['spB'], close: ['spF', 'spF', 'spF+'], heal: 'spN' },
   karen: { zone: ['spB', 'spB', 'spF', 'spB+'], anti: 'spN' },
   klaus: { zone: ['spN', 'spN', 'spF'] },
+  harry: { zone: ['spB', 'spN', 'spB'], approach: ['spF'] },
 };

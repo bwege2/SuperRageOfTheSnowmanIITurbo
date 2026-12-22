@@ -31,7 +31,7 @@ export const MANAGER = { cd: 600 };
 /** Karen's own hands, compared to everybody else's */
 export const KAREN_HANDS = 0.9;
 /** Harry: price per mille, from 600 (x0.6) to 1600 (x1.6) */
-export const PRICE = { min: 600, max: 1600, start: 1000, every: 60 };
+export const PRICE = { min: 600, max: 1600, start: 1000, every: 60, swing: 300, stuck: 760, stay: 0.5, pump: 200 };
 /** frostine: followers in thousands, damage 0.85 + 0.05 per thousand */
 export const FOLLOW = { max: 10, start: 2 };
 /** Klaus: frames to glue down and to get loose again; reach, knock-back and damage from above while glued */
@@ -77,6 +77,7 @@ export function kitDmg(w: World, a: Fighter, d: Fighter, h: HitDef, proj: Projec
   switch (kit(w, a)) {
     // helpless up close: her hands do little, her reviews do the work
     case 'karen': if (!proj && a.slot !== 'rage3') m *= KAREN_HANDS; break;
+    case 'harry': m *= (a.k1 || PRICE.start) / 1000; break;
     default: break;
   }
   switch (kit(w, d)) {
@@ -103,6 +104,7 @@ export function kitShield(w: World, d: Fighter, a: Fighter, h: HitDef, proj: Pro
 /** a hit d (after the damage). before = the move d was doing when it happened */
 export function kitAfterHit(w: World, a: Fighter, d: Fighter, h: HitDef, dm: number, proj: Projectile | undefined, counter: number, before: Move | null, mt: number): void {
   if (kit(w, d) === 'bernd' && before?.script === 'lunch' && mt < LUNCH.at && d.k1 === 0) { d.k1 = 1; say(w, d, 'kit_ruined'); }
+  if (kit(w, a) === 'harry' && !proj && a.slot?.startsWith('spF')) pump(w, a, a.slot === 'spF+' ? PRICE.pump * 1.75 : PRICE.pump);
   // the sit-in: glued to the spot, and the friends sit down on top
   if (kit(w, a) === 'klaus' && !proj && a.slot === 'rage3') { d.stuck = Math.max(d.stuck, SITIN.stuck); for (const b of BUDDIES) spawnProj(w, a, b, 0, clamp(d.x + b.x * a.facing, -w.opts.wall + 0.4, w.opts.wall - 0.4), b.y); say(w, a, 'kit_sitin'); }
   void a; void h; void dm; void proj; void counter;
@@ -110,6 +112,8 @@ export function kitAfterHit(w: World, a: Fighter, d: Fighter, h: HitDef, dm: num
 /** a projectile of a system ended (landed or hit) */
 export function kitProj(w: World, p: Projectile): void {
   if (p.def.id === 'puddle') addHazard(w, 'puddle', clamp(p.x, -w.opts.wall + 0.3, w.opts.wall - 0.3), 0.5, p.owner, 600, 0);
+  // the rug is out: so is the money
+  if (p.def.id === 'rug') { const f = w.f[p.owner]; f.k2 = PRICE.min - f.k1; f.k1 = PRICE.min; say(w, f, 'kit_crash'); }
 }
 /** a threw d */
 export function kitThrow(w: World, a: Fighter, d: Fighter, id: string): void { void w; void a; void d; void id; }
@@ -136,6 +140,18 @@ export function tickKit(w: World, f: Fighter): void {
       }
       break;
     }
+    case 'harry': {
+      if (!f.k4) { f.k4 = 1; f.k1 = PRICE.start; }
+      const hold = run?.id.startsWith('harry.spd');
+      if (w.frame % PRICE.every === 0) {
+        // the chart: a random walk that likes to stay at the bottom; diamond hands do not let it fall
+        const stay = f.k1 <= PRICE.stuck && rand(w) < PRICE.stay;
+        let d = stay ? 0 : Math.round((rand(w) - 0.5) * PRICE.swing);
+        if (hold) d = Math.max(0, d);
+        const was = f.k1; f.k1 = clamp(f.k1 + d, PRICE.min, PRICE.max); f.k2 = f.k1 - was;
+      }
+      break;
+    }
     case 'klaus': {
       if (run?.id.startsWith('klaus.spd') && f.mt === run.total && f.k1 === 0) { f.k1 = 1; say(w, f, 'kit_glued'); }
       if (run?.id === 'klaus.x3' && f.mt === run.total && f.k1 === 1) { f.k1 = 0; say(w, f, 'kit_loose'); }
@@ -151,6 +167,7 @@ export function tickKit(w: World, f: Fighter): void {
   void rand; void addFrost; void addRage; void inCombo;
 }
 
+function pump(w: World, f: Fighter, n: number): void { const was = f.k1; f.k1 = clamp(f.k1 + n, PRICE.min, PRICE.max); f.k2 = f.k1 - was; say(w, f, 'kit_pump', f.k2); }
 /** the caught blow, stamped and sent back */
 function resubmission(dmg: number): ProjDef {
   return {

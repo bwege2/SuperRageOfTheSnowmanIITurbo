@@ -1,7 +1,7 @@
 // Checks of the playable roster (src/sim/moves/roster.ts, src/sim/kits.ts). Called by tools/test.ts.
 import { arena, D, IN, measure, PRESS } from './lab.ts';
 import { RAGE_MAX } from '../src/sim/consts.ts';
-import { GLUE, LUNCH, MANAGER, RESUBMIT } from '../src/sim/kits.ts';
+import { GLUE, LUNCH, MANAGER, PRICE, RESUBMIT } from '../src/sim/kits.ts';
 import { KITS, kitDef } from '../src/sim/moves/roster.ts';
 import { inNeutral, step } from '../src/sim/step.ts';
 import type { FighterDef, KitId, Slot, World } from '../src/sim/types.ts';
@@ -109,6 +109,29 @@ export function rosterChecks(ok: Ok): void {
     { // the sit-in glues the other one and the friends sit down on him
       const w = arena(d, D(), 1); w.f[0].rage = RAGE_MAX; run(w, 160, tap(0, PRESS.rage3!));
       ok(w.f[1].hp < D().maxHp - 1500, `klaus: the sit-in and the friends hurt (${Math.round(D().maxHp - w.f[1].hp)})`);
+    }
+  }
+
+  // ---- Harry
+  if (has('harry')) {
+    const d = kitDef('harry');
+    { // the price moves every second, from the simulation's own dice, and his damage follows it
+      const w = arena(d, D(), 3); const seen = new Set<number>(); for (let i = 0; i < 1200; i++) { step(w, 0, 0); seen.add(w.f[0].k1); }
+      ok(seen.size > 5 && [...seen].every((p) => p >= PRICE.min && p <= PRICE.max), `harry: the price moves within its range (${seen.size} prices)`);
+      const hit = (price: number) => { const u = arena(d, D(), 1); u.f[0].k4 = 1; u.f[0].k1 = price; run(u, 30, tap(0, IN.RA)); return D().maxHp - u.f[1].hp; };
+      ok(hit(1600) > hit(600) * 2.4, `harry: damage follows the price (${hit(1600)} / ${hit(600)})`);
+    }
+    { // the pump raises it, the rug pull crashes it
+      const w = arena(d, D(), 2); w.f[0].k4 = 1; w.f[0].k1 = 1000; run(w, 30, tap(1, PRESS.spF!));
+      ok(w.f[0].k1 >= 1100, `harry: a pump that hits raises the price (${w.f[0].k1})`);
+      const v = arena(d, D(), 2); v.f[0].rage = RAGE_MAX; v.f[0].k4 = 1; v.f[0].k1 = 1500; run(v, 160, tap(0, PRESS.rage3!));
+      ok(v.f[1].hp < D().maxHp - 2000 && v.f[0].k1 <= PRICE.min + 150, `harry: the rug pull hits and the price crashes (${Math.round(D().maxHp - v.f[1].hp)}, ${v.f[0].k1})`);
+      const j = arena(d, D(), 2); j.f[0].rage = RAGE_MAX; step(j, PRESS.rage3!, 0); let n = 0; while (!j.proj.some((p) => p.def.id === 'rug') && n++ < 200) step(j, 0, 0); run(j, 80, 0, (i) => (i < 3 ? IN.U : 0)); ok(j.f[1].hp === D().maxHp, `harry: a jump avoids the rug (${Math.round(D().maxHp - j.f[1].hp)})`);
+    }
+    { // HODL: holds three hits and the price does not fall
+      const w = arena(d, D(), 1); w.f[0].k4 = 1; w.f[0].k1 = 900; let low = 900;
+      run(w, 150, (i) => (i < 140 ? PRESS.spD! : 0), (i) => (i % 30 === 5 ? IN.RA : 0)); for (let i = 0; i < 1; i++) low = Math.min(low, w.f[0].k1);
+      ok(w.f[0].k1 >= 900, `harry: HODL keeps the price from falling (${w.f[0].k1})`);
     }
   }
 
