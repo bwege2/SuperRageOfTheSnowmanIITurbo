@@ -110,7 +110,7 @@ export class ClimateView {
     for (const e of this.mats.values()) e.m.color.copy(e.c).lerp(SLUSH, grey * 0.45);
     this.glitter.size = 0.07 + 0.06 * Math.abs(Math.sin(time * 5.3)); this.glitter.opacity = (0.55 + 0.45 * Math.sin(time * 8.1)) * (1 - grey);
     if (this.foehn) { this.foehn.group.visible = !hide; this.foehn.setWind(w.wind, time); this.foehn.update(time); }
-    if (this.sleet) { this.shower = Math.max(0, this.shower - dt * 0.6); this.sleet.group.visible = !hide; this.sleet.setStrength(0.35 + 0.65 * this.shower); this.sleet.update(time); }
+    if (this.sleet) { this.shower = Math.max(0, this.shower - dt * 0.6); this.sleet.group.visible = !hide; this.sleet.setStrength(0.55 + 0.45 * this.shower); this.sleet.update(time); }
     if (this.shaft) {
       const k = Math.min(1, w.holeV / SUNHOLE.extra * 1.5 + 0.25), flick = 0.92 + 0.08 * Math.sin(time * 1.7);
       this.shaftMat.forEach((m, i) => { m.opacity = (i < 2 ? 0.2 : 0.22) * k * flick; }); this.shaft.visible = !hide;
