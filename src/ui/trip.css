@@ -283,3 +283,5 @@
 /* the next stop is a card of its own above the choices, so it does not get mixed up with the names on the map */
 .tm-next { background:linear-gradient(160deg,rgba(255,61,110,.22),transparent 55%), rgba(11,15,34,.94); padding:calc(var(--u)*1) calc(var(--u)*1.8) calc(var(--u)*1.2); border:calc(var(--u)*.45) solid var(--coal); box-shadow:0 0 0 calc(var(--u)*.3) #fff, calc(var(--u)*.9) calc(var(--u)*1) 0 rgba(0,0,0,.45); }
 .tm-next em { background:none; padding:0; opacity:.85; }
+/* trophies won by losing ("that was quick") popped up right over the countdown of the continue screen: there they sit on the picture */
+.ui:has(.scr.tcont:not(.is-under):not(.bye)) .toasts { right:auto; left:7%; top:9%; align-items:flex-start; }
