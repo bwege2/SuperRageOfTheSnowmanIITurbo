@@ -28,6 +28,16 @@ const TIPS: T[] = [
 export const tip = (): string => t(pickOne(TIPS));
 
 export const NEWS: T[] = [
+  // part 2: it is March now
+  tr('March: winter declared "over", winter has not been informed', 'März: Winter für „beendet“ erklärt, Winter wurde nicht informiert'),
+  tr('Easter decoration up since January, Christmas lights still up, neighbours call it a strategy', 'Osterdeko hängt seit Januar, Lichterkette auch noch, Nachbarn nennen es Strategie'),
+  tr('Ski resort promises snow guarantee, guarantees are now made of plastic', 'Skigebiet verspricht Schneegarantie, Garantie ist jetzt aus Kunststoff'),
+  tr('Glacier retreats another 40 metres, files complaint', 'Gletscher zieht sich weitere 40 Meter zurück und legt Beschwerde ein'),
+  tr('Easter Bunny demands four-day week, has a one-day week', 'Osterhase fordert Vier-Tage-Woche, hat eine Ein-Tage-Woche'),
+  tr('Sequel announced: same snowman, more hats, new number', 'Fortsetzung angekündigt: gleicher Schneemann, mehr Hüte, neue Zahl'),
+  tr('Train to the north cancelled, replacement bus is a snowman with wheels', 'Zug in den Norden fällt aus, Ersatzbus ist ein Schneemann mit Rädern'),
+  tr('Study: sequels are 4 % faster, mostly because of the word TURBO', 'Studie: Fortsetzungen sind 4 % schneller, hauptsächlich wegen des Wortes TURBO'),
+  tr('Climate summit moved to the glacier "while it still exists"', 'Klimagipfel auf den Gletscher verlegt, „solange es ihn noch gibt“'),
   tr('BREAKING: Snowman arrested for possession of ice', 'EILMELDUNG: Schneemann wegen Besitzes von Eis verhaftet'),
   tr('Carrot prices at record high, noses downsized', 'Möhrenpreise auf Rekordhoch, Nasen werden kleiner'),
   tr('Santa relocates workshop to a country without Christmas', 'Weihnachtsmann verlegt Werkstatt in ein Land ohne Weihnachten'),
