@@ -157,10 +157,15 @@ Höchstens zwei Helfer arbeiten gleichzeitig, jeder an eigenen Dateien.
 | Welle | Wann | Helfer 1 | Helfer 2 |
 |---|---|---|---|
 | 1 | Abend | M2 Kader mit eigenen Systemen ✔ | M5 Bühnen (Vorstadt im März, Skigebiet, Gletscher, Osterfeuer), Boden kann tauen ✔ |
-| 2 | Nacht | M3 Tauwetter in der Simulation | M6 Steuerungen (Classic, Modern, Schneemann) und Touch |
-| 3 | Nacht/Morgen | M4 Die Reise nach Norden | M7 Replays, Zuschauen, Ränge; Skihalle und Tiefkühllager |
-| – | Vormittag | Zusammenbau, Feinschliff, Testlauf wie ein neuer Spieler, Werbefilm, itch-Seite | |
+| 2 | Nacht | M3 Tauwetter in der Simulation ✔ | M6 Steuerungen (Classic, Modern, Schneemann) und Touch ✔ |
+| 3 | Nacht | M4 Die Reise nach Norden ✔ | M7 Replays, Ränge, Osterstand-Lobby, Zuschauen ✔; Skihalle und Tiefkühllager ✔ |
+| 4 | Nacht | Vorspann „Was bisher geschah“ und Demo-Modus am Titelbild ✔ | Testlauf wie ein neuer Spieler mit Fehlerjagd |
+| 5 | Nacht/Morgen | Computer-KI nutzt Kritische Masse und die eigenen Systeme; eigene Bilder für Reise-Ereignisse und Enden | |
+| – | Vormittag | Feinschliff, Bilder für die itch-Seite | |
 
-Schon dazwischen erledigt: Patch Notes, Season Pass, Schalter „Remastered“, Wetterbericht statt Kommentator, Schnee-TV im März.
+Schon dazwischen erledigt:
+- Patch Notes, Season Pass, Schalter „Remastered“
+- Wetterbericht statt Kommentator, Schnee-TV im März
+- README und itch-Text für Teil 2
 
 Musik danach zusammen mit bwege2.
