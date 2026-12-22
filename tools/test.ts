@@ -13,6 +13,7 @@ import { cloneWorld, createWorld, hashWorld } from '../src/sim/world.ts';
 import { rosterChecks } from './rostertest.ts';
 import { schemeChecks } from './schemetest.ts';
 import { tripChecks } from './triptest.ts';
+import { thawChecks } from './thawtest.ts';
 
 let pass = 0; const fails: string[] = [];
 const ok = (c: unknown, name: string) => { if (c) pass++; else fails.push(name); };
@@ -223,6 +224,8 @@ rosterChecks(ok);
 schemeChecks(ok);
 // --------------------------------------------------------------------------- the trip north
 tripChecks(ok);
+// --------------------------------------------------------------------------- thaw, kinds of snow, weather, Critical Mass (M3)
+thawChecks(ok);
 void buildDef;
 console.log(`${pass} checks passed, ${fails.length} failed`);
 for (const f of fails.slice(0, 60)) console.log('  ✗ ' + f);
