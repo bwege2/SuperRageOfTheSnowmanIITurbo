@@ -1,0 +1,83 @@
+// Checks of the playable roster (src/sim/moves/roster.ts, src/sim/kits.ts). Called by tools/test.ts.
+import { arena, D, IN, measure, PRESS } from './lab.ts';
+import { RAGE_MAX } from '../src/sim/consts.ts';
+import { LUNCH, RESUBMIT } from '../src/sim/kits.ts';
+import { KITS, kitDef } from '../src/sim/moves/roster.ts';
+import { inNeutral, step } from '../src/sim/step.ts';
+import type { FighterDef, KitId, Slot, World } from '../src/sim/types.ts';
+import { cloneWorld, createWorld, hashWorld } from '../src/sim/world.ts';
+
+type Ok = (c: unknown, name: string) => void;
+const run = (w: World, n: number, a: number | ((i: number) => number) = 0, b: number | ((i: number) => number) = 0) => { for (let i = 0; i < n; i++) step(w, typeof a === 'function' ? a(i) : a, typeof b === 'function' ? b(i) : b); };
+const tap = (at: number, bits: number) => (i: number) => (i === at ? bits : 0);
+const SPECIALS: Slot[] = ['spN', 'spF', 'spD', 'spB', 'spN+', 'spF+', 'spD+', 'spB+', 'rage3'];
+/** does pressing the buttons of `s` start exactly that move */
+function starts(d: FighterDef, s: Slot): boolean {
+  const w = arena(d, D(), 1.6, { training: true }); w.f[0].frost = 6000; w.f[0].rage = RAGE_MAX;
+  for (let i = 0; i < 3; i++) { step(w, i === 0 ? PRESS[s]! : 0, 0); if (w.f[0].slot === s || (w.f[0].state === 'attack' && d.moves[w.f[0].slot!]?.id === d.moves[s]!.id)) return true; }
+  return false;
+}
+/** the move runs to its end and the fighter is free again */
+function finishes(d: FighterDef, s: Slot, dist = 1.6): boolean {
+  const w = arena(d, D(), dist, { training: true }); w.f[0].frost = 6000; w.f[0].rage = RAGE_MAX;
+  step(w, PRESS[s]!, 0); let n = 0;
+  while (n++ < 900 && !(inNeutral(w.f[0]) && !w.freeze && !w.cine && n > 2)) step(w, 0, 0);
+  return n < 900;
+}
+
+export function rosterChecks(ok: Ok): void {
+  // ---- every character: every special comes from its buttons, runs to the end, and the fight is deterministic
+  for (const id of KITS) {
+    const d = kitDef(id);
+    ok(d.kit === id, `${id}: has its system`);
+    for (const s of SPECIALS) if (d.moves[s]) { ok(starts(d, s), `${id}/${s} ${d.moves[s]!.name} starts from its buttons`); ok(finishes(d, s), `${id}/${s} ${d.moves[s]!.name} finishes`); }
+    for (const [s, m] of Object.entries(d.moves)) ok(m!.total > 0 && m!.total < 400, `${id}/${s} has a sane length (${m!.total})`);
+    // random buttons from both sides, against the snowman and against itself: valid, never stuck, same inputs = same world
+    for (const foe of [D(), kitDef(id)]) {
+      let seed = 3 + id.length; const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296;
+      const mk = () => createWorld([kitDef(id), foe], { time: 0 }, 9), w = mk(), v = mk(), ins: [number, number][] = [];
+      let a = 0, b = 0, bad = '', stuck = 0, mx = 0, snap: World | null = null;
+      for (let i = 0; i < 2400; i++) {
+        if (rnd() < 0.2) a = Math.floor(rnd() * 16384); if (rnd() < 0.2) b = Math.floor(rnd() * 16384); if (rnd() < 0.4) a &= 15; if (rnd() < 0.4) b &= 15; if (i % 500 > 380) a = b = 0;
+        ins.push([a, b]); step(w, a, b);
+        for (const f of w.f) if (!Number.isFinite(f.x + f.y + f.hp + f.frost + f.rage + f.k1 + f.k2 + f.k3 + f.k4) || f.y < -0.001 || Math.abs(f.x) > 7.6) bad = `${f.state} ${f.slot} x=${f.x} y=${f.y} hp=${f.hp}`;
+        if (w.cine || w.freeze || w.phase !== 'fight') stuck = 0; else { stuck = w.f.some((f) => inNeutral(f) || f.state === 'air') ? 0 : stuck + 1; mx = Math.max(mx, stuck); }
+        if (i === 1100) snap = cloneWorld(w);
+      }
+      const name = `${id} vs ${foe.kit ?? 'snowman'}`;
+      ok(!bad, `state stays valid (${name}): ${bad}`); ok(mx < 420, `nobody is stuck (${name}): ${mx} frames`);
+      for (const [x, y] of ins) step(v, x, y); ok(hashWorld(v) === hashWorld(w), `deterministic (${name})`);
+      for (let i = 1101; i < ins.length; i++) step(snap!, ins[i][0], ins[i][1]); ok(hashWorld(snap!) === hashWorld(w), `snapshot continues identically (${name})`);
+    }
+  }
+  const has = (id: KitId) => KITS.includes(id);
+
+  // ---- Bernd
+  if (has('bernd')) {
+    const d = kitDef('bernd');
+    { // lunch: time stops, he gets 5 percent back, once per round
+      const w = arena(d, D(), 3); w.f[0].hp = d.maxHp * 0.5; const hp = w.f[0].hp, timer = w.timer;
+      run(w, LUNCH.at + 1, tap(0, PRESS.spN!));
+      ok(w.freeze > LUNCH.freeze - 5, `bernd: the lunch stops time (${w.freeze})`);
+      run(w, LUNCH.freeze + 80);
+      ok(Math.abs(w.f[0].hp - hp - d.maxHp * LUNCH.heal) < 2, `bernd: lunch heals 5 percent (${Math.round(w.f[0].hp - hp)})`);
+      ok(w.timer === timer || w.opts.time === 0, 'bernd: the clock stands still during lunch');
+      run(w, 2, tap(0, PRESS.spN!)); ok(w.f[0].state !== 'attack', 'bernd: only one lunch per round');
+    }
+    { // a hit during the 30 frames before the bite ruins it
+      const w = arena(d, D(), 1); run(w, 4, tap(0, PRESS.spN!), tap(0, IN.LA));
+      run(w, 60); ok(w.f[0].k1 === 1 && w.freeze === 0, 'bernd: hit before the bite, the lunch is gone');
+    }
+    { // resubmission: catch a blow, it comes back three seconds later and cannot be blocked
+      const w = arena(d, D(), 1); run(w, 20, tap(0, PRESS.spD!), tap(5, IN.RA));
+      ok(w.f[0].k2 > 0 && w.f[0].k3 > 0, `bernd: resubmission catches the blow (${w.f[0].k2})`);
+      const hp = w.f[1].hp; run(w, RESUBMIT.delay + 60, 0, IN.R);
+      ok(w.f[1].hp < hp - 200, `bernd: the caught blow comes back through the guard (${Math.round(hp - w.f[1].hp)})`);
+    }
+    { // the application is a throw: it goes through the guard, a jump avoids it
+      ok(measure(d, D(), 'spF', 1, IN.R).dmg > 1000, 'bernd: the application goes through the guard');
+      const w = arena(d, D(), 1); run(w, 20, tap(4, PRESS.spF!), tap(0, IN.U)); ok(w.f[1].state !== 'thrown', 'bernd: the application misses somebody who jumps');
+    }
+    ok(d.jumpV < D().jumpV * 0.85, 'bernd: jumps like a filing cabinet');
+  }
+}

@@ -21,7 +21,9 @@ export type BossId = 'steve' | 'guenther' | 'bunny' | 'santa' | 'sun' | 'ruprech
 export type StageId = 'yard' | 'market' | 'factory' | 'summit' | 'basement' | 'training' | 'shop' | 'suburb' | 'ski' | 'glacier' | 'easter';
 export type ProjectileId =
   | 'snowball' | 'carrot' | 'rocket' | 'gift' | 'elf' | 'parcel' | 'egg' | 'salt' | 'paper' | 'bottle' | 'flame'
-  | 'sunflare' | 'jet' | 'tool' | 'coin' | 'stamp' | 'glue' | 'heart' | 'bomb' | 'sock';
+  | 'sunflare' | 'jet' | 'tool' | 'coin' | 'stamp' | 'glue' | 'heart' | 'bomb' | 'sock'
+  // the playable roster of part 2
+  | 'plane' | 'star' | 'ringlight' | 'banner' | 'carpet' | 'fan' | 'buddy' | 'manager' | 'hollow' | 'report';
 
 /** Uniforms shared by all materials of one character. Game code animates them. */
 export interface FxUniforms {

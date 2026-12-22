@@ -1,6 +1,7 @@
 // Move list with inputs and frame data, read directly from the data the simulation uses.
 import { t, tr, type T } from '../../game/lang.ts';
 import { partName } from '../../game/catalog.ts';
+import { SYSTEM } from '../../game/roster.ts';
 import type { FighterDef, Move, Slot } from '../../sim/types.ts';
 import { app, type Screen } from '../app.ts';
 import { div, h, rich, span } from '../dom.ts';
@@ -9,6 +10,7 @@ import { div, h, rich, span } from '../dom.ts';
 export const SLOT_INPUT: Partial<Record<Slot, string>> = {
   stL: '{LA}', crL: '{D} + {LA}', airL: '{U} {LA}', stH: '{RA}', crH: '{D} + {RA}', fwH: '{F} + {RA}', airH: '{U} {RA}', stB: '{BA}', crB: '{D} + {BA}', airB: '{U} {BA}',
   spN: '{SP}', spF: '{F} + {SP}', spD: '{D} + {SP}', spB: '{B} + {SP}', impact: '{IM}', throw: '{TH}', rage1: '{D} + {RG}', rage3: '{RG}', taunt: '{TAUNT}',
+  'spN+': '{PA} + {SP}', 'spF+': '{PA} + {F} + {SP}', 'spD+': '{PA} + {D} + {SP}', 'spB+': '{PA} + {B} + {SP}',
 };
 const ORDER: Slot[] = ['stL', 'crL', 'airL', 'stH', 'crH', 'fwH', 'airH', 'stB', 'crB', 'airB', 'spN', 'spF', 'spD', 'spB'];
 const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
@@ -43,12 +45,14 @@ const COMBOS: [string, T][] = [
 export function moveScreen(d: FighterDef, o: { tab?: number } = {}): Screen {
   let tab = o.tab ?? 0; const body = div('mv-body'), tabs = [t(tr('Basics', 'Grundlagen')), t(tr('Arms', 'Arme')), t(tr('Specials', 'Spezial')), 'Combos'].map((n, i) => h('button', { class: 'tab', click: () => show(i) }, n));
   const draw = (slots: Slot[]) => div('mv-list', head(), ...slots.flatMap((s) => (d.moves[s] ? [moveRow(d.moves[s]!, s)] : [])));
-  const L = d.loadout;
+  const L = d.loadout, sys = d.kit ? SYSTEM[d.kit] : undefined;
+  // a roster character throws no snowball and has no arm finisher: those two lines are about the snowman
+  const rules = d.kit ? RULES.filter(([k]) => k !== '{B} + {SP}' && k !== '{RG}') : RULES;
   const show = (i: number) => {
     tab = (i + tabs.length) % tabs.length; tabs.forEach((b, k) => b.classList.toggle('on', k === tab));
-    body.replaceChildren(tab === 0 ? div('mv-list rules', ...RULES.map(([k, x]) => div('rule', div('mv-in', rich(k)), h('p', null, rich(t(x)))))) : tab === 1 ? draw(ORDER.slice(0, 10)) : tab === 2 ? draw([...ORDER.slice(10), 'rage1', 'rage3', 'impact', 'throw']) : div('mv-list rules', ...COMBOS.map(([k, x]) => div('rule wide', div('mv-in', rich(k)), h('p', null, t(x))))));
+    body.replaceChildren(tab === 0 ? div('mv-list rules', ...(sys ? [div('rule kit-sys', div('mv-in', t(sys.name)), h('p', null, rich(t(sys.text))))] : []), ...rules.map(([k, x]) => div('rule', div('mv-in', rich(k)), h('p', null, rich(t(x)))))) : tab === 1 ? draw(ORDER.slice(0, 10)) : tab === 2 ? div('mv-specials', sys ? div('mv-sys', h('b', null, t(sys.name)), ' ', rich(t(sys.text))) : null, draw([...ORDER.slice(10), ...(d.kit ? (['spN+', 'spF+', 'spD+', 'spB+'] as Slot[]) : []), 'rage1', 'rage3', 'impact', 'throw'])) : div('mv-list rules', ...COMBOS.map(([k, x]) => div('rule wide', div('mv-in', rich(k)), h('p', null, t(x))))));
   };
   show(tab);
-  const s: Screen = { el: div('scr moves', div('panel big', div('tabs', ...tabs), d.boss ? null : div('mv-parts', `${t(partName('arm', L.armL))} · ${t(partName('arm', L.armR))} · ${t(partName('head', L.head))} · ${t(partName('base', L.base))} · ${t(partName('back', L.back))}`), body)), back: () => app.close(s), nav: (n) => { if (n === 'prev' || n === 'left') { show(tab - 1); return true; } if (n === 'next' || n === 'right') { show(tab + 1); return true; } if (n === 'up' || n === 'down') { body.scrollBy({ top: (n === 'down' ? 1 : -1) * body.clientHeight * 0.3, behavior: 'smooth' }); return true; } return false; } };
+  const s: Screen = { el: div('scr moves', div('panel big', div('tabs', ...tabs), d.boss || d.kit ? null : div('mv-parts', `${t(partName('arm', L.armL))} · ${t(partName('arm', L.armR))} · ${t(partName('head', L.head))} · ${t(partName('base', L.base))} · ${t(partName('back', L.back))}`), body)), back: () => app.close(s), nav: (n) => { if (n === 'prev' || n === 'left') { show(tab - 1); return true; } if (n === 'next' || n === 'right') { show(tab + 1); return true; } if (n === 'up' || n === 'down') { body.scrollBy({ top: (n === 'down' ? 1 : -1) * body.clientHeight * 0.3, behavior: 'smooth' }); return true; } return false; } };
   return s;
 }

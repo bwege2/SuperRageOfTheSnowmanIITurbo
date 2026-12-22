@@ -500,3 +500,22 @@ Mass 12400, damage x0.86, walks 3.0 m/s, traits: catalog
 | PA+SP | Bulk Discount | `ruprecht.sp+` | 11 | 21 | 23 | 2800 | mid | - | - | projectile |
 | → PA+SP | Subscription | `ruprecht.spf+` | 20 | 4 | 31 | 1800 | - | - | - | grab |
 | ↓ RG | EVERYTHING MUST GO | `ruprecht.rage` | 12 | 61 | 32 | 3900 | mid | - | - | invincible 1-14 all, projectile |
+
+## Playable roster (versus)
+
+The start roster with their own systems (`src/sim/kits.ts`, `src/sim/moves/roster.ts`). Normals not listed come from the part-1 build or the boss table above. Damage before the system multiplies it.
+
+### Bernd
+
+Mass 10300, walks 3.0 m/s, jump 0.172
+
+| Input | Move | clip id | Startup | Active | Recovery | Damage | Level | Hit / block | Hit box (m) | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SP | Lunch Break | `bernd.spn` | - | - | 56 | - | - | - | - |  |
+| → SP | Application | `bernd.spf` | 9 | 3 | 35 | 1650 | - | - | - | moves 0.5 m, grab |
+| ↓ SP | Resubmission | `bernd.spd` | - | - | 44 | - | - | - | - |  |
+| ← SP | Form 27B | `bernd.spb` | 16 | 1 | 27 | 640 | mid | - | - | projectile |
+| → PA+SP | In Triplicate | `bernd.spf+` | 7 | 4 | 36 | 2250 | - | - | - | moves 0.5 m, grab |
+| ← PA+SP | Form 27B/6 | `bernd.spb+` | 14 | 11 | 26 | 1280 | mid | - | - | projectile |
+| RG (full) | Application Denied | `bernd.rage3` | 10 | 31 | 36 | 1860 | mid | - | - | invincible 1-16 all, projectile |
+| counter hit of the stance | Filed | `bernd.x1` | - | - | 40 | - | - | - | - |  |

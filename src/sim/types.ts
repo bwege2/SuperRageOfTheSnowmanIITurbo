@@ -66,6 +66,8 @@ export interface HitDef {
   unblockable?: boolean;
   /** starts the cinematic */
   cine?: string;
+  /** frost taken from the defender and given to the attacker (half of it when blocked) */
+  frost?: number;
 }
 
 export type Slot =
@@ -87,7 +89,8 @@ export interface CancelDef {
   until?: number;
 }
 
-export type ProjKind = 'linear' | 'arc' | 'ground' | 'homing' | 'beam' | 'static' | 'boomerang';
+/** held: stays in front of its owner as long as his move runs (a banner, a phone on a stick) */
+export type ProjKind = 'linear' | 'arc' | 'ground' | 'homing' | 'beam' | 'static' | 'boomerang' | 'held';
 export interface ProjDef {
   id: string;
   model: ProjectileId | 'none';
@@ -113,6 +116,12 @@ export interface ProjDef {
   bounce?: number;
   /** area that appears when it ends: radius */
   blast?: number;
+  /** appears above the opponent instead of in front of the owner (x is then ignored) */
+  atFoe?: boolean;
+  /** follows the opponent sideways during its first frames */
+  track?: number;
+  /** a charged move picks one of these by the charge level, without growing */
+  alt?: ProjDef[];
 }
 
 export interface Cue {
@@ -166,7 +175,7 @@ export interface Move {
   /** counter stance: catches strikes on [from, to] and answers with the move in this slot */
   counter?: { from: number; to: number; into: Slot; reflect?: boolean };
   /** throw box reach, for throws and command grabs */
-  grab?: { from: number; to: number; range: number; dmg: number; back?: boolean; air?: boolean; id: string };
+  grab?: { from: number; to: number; range: number; dmg: number; back?: boolean; air?: boolean; id: string; fx?: VfxKind; word?: string };
   /** screen freeze at the start (Rage moves) */
   flash?: number;
   /** special behaviour implemented in step.ts */
@@ -197,8 +206,13 @@ export interface Mods {
   elfHelper: number; regen: number; superDmg: number; chipTaken: number; firstHit: number; coffee: number;
 }
 
+/** the seven of the start roster who are played with their own system (src/sim/kits.ts) */
+export type KitId = 'bernd' | 'karen' | 'harry' | 'frostine' | 'klaus' | 'steve' | 'bunny';
+
 export interface FighterDef {
   key: string;
+  /** playable character with an own system; the computer opponents of the arena have none */
+  kit?: KitId;
   name: string;
   /** exactly one of these decides the looks */
   costume?: CostumeId | null;
@@ -216,7 +230,7 @@ export interface FighterDef {
   mods: Mods;
   traits: Trait[];
   /** what the computer player should know about unusual move sets */
-  hints?: { zone?: Slot[]; ender?: Slot[]; anti?: Slot; approach?: Slot[]; heal?: Slot };
+  hints?: { zone?: Slot[]; ender?: Slot[]; anti?: Slot; approach?: Slot[]; heal?: Slot; /** up close: command grabs and the like (roster only) */ close?: Slot[] };
 }
 
 export type StateId =
@@ -280,6 +294,10 @@ export interface Fighter {
   wake: number;
   /** scratch values for traits */
   g1: number; g2: number; g3: number; phase: number;
+  /** state of the own system of a playable character, see src/sim/kits.ts */
+  k1: number; k2: number; k3: number; k4: number;
+  /** frames without specials and Rage moves (reported), frames glued to the floor (no walking, dashing, jumping) */
+  mute: number; stuck: number;
   revived: boolean;
   stats: Stats;
 }
@@ -300,7 +318,8 @@ export interface Projectile {
 
 export interface Pile { uid: number; x: number; amt: number; owner: 0 | 1; t: number }
 /** Dangerous area on the floor (salt, fire, glue). */
-export interface Hazard { uid: number; kind: 'salt' | 'fire' | 'glue' | 'oil'; x: number; w: number; owner: 0 | 1; t: number; life: number; dps: number }
+/** brine: melts the snow of the other one, puddle: glues whoever steps in, nose: a stolen nose, its owner wants it back */
+export interface Hazard { uid: number; kind: 'salt' | 'fire' | 'glue' | 'oil' | 'brine' | 'puddle' | 'nose'; x: number; w: number; owner: 0 | 1; t: number; life: number; dps: number }
 
 export type GameEvent =
   | { e: 'swing'; who: 0 | 1; move: string; sfx?: SfxName }

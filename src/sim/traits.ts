@@ -4,6 +4,7 @@ import { addFrost, addPile, addRage, beginMove, defOf, endProj, heal, hurt, inCo
 import type { Fighter, HitDef, ProjDef, Projectile, World } from './types.ts';
 import { RAGE } from './consts.ts';
 import { FOE_PROJ } from './moves/bosses.ts';
+import { tickKit } from './kits.ts';
 
 const say = (w: World, f: Fighter, id: string, v?: number) => { w.events.push({ e: 'trait', who: f.id, id, v }); };
 
@@ -50,6 +51,7 @@ export function tickTraits(w: World, f: Fighter) {
   }
   if (f.state === 'attack' && mv?.script && f.hitstop === 0) scripts(w, f, o, mv.script, mv.first);
   if (d.mods.elfHelper && w.frame % 360 === (f.id ? 180 : 0) && f.hp > 0 && !inCombo(f)) { spawnProj(w, f, helperBall); say(w, f, 'elfhelper'); }
+  tickKit(w, f);
   if (!d.traits.length || f.hp <= 0) return;
 
   for (const t of d.traits) switch (t) {

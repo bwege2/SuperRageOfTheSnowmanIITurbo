@@ -8,6 +8,7 @@ import { CINES } from './cines.ts';
 import { IN } from './types.ts';
 import type { Box, Btn, Fighter, FighterDef, GameEvent, HitDef, Move, On, ProjDef, Projectile, Slot, StateId, World } from './types.ts';
 import { hitTraits, projTraits, randomGift, tickTraits } from './traits.ts';
+import { isGlued, kitAfterHit, kitAllows, kitBreak, kitCounter, kitDmg, kitPush, kitShield, kitSlop, kitSlot, kitSpeed, kitThrow, throwable } from './kits.ts';
 
 // indices into Fighter.age / dirs
 export const I = { LA: 0, RA: 1, BA: 2, SP: 3, TH: 4, IM: 5, PA: 6, RG: 7, DASH: 8, TAUNT: 9 } as const;
@@ -20,6 +21,8 @@ export function rand(w: World): number {
   return w.rng / 4294967296;
 }
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+/** a stolen nose: no frost comes back until it is picked up again. Frames of being glued after stepping into a puddle */
+export const NOSE_GONE = 90000, GLUE_STEP = 60;
 const emit = (w: World, e: GameEvent) => { w.events.push(e); };
 export const other = (w: World, f: Fighter) => w.f[(1 - f.id) as 0 | 1];
 export const defOf = (w: World, f: Fighter) => w.defs[f.id];
@@ -116,7 +119,7 @@ function moveX(w: World, f: Fighter, dx: number): number {
 }
 function massSpeed(w: World, f: Fighter): number {
   const m = clamp(f.hp / defOf(w, f).maxHp, 0, 1);
-  return (MASS.speedLow + (MASS.speedHigh - MASS.speedLow) * m) * (f.slow > 0 ? 0.72 : 1) * (1 + f.phase * 0.12);
+  return (MASS.speedLow + (MASS.speedHigh - MASS.speedLow) * m) * (f.slow > 0 ? 0.72 : 1) * (1 + f.phase * 0.12) * (defOf(w, f).kit ? kitSpeed(w, f) : 1);
 }
 function startPush(f: Fighter, dist: number, dir: 1 | -1, n = PUSH_FRAMES) { f.pushD = dist * dir; f.pushN = n; f.pushK = 0; }
 function tickPush(w: World, f: Fighter) {
@@ -137,6 +140,7 @@ export function beginMove(w: World, f: Fighter, slot: Slot, o: { od?: boolean; f
   const d = defOf(w, f);
   const mv = d.moves[slot];
   if (!mv) return false;
+  if (d.kit && !kitAllows(w, f, slot)) return false;
   const c = mv.cost;
   if (c && !o.free) {
     if (c.rage) { if (!w.opts.training && f.rage < c.rage) return false; if (!w.opts.training) f.rage -= c.rage; }
@@ -169,6 +173,9 @@ function startSpecial(w: World, f: Fighter): boolean {
   const d = defOf(w, f);
   let s = slotFor(f, I.SP);
   if (s === 'spN' && f.noseless > 0) s = 'spB';
+  // reported: no specials for a while
+  if (f.mute > 0) { if (f.age[I.SP] === 0) emit(w, { e: 'state', who: f.id, s: 'empty', x: f.x, y: f.y + 1 }); return false; }
+  if (d.kit) s = kitSlot(w, f, s);
   const od = held(f, IN.PA) || f.age[I.PA] <= 2;
   const plus = `${s}+` as Slot;
   if (od && d.moves[plus] && f.burnout === 0 && f.frost > 0) { if (beginMove(w, f, plus, { od: true })) { use(f, I.SP); use(f, I.PA); return true; } }
@@ -179,6 +186,7 @@ function startSpecial(w: World, f: Fighter): boolean {
 }
 function startRage(w: World, f: Fighter): boolean {
   const d = defOf(w, f), down = (f.dirs[I.RG] & IN.D) !== 0, full = f.rage >= RAGE_MAX || w.opts.training;
+  if (f.mute > 0) return false;
   if (full && !down && d.moves.rage3 && beginMove(w, f, 'rage3')) { use(f, I.RG); return true; }
   if (d.moves.rage1 && beginMove(w, f, 'rage1')) { use(f, I.RG); return true; }
   return false;
@@ -195,7 +203,7 @@ export function startRush(w: World, f: Fighter, cost: number): boolean {
 
 /** ground actions out of a neutral state. Returns true if something was started. */
 function act(w: World, f: Fighter, buf: number): boolean {
-  const d = defOf(w, f), glued = d.traits.includes('glued');
+  const d = defOf(w, f), glued = isGlued(w, f);
   if (f.age[I.RG] <= buf && startRage(w, f)) return true;
   if (f.age[I.SP] <= buf && startSpecial(w, f)) return true;
   if (f.age[I.IM] <= buf && f.burnout === 0 && f.frost > 0 && beginMove(w, f, 'impact')) { use(f, I.IM); return true; }
@@ -236,7 +244,7 @@ function neutral(w: World, f: Fighter, buf: number) {
   const back = held(f, backBit(f)), fwd = held(f, fwdBit(f));
   if (back && threatened(w, f) && w.phase === 'fight') { st('guard'); return; }
   if (f.crouch) { st('crouch'); return; }
-  if ((back || fwd) && !d.traits.includes('glued') && w.phase === 'fight') {
+  if ((back || fwd) && !isGlued(w, f) && w.phase === 'fight') {
     st(fwd ? 'walkF' : 'walkB');
     const ramp = f.t === 0 ? 0.6 : 1;
     moveX(w, f, (fwd ? d.walkF : -d.walkB) * f.facing * massSpeed(w, f) * d.mods.walk * ramp);
@@ -278,7 +286,7 @@ function tryCancel(w: World, f: Fighter, mv: Move): boolean {
     emit(w, { e: 'state', who: f.id, s: 'jump', x: f.x, y: 0 });
     return true;
   }
-  if (ok(c.rush, f) && f.age[I.DASH] <= buf && !(f.dirs[I.DASH] & backBit(f)) && !defOf(w, f).traits.includes('glued') && startRush(w, f, FROST.rushCancel)) { other(w, f).comboRush = true; return true; }
+  if (ok(c.rush, f) && f.age[I.DASH] <= buf && !(f.dirs[I.DASH] & backBit(f)) && !isGlued(w, f) && startRush(w, f, FROST.rushCancel)) { other(w, f).comboRush = true; return true; }
   if (c.chain && ok(c.chainOn ?? 'contact', f)) {
     for (const i of [I.RA, I.BA, I.LA]) {
       if (f.age[i] > buf) continue;
@@ -305,14 +313,16 @@ function moveFrame(w: World, f: Fighter, mv: Move) {
   if (mv.jump && m === mv.jump.f) { f.vy = mv.jump.vy; f.vx = mv.jump.vx * f.facing; f.g = mv.jump.g ?? 0.011; f.y = Math.max(f.y, 0.01); f.jumpDir = f.facing; }
   if (mv.cues) for (const c of mv.cues) if (c.f === m) emit(w, { e: 'cue', who: f.id, cue: c, x: f.x + (c.x ?? 0) * f.facing, y: f.y + (c.y ?? 1), dir: f.facing });
   if (mv.proj) for (const [at, def] of mv.proj) if (at === m) {
-    const pd = def === 'random' ? randomGift(w, f) : def;
-    spawnProj(w, f, pd);
+    let pd = def === 'random' ? randomGift(w, f) : def, lvl: number | undefined;
+    if (pd.alt) { pd = pd.alt[Math.min(pd.alt.length - 1, chargeLevel(w, f))]; lvl = 0; }
+    if (pd.atFoe) { const o = other(w, f), lim = w.opts.wall - 0.4; spawnProj(w, f, pd, 0, clamp(o.x, -lim, lim), pd.y, lvl); }
+    else spawnProj(w, f, pd, 0, undefined, undefined, lvl);
   }
   if (mv.script === 'lift' && m === 1) f.throwInv = 8;
 }
 
-export function spawnProj(w: World, f: Fighter, pd: ProjDef, i = 0, x?: number, y?: number) {
-  const lvl = f.slot && moveOf(w, f)?.charge ? chargeLevel(w, f) : 0;
+export function spawnProj(w: World, f: Fighter, pd: ProjDef, i = 0, x?: number, y?: number, level?: number) {
+  const lvl = level ?? (f.slot && moveOf(w, f)?.charge ? chargeLevel(w, f) : 0);
   const sc = (pd.scale ?? 1) * (1 + lvl * 0.45);
   const uid = ++w.uid;
   const px = x ?? f.x + pd.x * f.facing, py = y ?? f.y + pd.y + i * 0.38;
@@ -340,7 +350,7 @@ function tickAttack(w: World, f: Fighter) {
     mv.hits.forEach((h, i) => { if (!(h.from >= mv.loop!.from && h.to <= mv.loop!.to)) keep |= f.done & (1 << i); });
     f.done = keep;
   } else f.mt++;
-  if (f.mt > mv.total) {
+  if (f.mt > mv.total + (defOf(w, f).kit ? kitSlop(w, f) : 0)) {
     f.rushBonus = false;
     if (air) { setState(f, 'air'); f.airUsed = 9; physics(w, f); return; }
     setState(f, mv.stance === 'crouch' && held(f, IN.D) ? 'crouch' : 'idle');
@@ -373,6 +383,7 @@ function tickFighter(w: World, f: Fighter) {
   const d = defOf(w, f), o = other(w, f);
   f.t++;
   tickPush(w, f);
+  if (d.kit && kitBreak(w, f)) return;
   switch (f.state) {
     case 'idle': case 'walkF': case 'walkB': case 'crouch': case 'guard': neutral(w, f, f.wake > 0 ? BUFFER_WAKE : BUFFER); break;
     case 'prejump':
@@ -402,7 +413,7 @@ function tickFighter(w: World, f: Fighter) {
       const s = f.state === 'dashF' ? d.dashF : d.dashB, n = s.dur, k = f.t;
       if (f.t > n) { f.state = 'idle'; f.armor = 0; neutral(w, f, BUFFER); break; }
       const v = (s.dist * 2 * (n - k + 1)) / (n * (n + 1)) * d.mods.dash;
-      moveX(w, f, (f.state === 'dashF' ? v : -v) * f.facing * (f.slow > 0 ? 0.75 : 1));
+      moveX(w, f, (f.state === 'dashF' ? v : -v) * f.facing * (f.slow > 0 ? 0.75 : 1) * (d.kit ? kitSpeed(w, f) : 1));
       break;
     }
     case 'rush': {
@@ -591,7 +602,7 @@ interface Ctx { proj?: Projectile; total: number; from: number; first: boolean; 
 function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: number, c: Ctx): 0 | 1 | 2 | 3 | 4 {
   const dd = defOf(w, d), ad = defOf(w, a);
   const dir = (c.proj ? (c.proj.vx !== 0 ? (c.proj.vx > 0 ? 1 : -1) : d.x >= c.proj.x ? 1 : -1) : d.x === a.x ? a.facing : d.x > a.x ? 1 : -1) as 1 | -1;
-  const dmv = moveOf(w, d);
+  const dmv = moveOf(w, d), dmvAt = d.mt;
 
   // --- parry
   if (d.state === 'parry' || (d.state === 'parryhit' && held(d, IN.PA))) {
@@ -618,8 +629,11 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
     d.facing = (-dir) as 1 | -1; d.counter = 0; a.counter = 1;
     d.hitstop = 14; a.hitstop = 20; a.state = 'special'; a.slot = null; a.t = 0; a.dur = 46;
     const into = dmv.counter.into; beginMove(w, d, into, { free: true }); d.hitstop = 10; d.strikeInv = 24;
+    if (dd.kit) kitCounter(w, d, a, h0, dmv);
     return 4;
   }
+  // --- armour of an own system
+  if (dd.kit && kitShield(w, d, a, h0, c.proj)) return 4;
   // --- armour
   const dashArmor = (d.state === 'dashF') && d.armor > 0;
   if (d.armor > 0 && h0.str < 4 + (c.proj ? 9 : 0) && !h0.cine && (dashArmor || (d.state === 'attack' && dmv?.armor && d.mt >= dmv.armor[0] && d.mt <= dmv.armor[1]))) {
@@ -642,7 +656,8 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
     setState(d, 'block', stun); d.crouch = held(d, IN.D); d.facing = (-dir) as 1 | -1;
     d.hurtStr = h0.str; d.hurtLevel = h0.level;
     d.hitstop = stop; if (!c.proj) a.hitstop = stop;
-    startPush(d, push * (dd.mods.push), dir); d.pushBy = c.proj ? -1 : a.id;
+    startPush(d, push * (dd.mods.push) * (dd.kit ? kitPush(w, d) : 1), dir); d.pushBy = c.proj ? -1 : a.id;
+    if (h0.frost) { const n = Math.min(Math.max(0, d.frost - 1), h0.frost / 2); if (d.burnout === 0) d.frost -= n; addFrost(a, n); }
     if (d.burnout === 0 && !w.opts.training) { d.frost -= (h0.guard ?? GUARD[h0.str]); d.frostWait = Math.max(d.frostWait, 20); if (d.frost <= 0) burnout(w, d); }
     addRage(w, a, RAGE.block); addRage(w, d, RAGE.block / 2); d.stats.blocked++;
     emit(w, { e: 'block', who: d.id, x: d.x - dir * 0.42, y: clamp(hy, 0.4, 1.5), dir, str: h0.str, proj: !!c.proj, chip });
@@ -680,6 +695,7 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
   if (ad.mods.lifesteal) heal(w, a, dm * ad.mods.lifesteal);
   if (dd.mods.thorns && !c.proj) { hurt(w, a, Math.min(dd.mods.thorns, a.hp - 1), d); }
   if (counter === 2 && h.str >= 3) a.frostWait = 0;
+  if (h.frost) { const n = Math.min(Math.max(0, d.frost - 1), h.frost); if (d.burnout === 0) d.frost -= n; addFrost(a, n); }
 
   const stop = (h.stop ?? STOP[h.str]) + (counter === 2 ? PUNISH.stop : counter ? COUNTER.stop : 0);
   d.hitstop = stop; if (!c.proj) a.hitstop = stop; else c.proj.stop = 4;
@@ -706,7 +722,7 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
     let v = airborne && !launch ? h.air ?? AIR_HIT[h.str] : airborne && h.air ? h.air : launch ?? (ko ? [0.06, 0.13] : AIR_HIT[h.str]);
     if (ko && !airborne && !launch) v = h.str >= 3 ? [0.085, 0.15] : [0.05, 0.11];
     d.state = 'airhit'; d.t = 0; d.crouch = false;
-    d.vx = v[0] * dir * (dd.mods.push) * heavyFly; d.vy = v[1]; d.g = 0.0098 + decay * 0.0007; if (d.y <= 0) d.y = 0.01;
+    d.vx = v[0] * dir * (dd.mods.push) * (dd.kit ? kitPush(w, d) : 1) * heavyFly; d.vy = v[1]; d.g = 0.0098 + decay * 0.0007; if (d.y <= 0) d.y = 0.01;
     d.juggle = starter ? jug[0] : d.juggle + (c.first ? Math.max(1, jug[1]) : jug[1]);
     if (reset) { d.juggle = 99; d.kd = 'none'; d.vx = 0.04 * dir; d.vy = 0.07; }
     else d.kd = h.kd === 'hard' || d.kd === 'hard' ? 'hard' : 'soft';
@@ -724,7 +740,7 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
     const wasCrouch = d.crouch || held(d, IN.D);
     setState(d, 'hit', stun); d.crouch = wasCrouch && h.level !== 'over';
     d.effect = effect === 'spin' || effect === 'shock' || effect === 'pop' ? effect : '';
-    const push = (h.push?.[0] ?? PUSH[h.str][0]) * dd.mods.push;
+    const push = (h.push?.[0] ?? PUSH[h.str][0]) * dd.mods.push * (dd.kit ? kitPush(w, d) : 1);
     startPush(d, push, dir); d.pushBy = c.proj ? -1 : a.id;
     if (h.effect === 'pull') { const tx = a.x + a.facing * (ad.half + dd.half + 0.12); startPush(d, Math.abs(tx - d.x) * 1, (tx > d.x ? 1 : -1) as 1 | -1, 10); d.pushBy = -1; }
   }
@@ -734,6 +750,7 @@ function applyHit(w: World, a: Fighter, d: Fighter, h0: HitDef, hx: number, hy: 
   });
   if (h.effect === 'swap' && !ko) { const nx = clamp(d.x + dir * 0.95, -w.opts.wall + 0.3, w.opts.wall - 0.3); a.x = nx; }
   hitTraits(w, a, d, h, dm, c.proj);
+  if (ad.kit || dd.kit) kitAfterHit(w, a, d, h, dm, c.proj, counter, fresh ? dmv : null, dmvAt);
   return 1;
 }
 
@@ -759,6 +776,7 @@ function damage(w: World, a: Fighter, d: Fighter, h: HitDef, c: Ctx, extra: numb
   if (massA < RAGE_AT && am.lowHpDmg) x *= 1 + am.lowHpDmg;
   if (h.minScale || h.cine) x *= am.superDmg;
   if (am.firstHit && a.stats.hits === 0) x *= 1 + am.firstHit;
+  if (defOf(w, a).kit || defOf(w, d).kit) x *= kitDmg(w, a, d, h, c.proj);
   return Math.max(1, Math.round(x));
 }
 
@@ -778,6 +796,7 @@ function grabs(w: World, a: Fighter, d: Fighter): boolean {
   const mv = moveOf(w, a), g = mv?.grab;
   if (!g || a.mt < g.from || a.mt > g.to || a.done) return false;
   if (defOf(w, d).traits.includes('nothrow') && g.id === 'throw') return false;
+  if (defOf(w, d).kit && !throwable(w, d)) return false;
   if (g.air ? d.y <= 0.1 : d.y > 0) return false;
   if (!g.air && !THROWABLE.has(d.state)) return false;
   if (isInvincible(w, d, 'throw', false)) return false;
@@ -822,10 +841,11 @@ function tickThrow(w: World, a: Fighter) {
     a.stats.dealt += dm; a.stats.throws++; d.stats.taken += dm; addRage(w, a, dm * RAGE.deal); addRage(w, d, dm * RAGE.take);
     d.hitstop = 8; a.hitstop = 8;
     emit(w, { e: 'state', who: d.id, s: 'slam', x: d.x, y: 0 });
-    emit(w, { e: 'hit', who: d.id, by: a.id, x: d.x, y: 0.4, dir: dirOut, dmg: dm, str: 3, fx: 'hit_heavy', sfx: 'throw_slam', counter: d.counter as 0 | 1 | 2, combo: d.combo, air: false, proj: false, move: mv!.id, level: 'mid', launch: true, tip: false, effect: '' });
+    emit(w, { e: 'hit', who: d.id, by: a.id, x: d.x, y: 0.4, dir: dirOut, dmg: dm, str: 3, fx: g.fx ?? 'hit_heavy', sfx: 'throw_slam', word: g.word, counter: d.counter as 0 | 1 | 2, combo: d.combo, air: false, proj: false, move: mv!.id, level: 'mid', launch: true, tip: false, effect: '' });
     d.state = 'airhit'; d.t = 0; d.kd = 'hard'; d.y = 0.02; d.vx = dirOut * 0.06; d.vy = 0.085; d.g = 0.0098; d.juggle = 50; d.facing = (-dirOut) as 1 | -1;
     setState(a, 'special', g.id === 'throw' ? 20 : 24);
     hitTraits(w, a, d, null, dm, undefined);
+    if (defOf(w, a).kit || defOf(w, d).kit) kitThrow(w, a, d, g.id);
   }
 }
 
@@ -867,9 +887,10 @@ function tickProjectiles(w: World) {
         break;
       case 'homing': p.vx += clamp((tgt.x - p.x) * 0.0012, -0.004, 0.004); p.vy += clamp((tgt.y + 1 - p.y) * 0.0012, -0.004, 0.004); p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; break;
       case 'boomerang': p.vx -= p.dir * (pd.g ?? 0.004); p.x += p.vx; if (p.t > 20 && Math.abs(p.x - own.x) < 0.3) p.dead = true; break;
-      case 'beam': p.x = own.x + pd.x * own.facing; p.y = own.y + pd.y; if (own.state !== 'attack') p.dead = true; break;
+      case 'beam': case 'held': p.x = own.x + pd.x * own.facing; p.y = own.y + pd.y; if (own.state !== 'attack') p.dead = true; break;
       case 'static': break;
     }
+    if (pd.track && p.t <= pd.track) p.x = clamp(p.x + clamp(tgt.x - p.x, -0.12, 0.12), -w.opts.wall + 0.3, w.opts.wall - 0.3);
     if (p.t >= pd.life && !p.dead) endProj(w, p);
     if (Math.abs(p.x) > w.opts.wall + 0.6 && pd.kind !== 'beam') endProj(w, p);
     if (p.dead) continue;
@@ -982,7 +1003,7 @@ function gauges(w: World, f: Fighter) {
     f.burnout++; f.frost += FROST.burnoutRegen * d.mods.frostRegen;
     if (f.frost >= FROST_MAX) { f.frost = FROST_MAX; f.burnout = 0; emit(w, { e: 'state', who: f.id, s: 'burnoutEnd', x: f.x, y: 1 }); }
   } else if (f.frostWait > 0) f.frostWait--;
-  else if (f.state !== 'parry' && f.state !== 'rush') f.frost = Math.min(FROST_MAX, f.frost + FROST.regen * d.mods.frostRegen * (f.state === 'walkF' ? 1.5 : 1) * (f.hp < d.maxHp * RAGE_AT ? 1.25 : 1) * (w.opts.training ? 8 : 1));
+  else if (f.state !== 'parry' && f.state !== 'rush' && f.noseless < NOSE_GONE) f.frost = Math.min(FROST_MAX, f.frost + FROST.regen * d.mods.frostRegen * (f.state === 'walkF' ? 1.5 : 1) * (f.hp < d.maxHp * RAGE_AT ? 1.25 : 1) * (w.opts.training ? 8 : 1));
   const dot = (f.burn > 0 ? 1.6 : 0) + (f.poison > 0 ? 1.1 : 0);
   if (f.burn > 0) f.burn--; if (f.poison > 0) f.poison--; if (f.slow > 0) f.slow--; if (f.noseless > 0) f.noseless--; if (f.shockT > 0) f.shockT--;
   if (f.reload > 0 && !(f.state === 'attack' && moveOf(w, f)?.reload)) f.reload--;
@@ -996,8 +1017,12 @@ function hazards(w: World) {
   if (!w.haz.length) return;
   for (const h of w.haz) {
     h.t++;
-    const f = w.f[(1 - h.owner) as 0 | 1];
-    if (f.y <= 0.05 && Math.abs(f.x - h.x) < h.w && f.hp > 1 && f.state !== 'getup' && f.state !== 'cine') {
+    const f = w.f[(1 - h.owner) as 0 | 1], on = f.y <= 0.05 && Math.abs(f.x - h.x) < h.w && f.state !== 'getup' && f.state !== 'cine' && f.hp > 0;
+    // salt water: snow that lands in it is gone before anybody can pick it up
+    if (h.kind === 'brine') for (const p of w.piles) if (p.owner !== h.owner && p.amt > 0 && p.t >= SNOW.fly && Math.abs(p.x - h.x) < h.w + 0.25) { emit(w, { e: 'melt', who: p.owner, amt: p.amt, x: p.x, y: 0.2 }); p.amt = 0; }
+    if (h.kind === 'puddle') { if (on) { f.stuck = Math.max(f.stuck, GLUE_STEP); h.t = h.life + 1; emit(w, { e: 'trait', who: f.id, id: 'stuck', v: GLUE_STEP }); } continue; }
+    if (h.kind === 'nose') { if (on && f.y <= 0) { f.noseless = 0; h.t = h.life + 1; emit(w, { e: 'trait', who: f.id, id: 'nose_back' }); } continue; }
+    if (on && f.hp > 1) {
       f.hp = Math.max(1, f.hp - h.dps / 60); if (h.kind === 'glue' || h.kind === 'oil') f.slow = Math.max(f.slow, 4);
       if (h.t % 15 === 0) emit(w, { e: 'melt', who: f.id, amt: h.dps / 4, x: f.x, y: 0.2 });
     }

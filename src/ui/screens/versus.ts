@@ -22,6 +22,7 @@ import { pauseScreen } from './pause.ts';
 import { onlineScreen } from './online.ts';
 import { award } from '../medals.ts';
 import { CELLS, unlocked } from '../../game/roster.ts';
+import { isKit, kitDef } from '../../sim/moves/roster.ts';
 import { Grid } from './select.ts';
 
 export const STAGES: [StageId, T, MusicName][] = [['yard', tr('Front Yard', 'Vorgarten'), 'yard'], ['market', tr('Christmas Market', 'Weihnachtsmarkt'), 'market'], ['factory', tr('Santa\'s Workshop', 'Santas Werkstatt'), 'factory'], ['summit', tr('Climate Summit', 'Klimagipfel'), 'summit'], ['basement', tr('Ruprecht\'s Basement', 'Ruprechts Keller'), 'ruprecht'], ['training', tr('The Freezer', 'Die Tiefkühltruhe'), 'training'], ['suburb', tr('Suburbia in March', 'Vorstadt im März'), 'yard'], ['ski', tr('Ski Resort, Snow Not Included', 'Skigebiet ohne Schnee'), 'market']];
@@ -35,7 +36,8 @@ export const randomLoadout = (): Loadout => ({ armL: rnd(ARMS), armR: rnd(ARMS),
 
 export interface Pick { who: string; load: Loadout }
 export const roster = (): string[] => CELLS.filter((id) => id !== 'random' && unlocked(id, save.beaten));
-export const pickDef = (p: Pick, name: string): FighterDef => (p.who === 'own' ? buildDef(name, name, p.load) : { ...foeDef(opponent(p.who)), traits: opponent(p.who).boss ? foeDef(opponent(p.who)).traits : [] });
+/** the seven of the start roster fight with their own systems (src/sim/kits.ts); everybody else as in part 1 */
+export const pickDef = (p: Pick, name: string): FighterDef => (p.who === 'own' ? buildDef(name, name, p.load) : isKit(p.who) ? kitDef(p.who) : { ...foeDef(opponent(p.who)), traits: opponent(p.who).boss ? foeDef(opponent(p.who)).traits : [] });
 export const pickName = (p: Pick, i: 0 | 1): string => (p.who === 'own' ? t(i ? tr('PLAYER 2', 'SPIELER 2') : tr('PLAYER 1', 'SPIELER 1')) : t(opponent(p.who).name));
 
 /** one column of the setup: rows for the parts, controlled by its own device */

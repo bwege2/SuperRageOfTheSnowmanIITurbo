@@ -1,0 +1,117 @@
+// The own systems of the seven playable characters of the start roster. In part 1 these were gimmicks that ran by
+// themselves; here a button starts them, the same button for a person and for the computer. Same rules as everything
+// in src/sim: plain data, deterministic, both sides alike, randomness only from rand(w).
+//
+// Scratch values per system (Fighter.k1..k4):
+//   bernd     k1 lunch eaten (0/1)        k2 damage on resubmission   k3 frames until it comes back
+//   karen     k1 frames until the manager answers again
+//   harry     k1 price x1000 (600..1600)  k2 last change, for the chart
+//   frostine  k1 followers (0..10)        k2 hits of the running own combo
+//   klaus     k1 glued (0/1)
+//   steve     k1 tilt (0..3)              k2 rage quit used (0/1)
+//   bunny     k1 season (0..5)            k2 gold foil hits left    k3 frames of foil left
+import { addFrost, addRage, defOf, heal, inCombo, moveOf, other, rand, spawnProj } from './step.ts';
+import type { Fighter, HitDef, KitId, Move, ProjDef, Projectile, Slot, World } from './types.ts';
+
+const say = (w: World, f: Fighter, id: string, v?: number) => { w.events.push({ e: 'trait', who: f.id, id, v }); };
+const kit = (w: World, f: Fighter): KitId | undefined => w.defs[f.id].kit;
+const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+
+// ------------------------------------------------------------------------------------------------ numbers
+
+/** Bernd: one lunch break per round. Time stands still, he eats, then it goes on */
+export const LUNCH = { at: 30, freeze: 180, heal: 0.05 };
+/** a blow caught by "Resubmission" comes back three seconds later */
+export const RESUBMIT = { delay: 180, max: 2400 };
+
+/** Karen: frames until the manager comes again */
+export const MANAGER = { cd: 600 };
+/** Harry: price per mille, from 600 (x0.6) to 1600 (x1.6) */
+export const PRICE = { min: 600, max: 1600, start: 1000, every: 60 };
+/** frostine: followers in thousands, damage 0.85 + 0.05 per thousand */
+export const FOLLOW = { max: 10, start: 2 };
+/** Steve: tilt levels; Harald: stacks of the season */
+export const TILT = { max: 3 }, SEASON = { max: 5 };
+
+/** models that systems spawn by themselves (not listed in a move), so that the scene can build them in advance */
+export const KIT_MODELS: Record<KitId, string[]> = {
+  bernd: ['stamp'], karen: [], harry: [], frostine: [], klaus: [], steve: [], bunny: [],
+};
+
+// ------------------------------------------------------------------------------------------------ questions of the engine
+
+/** may this move start now? (a lunch is eaten once) */
+export function kitAllows(w: World, f: Fighter, slot: Slot): boolean {
+  switch (kit(w, f)) {
+    case 'bernd': return slot !== 'spN' || f.k1 === 0;
+    default: return true;
+  }
+}
+/** the same button can mean something else in another state */
+export function kitSlot(w: World, f: Fighter, slot: Slot): Slot { void w; void f; return slot; }
+/** cannot walk, dash or jump: glued (Klaus by choice, everybody else by a puddle) */
+export function isGlued(w: World, f: Fighter): boolean { return f.stuck > 0 || w.defs[f.id].traits.includes('glued'); }
+/** walking and dashing */
+export function kitSpeed(w: World, f: Fighter): number { void w; void f; return 1; }
+/** knock-back taken */
+export function kitPush(w: World, d: Fighter): number { void w; void d; return 1; }
+/** extra recovery frames at the end of every move */
+export function kitSlop(w: World, f: Fighter): number { void w; void f; return 0; }
+/** damage multiplier when a hits d */
+export function kitDmg(w: World, a: Fighter, d: Fighter, h: HitDef, proj: Projectile | undefined): number { void w; void a; void d; void h; void proj; return 1; }
+/** can d be thrown at all */
+export function throwable(w: World, d: Fighter): boolean { void w; void d; return true; }
+
+// ------------------------------------------------------------------------------------------------ events of the engine
+
+/** d caught a strike of a in a counter stance */
+export function kitCounter(w: World, d: Fighter, a: Fighter, h: HitDef, mv: Move): void {
+  if (kit(w, d) === 'bernd' && mv.slot === 'spD') {
+    d.k2 = Math.min(RESUBMIT.max, d.k2 + h.dmg); d.k3 = RESUBMIT.delay; say(w, d, 'kit_filed', d.k2);
+  }
+  void a;
+}
+/** d may absorb the hit (armour of his own); true = it is dealt with */
+export function kitShield(w: World, d: Fighter, a: Fighter, h: HitDef, proj: Projectile | undefined): boolean { void w; void d; void a; void h; void proj; return false; }
+/** a hit d (after the damage). before = the move d was doing when it happened */
+export function kitAfterHit(w: World, a: Fighter, d: Fighter, h: HitDef, dm: number, proj: Projectile | undefined, counter: number, before: Move | null, mt: number): void {
+  if (kit(w, d) === 'bernd' && before?.script === 'lunch' && mt < LUNCH.at && d.k1 === 0) { d.k1 = 1; say(w, d, 'kit_ruined'); }
+  void a; void h; void dm; void proj; void counter;
+}
+/** a threw d */
+export function kitThrow(w: World, a: Fighter, d: Fighter, id: string): void { void w; void a; void d; void id; }
+/** a button that frees the fighter from a combo; true = it happened */
+export function kitBreak(w: World, f: Fighter): boolean { void w; void f; return false; }
+
+// ------------------------------------------------------------------------------------------------ every tick
+
+export function tickKit(w: World, f: Fighter): void {
+  const k = kit(w, f), o = other(w, f), mv = moveOf(w, f);
+  if (f.mute > 0) f.mute--;
+  if (f.stuck > 0) f.stuck--;
+  if (!k || f.hp <= 0) return;
+  const run = f.state === 'attack' && f.hitstop === 0 && mv ? mv : null;
+  switch (k) {
+    case 'bernd': {
+      if (run?.script === 'lunch' && f.mt === LUNCH.at && f.k1 === 0) {
+        f.k1 = 1; w.freeze = LUNCH.freeze; w.freezeBy = f.id; heal(w, f, defOf(w, f).maxHp * LUNCH.heal); say(w, f, 'kit_lunch', Math.round(defOf(w, f).maxHp * LUNCH.heal));
+      }
+      // the file comes back: as soon as there is somebody to hand it to
+      if (f.k3 > 0 && --f.k3 === 0) {
+        if (o.state === 'cine' || o.state === 'thrown' || o.state === 'down' || o.state === 'getup' || o.state === 'ko' || w.cine) f.k3 = 1;
+        else { spawnProj(w, f, resubmission(f.k2), 0, clamp(o.x, -w.opts.wall + 0.4, w.opts.wall - 0.4), 3.6); say(w, f, 'kit_resubmit', f.k2); f.k2 = 0; }
+      }
+      break;
+    }
+    default: break;
+  }
+  void rand; void addFrost; void addRage; void inCombo;
+}
+
+/** the caught blow, stamped and sent back */
+function resubmission(dmg: number): ProjDef {
+  return {
+    id: 'resubmit', model: 'stamp', kind: 'linear', x: 0, y: 3.6, vx: 0, vy: -0.21, w: 0.32, h: 0.3, life: 22, scale: 1.8, track: 7,
+    hit: { dmg, level: 'mid', str: 3, unblockable: true, stun: [28, 20], push: [0.3, 0.3], jug: [1, 1, 3], fx: 'stamp', sfx: 'stamp', word: 'RESUBMITTED!' },
+  };
+}

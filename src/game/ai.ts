@@ -2,6 +2,7 @@
 // The same player is used by the balancing tools, so it has to know how to use every part.
 import { FROST, PARRY, PREJUMP, RAGE_MAX } from '../sim/consts.ts';
 import { backBit, fwdBit, inNeutral } from '../sim/step.ts';
+import { kitAllows } from '../sim/kits.ts';
 import { IN } from '../sim/types.ts';
 import type { Fighter, FighterDef, Move, Projectile, Slot, StateId, World } from '../sim/types.ts';
 import { knack } from './combolab.ts';
@@ -183,6 +184,8 @@ export class Cpu {
     const st = this.style, lv = this.level, glued = d.traits.includes('glued'), hurt = me.hp / d.maxHp;
     const pace = lerp(26, 5, lv), move = (bits: number, n: number) => { this.think = Math.max(2, Math.round(n)); this.holdBits = bits; return bits; };
     const reach = (s: Slot) => (d.moves[s]?.reach ?? 1) + 0.28;
+    // the own system of a roster character comes first
+    if (d.kit) { const k = this.kitPlan(w, me, op, d, od, dist, F, B); if (k >= 0) return k; }
     // snow on the floor
     if (st.greed > this.r() && dist > 1.6 && !glued) {
       let best = 0, bx = 0; for (const p of w.piles) { const v = p.amt * (p.owner === this.id ? 1 : 0.5) / (0.6 + Math.abs(p.x - me.x)); if (p.t > 26 && Math.abs(p.x - me.x) < Math.abs(op.x - p.x) + 0.5 && v > best) { best = v; bx = p.x; } }
@@ -226,7 +229,7 @@ export class Cpu {
     const z = me.reload > 0 ? 0 : (glued ? 1.2 : st.zoning) * (dist > 2.2 ? 1 : 0.4);
     // the other one has nothing to throw right now: go
     if (op.reload > 25 && !glued && dist > 1.6 && this.chance(lerp(0.25, 0.85, lv) * (1.1 - st.zoning * 0.6))) return this.chance(0.45) && dist > 2 ? this.dash(F) : move(F, 8);
-    if (c < z * 0.6 && hurt > 0.12) return this.start(me, d, this.zone(d, me, dist));
+    if (c < z * 0.6 && hurt > 0.12) return this.start(me, d, this.zone(w, d, me, dist));
     if (c < 0.02 + st.taunt * 0.4 && dist > 3.6) return this.start(me, d, ['taunt']);
     if (glued) return move(c < 0.5 ? IN.D : 0, 8 + pace);
     if (c < 0.5 + st.aggression * 0.3) return this.chance(0.18 + st.aggression * 0.25) && dist > 2 ? (me.frost > 3500 && this.chance(0.35 * lv) ? this.rushIn(me, F) : this.dash(F)) : move(F, 8 + pace * 0.8);
@@ -279,7 +282,8 @@ export class Cpu {
     if (me.rage >= 1000 && near && op.hp < 3500) return ['stB', 'stH', 'spN', 'rage1'];
     return this.chance(0.5) ? ['stB', ...this.launcher(d, me)] : ['stB', 'stH', ...(me.frost > 4200 && near ? (['rush', 'stB', 'stH'] as Act[]) : []), e];
   }
-  private zone(d: FighterDef, me: Fighter, dist: number): Act[] {
+  private zone(w: World, d: FighterDef, me: Fighter, dist: number): Act[] {
+    if (d.kit && d.hints?.zone) { const z = d.hints.zone.filter((k) => this.can(w, me, d, k)); return [z[Math.floor(this.r() * z.length)] ?? 'wait']; }
     const l = d.loadout, o: Act[] = [];
     if (d.moves.spB) o.push('spB');
     if (l.head === 'laser' || l.head === 'gatling') o.push('spN', 'spN');
@@ -299,6 +303,31 @@ export class Cpu {
     if (d.moves.spF?.hits.length && can('spF') && lv > 0.5) return ['spF'];
     if (can('crB')) return ['crB'];
     return null;
+  }
+
+  // ------------------------------------------------------------------------------------------------ roster systems
+
+  /** may this special be used now (it exists, nothing to reload, the system allows it) */
+  private can(w: World, me: Fighter, d: FighterDef, s: Slot): boolean {
+    const m = d.moves[s]; return !!m && !(m.reload && me.reload > 0) && (!m.cost?.frost || me.frost >= m.cost.frost) && kitAllows(w, me, s);
+  }
+  /** what the hints say, for every roster character; then what only one of them knows. -1 = nothing special to do */
+  private kitPlan(w: World, me: Fighter, op: Fighter, d: FighterDef, od: FighterDef, dist: number, F: number, B: number): number {
+    const h = d.hints ?? {}, st = this.style, lv = this.level, hurt = me.hp / d.maxHp, safe = op.state !== 'attack' && op.state !== 'rush' && op.state !== 'dashF';
+    void B; void od;
+    // a free moment from afar: heal (Bernd eats)
+    if (h.heal && dist > 2.5 && safe && hurt < 0.8 && (op.reload > 20 || dist > 3.4) && this.can(w, me, d, h.heal) && this.chance(0.05 + 0.25 * lv)) return this.start(me, d, [h.heal]);
+    // up close, against somebody who blocks or stands: the command grab
+    if (h.close && dist < (d.moves[h.close[0]]?.grab?.range ?? 1) + 0.05 && this.chance(st.throws * 0.3 + (op.state === 'guard' || op.state === 'block' || op.state === 'crouch' ? 0.25 : 0))) {
+      const k = h.close.filter((x) => this.can(w, me, d, x)); if (k.length) return this.start(me, d, [k[Math.floor(this.r() * k.length)]]);
+    }
+    // from the middle: what brings him in
+    if (h.approach && dist > 1.5 && dist < 3.4 && this.chance(0.06 + 0.08 * st.special)) {
+      const k = h.approach.filter((x) => this.can(w, me, d, x)); if (k.length) return this.start(me, d, [k[Math.floor(this.r() * k.length)]]);
+    }
+    // follow the own projectile in
+    if (op.state !== 'block' && w.proj.some((p) => p.owner === me.id && p.def.kind === 'linear' && Math.abs(p.x - me.x) < 2.5 && Math.sign(p.vx) === Math.sign(op.x - me.x)) && dist > 1.2 && this.chance(0.5)) { this.think = 6; this.holdBits = F; return F; }
+    return -1;
   }
 
   // ------------------------------------------------------------------------------------------------ execution

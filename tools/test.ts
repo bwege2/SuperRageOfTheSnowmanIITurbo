@@ -10,6 +10,7 @@ import { STYLES } from '../src/game/ai.ts';
 import { KITS, trial } from './spam.ts';
 import { hunt } from './stuck.ts';
 import { cloneWorld, createWorld, hashWorld } from '../src/sim/world.ts';
+import { rosterChecks } from './rostertest.ts';
 
 let pass = 0; const fails: string[] = [];
 const ok = (c: unknown, name: string) => { if (c) pass++; else fails.push(name); };
@@ -214,6 +215,8 @@ checkMoves('all', D(), ['impact']);
   }
   ok(green >= 5, `greenwashing happens (${green} of 6)`); ok(heals === green, `the paint heals (${heals} of ${green})`); ok(off === green, `a hit takes the paint off (${off} of ${green})`);
 }
+// --------------------------------------------------------------------------- the playable roster of part 2
+rosterChecks(ok);
 void buildDef;
 console.log(`${pass} checks passed, ${fails.length} failed`);
 for (const f of fails.slice(0, 60)) console.log('  ✗ ' + f);

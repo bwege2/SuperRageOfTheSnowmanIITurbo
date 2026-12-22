@@ -25,3 +25,24 @@ export const CELLS = ['own', 'paul', 'sloppy', 'klaus', 'karen', 'chad', 'harry'
 export const START_BOSSES = ['steve', 'bunny'];
 export const BOSS_IDS = ['steve', 'guenther', 'bunny', 'santa', 'sun', 'ruprecht'];
 export const unlocked = (id: string, beaten: readonly string[]): boolean => !BOSS_IDS.includes(id) || START_BOSSES.includes(id) || beaten.includes(id);
+
+/** the own system of each playable character of the start roster (see src/sim/kits.ts): name and one line */
+export const SYSTEM: Record<string, { name: T; text: T }> = {
+  bernd: { name: tr('Lunch Break', 'Mittagspause'), text: tr('Once per round {SP} stops the clock: both stand still for three seconds, Bernd eats and gets 5 percent back. A hit before the first bite and the sandwich is gone.', 'Einmal pro Runde hält {SP} die Uhr an: Drei Sekunden stehen beide still, Bernd isst und bekommt 5 Prozent zurück. Ein Treffer vor dem ersten Bissen und das Brot ist weg.') },
+  karen: { name: tr('The Manager', 'Der Chef'), text: tr('{F} + {SP} calls the manager. He stands in the way, blocks what flies and shoves whoever comes too close. Then he is in a meeting for ten seconds.', '{F} + {SP} ruft den Chef. Er steht im Weg, hält auf, was fliegt, und schubst, wer zu nah kommt. Danach ist er zehn Sekunden im Meeting.') },
+  harry: { name: tr('$COAL', '$KOHLE'), text: tr('His damage follows the price: from ×0.6 to ×1.6, new every second. {F} + {SP} pumps it, {D} + {SP} holds it. At the bottom it likes to stay.', 'Sein Schaden folgt dem Kurs: von ×0,6 bis ×1,6, jede Sekunde neu. {F} + {SP} pumpt, {D} + {SP} hält. Unten bleibt er gern hängen.') },
+  frostine: { name: tr('Followers', 'Follower'), text: tr('Combos, counters and perfect parries bring followers, every hit taken costs some. More followers, more damage. Without them she is nothing.', 'Combos, Konter und perfekte Paraden bringen Follower, jeder Treffer kostet welche. Mehr Follower, mehr Schaden. Ohne sie ist sie nichts.') },
+  klaus: { name: tr('Glued', 'Festgeklebt'), text: tr('{D} + {SP} glues him to the floor: no knock-back, no throws, long reach, but no walking. Again and the solvent needs its time. Loose he is slow.', '{D} + {SP} klebt ihn fest: kein Rückstoß, keine Würfe, lange Reichweite, aber kein Schritt. Nochmal, und das Lösungsmittel braucht seine Zeit. Lose ist er langsam.') },
+  steve: { name: tr('Tilt', 'Tilt'), text: tr('Whoever is behind gets faster and harder, but sloppier: every move takes longer to recover. {B} + {SP} pulls the plug once per round, even in the middle of your combo.', 'Wer hinten liegt, wird schneller und härter, aber schlampiger: Jeder Angriff erholt sich langsamer. {B} + {SP} zieht einmal pro Runde den Stecker, sogar mitten in deiner Combo.') },
+  bunny: { name: tr('Season', 'Saison'), text: tr('Every special that hits adds to the season: up to five stacks, each six percent more damage. A hard knock-down costs one. Little life, short arms.', 'Jedes Spezial, das trifft, verlängert die Saison: bis zu fünf Stufen, je sechs Prozent mehr Schaden. Ein harter Niederschlag kostet eine. Wenig Leben, kurze Arme.') },
+};
+/** what the select screen says about them now that people can play them */
+export const PLAYS: Record<string, T> = {
+  bernd: tr('Grabs you with an application, files your blows for later, and takes his lunch break by law. Cannot jump.', 'Packt dich mit einem Antrag, legt deine Schläge auf Wiedervorlage und macht Mittagspause, ist Vorschrift. Springen kann er nicht.'),
+  karen: tr('Throws one-star reviews at three heights and calls the manager. Helpless up close.', 'Wirft Ein-Stern-Bewertungen in drei Höhen und ruft den Chef. Aus der Nähe hilflos.'),
+  harry: tr('Hits as hard as the chart says. Pump it, hold it, or pull the rug.', 'Schlägt so hart, wie der Kurs sagt. Pumpen, halten oder den Teppich ziehen.'),
+  frostine: tr('Traps you in her ring light and gets stronger with every follower. Make it short.', 'Fängt dich im Ringlicht und wird mit jedem Follower stärker. Mach es kurz.'),
+  klaus: tr('Glues himself down and becomes a wall. Jump on him before he notices.', 'Klebt sich fest und wird zur Mauer. Spring ihm drauf, bevor er es merkt.'),
+  steve: tr('Teleports through lag, salts your snow and rage-quits your combo. Gets worse when he loses.', 'Teleportiert per Lag, versalzt deinen Schnee und ragequittet deine Combo. Wird schlimmer, wenn er verliert.'),
+  bunny: tr('Steals your nose, lays eggs, gets stronger all season. Folds in two hits.', 'Klaut dir die Nase, legt Eier, wird die ganze Saison stärker. Knickt nach zwei Treffern ein.'),
+};

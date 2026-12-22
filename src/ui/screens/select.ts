@@ -4,7 +4,8 @@ import { audio } from '../../audio/engine.ts';
 import { input, type Device } from '../../game/input.ts';
 import { t, tr, type T } from '../../game/lang.ts';
 import { opponent } from '../../game/opponents.ts';
-import { CELLS, GAG, KIND, portraitUrl, unlocked } from '../../game/roster.ts';
+import { CELLS, GAG, KIND, PLAYS, portraitUrl, unlocked } from '../../game/roster.ts';
+import { isKit } from '../../sim/moves/roster.ts';
 import { persist, save } from '../../game/save.ts';
 import { IN } from '../../sim/types.ts';
 import { div, h, span, wait } from '../dom.ts';
@@ -77,7 +78,7 @@ export class Grid {
     const id = CELLS[this.cur[c]], el = this.cards[c];
     if (this.busy) { el.replaceChildren(); return; }
     const locked = !unlocked(id, save.beaten), o = id === 'own' || id === 'random' || locked ? null : opponent(id);
-    const [name, title, line] = o ? [o.name, o.title, o.hint ?? o.intro[0]] : CARD[locked ? 'locked' : (id as 'own' | 'random')];
+    const [name, title, line] = o ? [o.name, o.title, (isKit(id) ? PLAYS[id] : undefined) ?? o.hint ?? o.intro[0]] : CARD[locked ? 'locked' : (id as 'own' | 'random')];
     const kind = locked ? '' : t(KIND[id] ?? tr('Chance', 'Zufall'));
     el.replaceChildren(...[
       div('sel-who', c ? (this.cpu ? 'CPU' : t(tr('PLAYER 2', 'SPIELER 2'))) : t(tr('PLAYER 1', 'SPIELER 1'))),

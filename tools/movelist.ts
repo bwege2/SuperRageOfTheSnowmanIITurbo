@@ -6,6 +6,7 @@ import { bossDef } from '../src/game/opponents.ts';
 import type { BossId } from '../src/assets/contracts.ts';
 import { ARMS, BACKS, BASES, HEADS } from '../src/sim/loadout.ts';
 import type { Move, Slot } from '../src/sim/types.ts';
+import { KITS, kitDef } from '../src/sim/moves/roster.ts';
 
 const key: Partial<Record<Slot, string>> = { stL: 'LA', crL: '↓ LA', airL: 'air LA', stH: 'RA', crH: '↓ RA', fwH: '→ RA', airH: 'air RA', stB: 'BA', crB: '↓ BA', airB: 'air BA', spN: 'SP', spF: '→ SP', spD: '↓ SP', spB: '← SP', 'spN+': 'PA+SP', 'spF+': '→ PA+SP', 'spD+': '↓ PA+SP', 'spB+': '← PA+SP', spA: 'air ↓ SP', impact: 'IM', throw: 'TH', rage1: '↓ RG', rage3: 'RG (full)', taunt: 'Taunt', reversal: 'IM while blocking', stH2: 'RA, RA', stH3: 'RA, RA, RA', x1: 'counter hit of the stance' };
 const row = (m: Move) => {
@@ -29,6 +30,11 @@ const common = D().moves;
 for (const id of Object.keys(BOSS_STATS) as BossId[]) {
   const d = bossDef(id), m = bossMoves(id), slots = (Object.keys(key) as Slot[]).filter((k) => m[k] && m[k]!.id !== common[k]?.id);
   s += `\nMass ${d.maxHp}, damage x${d.mods.dmg}, walks ${(d.walkF * 60).toFixed(1)} m/s, traits: ${d.traits.join(', ') || 'none'}\n`.replace(/^/, `\n### ${id}\n`) + table('Moves', g(m, slots)).replace(/^\n### Moves\n/, '');
+}
+s += '\n## Playable roster (versus)\n\nThe start roster with their own systems (`src/sim/kits.ts`, `src/sim/moves/roster.ts`). Normals not listed come from the part-1 build or the boss table above. Damage before the system multiplies it.\n';
+for (const id of KITS) {
+  const d = kitDef(id), m = d.moves, slots = (Object.keys(key) as Slot[]).filter((k) => m[k] && (k.startsWith('sp') || k === 'rage3' || k === 'x1' || m[k]!.id.startsWith(`${id}.`)));
+  s += `\n### ${d.name}\n\nMass ${d.maxHp}, walks ${(d.walkF * 60).toFixed(1)} m/s, jump ${d.jumpV}\n` + table('Moves', g(m, slots)).replace(/^\n### Moves\n/, '');
 }
 writeFileSync(new URL('../docs/MOVES.md', import.meta.url), s);
 console.log('docs/MOVES.md', s.split('\n').length, 'lines');

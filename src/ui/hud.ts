@@ -9,6 +9,7 @@ import { FROST, FROST_MAX, HP, RAGE_AT } from '../sim/consts.ts';
 import type { FighterDef, GameEvent, World } from '../sim/types.ts';
 import { div, h, span } from './dom.ts';
 import { icon } from './icon.ts';
+import { KitWidget } from './kitHud.ts';
 
 export interface SideInfo { name: string; title?: string; perks?: { icon: string; n: number }[]; wins?: number }
 const RANKS: [number, T][] = [[4, tr('COOL', 'COOL')], [6, tr('CHILLY', 'FROSTIG')], [8, tr('ICE COLD', 'EISKALT')], [11, tr('AVALANCHE', 'LAWINE')], [15, tr('ABSOLUTE ZERO', 'ABSOLUTER NULLPUNKT')], [20, tr('ICE AGE', 'EISZEIT')]];
@@ -22,7 +23,7 @@ class Side {
   private kg: HTMLElement; readonly combo: HTMLElement; private hits: HTMLElement; private dmg: HTMLElement; private rank: HTMLElement; readonly calls: HTMLElement; readonly portrait: HTMLElement; private pips: HTMLElement;
   private ammo: HTMLElement; private lastAmmo = -1;
   private shown = 0; private trailV = 1; private last = 1; private hold = 0; private lastFrost = -1; private lastRage = -1; private comboOff = 0; private lastSnow = -1;
-  readonly i: 0 | 1; private def: FighterDef;
+  readonly i: 0 | 1; private def: FighterDef; private kit: KitWidget;
   constructor(i: 0 | 1, def: FighterDef, s: SideInfo, rounds: number) {
     this.i = i; this.def = def;
     this.fill = h('i', { class: 'hp-fill' }); this.trail = h('i', { class: 'hp-trail' }); this.snow = h('i', { class: 'hp-snow' }); this.kg = span('hp-kg');
@@ -33,7 +34,7 @@ class Side {
     this.portrait = div('portrait'); this.pips = div('pips', ...Array.from({ length: rounds > 1 ? rounds : 0 }, (_, k) => h('i', { class: k < (s.wins ?? 0) ? 'on' : '' })));
     this.hits = span('combo-n'); this.dmg = span('combo-d'); this.rank = span('combo-r'); this.combo = div('combo', div('combo-h', this.hits, span('combo-w', t(W.hits))), this.dmg, this.rank); this.calls = div('calls');
     this.el = div(`side p${i + 1}`, div('top', this.portrait, div('gauge', div('hp', this.trail, this.snow, this.fill, h('u', { class: 'hp-crack' })), div('plate', h('b', null, s.name), s.title ? span('title', s.title) : null, this.pips), this.frostBox), this.kg),
-      div('perks', ...(s.perks ?? []).map((p) => h('i', { class: 'ic', html: icon(p.icon) }, p.n > 1 ? h('u', null, String(p.n)) : null))), this.combo, this.calls, this.rageBox);
+      div('perks', ...(s.perks ?? []).map((p) => h('i', { class: 'ic', html: icon(p.icon) }, p.n > 1 ? h('u', null, String(p.n)) : null))), (this.kit = new KitWidget(i, def)).el, this.combo, this.calls, this.rageBox);
   }
   update(w: World, dt: number): void {
     const f = w.f[this.i], foe = w.f[(1 - this.i) as 0 | 1], max = this.def.maxHp, v = Math.max(0, f.hp / max);
@@ -58,6 +59,7 @@ class Side {
       this.rage.style.transform = `scaleX(${(l >= 3 ? 1 : (f.rage % 1000) / 1000).toFixed(3)})`; this.lvl.textContent = l >= 3 ? 'MAX' : String(l);
       this.rageBox.className = `rage lv${l}`; if (l > was && this.shown) { this.rageBox.classList.add('pop'); if (l === 3 || was === 0) audio.sfx('super_ready', { gain: 0.6 }); }
     }
+    this.kit.update(w);
     // combo of this side = hits on the other one
     if (foe.combo > 1) this.showCombo(foe.combo, foe.comboDmg); else if (this.comboOff > 0) { this.comboOff -= dt; if (this.comboOff <= 0) this.combo.className = 'combo out'; }
   }

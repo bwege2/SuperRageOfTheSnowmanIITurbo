@@ -8,6 +8,8 @@ import { makeCtx, PAL } from '../assets/mat.ts';
 import type { Fighter, FighterDef, GameEvent, World } from '../sim/types.ts';
 import { SNOW } from '../sim/consts.ts';
 import { FOE_PROJ } from '../sim/moves/bosses.ts';
+import { KIT_MODELS, LUNCH } from '../sim/kits.ts';
+import { t, tr } from '../game/lang.ts';
 import { FightCamera } from './camera.ts';
 import { makeEnvironment } from './env.ts';
 import { FighterView } from './fighterView.ts';
@@ -88,7 +90,8 @@ export class FightScene {
     const g = (this.spare = new THREE.Group()), cam = this.camera;
     defs.forEach((d, i) => {
       const ids = new Set<string>(d.mods.elfHelper ? ['snowball'] : []); if (d.boss) for (const p of Object.values(FOE_PROJ)) ids.add(p.model); if (d.traits.includes('manager')) ids.add('paper');
-      for (const m of Object.values(d.moves)) for (const [, p] of m.proj ?? []) for (const q of p === 'random' ? (['gift', 'bomb', 'sock', 'coin', 'bottle', 'heart', 'snowball'] as const) : [p.model]) ids.add(q);
+      for (const m of Object.values(d.moves)) for (const [, p] of m.proj ?? []) for (const q of p === 'random' ? (['gift', 'bomb', 'sock', 'coin', 'bottle', 'heart', 'snowball'] as const) : [p.model, ...(p.alt ?? []).map((x) => x.model)]) ids.add(q);
+      if (d.kit) for (const q of KIT_MODELS[d.kit]) ids.add(q);
       for (const id of ids) if (id !== 'none') g.add(buildProjectile(this.pctx[i], id as Parameters<typeof buildProjectile>[1]).object);
       g.add(new THREE.Mesh(this.pileGeo, this.pileMat[i]), new THREE.Mesh(chunk, this.pileMat[i]));
     });
@@ -114,6 +117,7 @@ export class FightScene {
   update(w: World, dt: number, real: number, time: number, alpha = 1): void {
     const [a, b] = w.f, frozen = w.freeze > 0;
     this.director.update(w, dt, time);
+    this.kitPoses(w);
     this.views[0].update(a, w, dt, time, frozen || a.hitstop > 0, alpha); this.views[1].update(b, w, dt, time, frozen || b.hitstop > 0, alpha);
     this.crowd(w, real);
     this.camera.update(a.x, a.y, b.x, b.y, real, time);
@@ -176,7 +180,8 @@ export class FightScene {
       }
       const o = q.m.object; o.visible = true;
       o.position.set(p.x, p.y, 0.05); const s = p.scale; o.scale.set(s * (p.def.kind === 'linear' && Math.sign(p.vx) < 0 ? -1 : 1), s, s);
-      if (p.def.kind === 'linear' && !p.def.id.startsWith('snowball')) o.rotation.z = Math.atan2(p.vy, Math.abs(p.vx)) * (p.vx < 0 ? -1 : 1);
+      if (p.def.kind === 'held' || UPRIGHT.has(p.def.model)) { o.rotation.z = 0; o.scale.x = s * (p.def.kind === 'held' || p.def.kind === 'static' ? w.f[p.owner].facing : Math.sign(w.f[1 - p.owner].x - p.x) || 1); }
+      else if (p.def.kind === 'linear' && !p.def.id.startsWith('snowball')) o.rotation.z = Math.atan2(p.vy, Math.abs(p.vx)) * (p.vx < 0 ? -1 : 1);
       else if (p.def.kind === 'ground') { o.rotation.z = 0; o.scale.x = s * (p.vx < 0 ? -1 : 1); }
       else if (p.def.model === 'rocket') o.rotation.z = Math.atan2(p.vy, p.vx);
       else { q.spin -= dt * (p.def.id === 'chicken' ? 24 : 11) * Math.sign(p.vx || 1); o.rotation.z = q.spin; }
@@ -217,7 +222,7 @@ export class FightScene {
     for (const h of w.haz) {
       live.add(h.uid); let m = this.haz.get(h.uid);
       if (!m) {
-        const c = { salt: 0xffffff, fire: 0xff7a1e, glue: 0xe9d36a, oil: 0x120f18 }[h.kind];
+        const c = { salt: 0xffffff, fire: 0xff7a1e, glue: 0xe9d36a, oil: 0x120f18, brine: 0xdfeaf2, puddle: 0xf4dc6a, nose: 0xff8a1e }[h.kind];
         m = new THREE.Mesh(new THREE.CircleGeometry(1, 26).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: c, roughness: h.kind === 'salt' ? 1 : 0.12, transparent: true, opacity: 0.85, emissive: h.kind === 'fire' ? 0xff4a08 : h.kind === 'salt' ? 0x8899aa : 0, emissiveIntensity: h.kind === 'fire' ? 2 : 0.3, depthWrite: false }));
         m.receiveShadow = true; this.haz.set(h.uid, m); this.scene.add(m);
       }
@@ -383,6 +388,16 @@ export class FightScene {
       default: break;
     }
   }
+  /** systems of the roster that change how a fighter is drawn: Bernd eats while time stands still */
+  private kitOv: [boolean, boolean] = [false, false];
+  private kitPoses(w: World): void {
+    for (const f of w.f) {
+      const i = f.id, v = this.views[i], d = v.def;
+      const lunch = d.kit === 'bernd' && w.freeze > 0 && w.freezeBy === i && f.state === 'attack' && d.moves[f.slot!]?.script === 'lunch' && !w.cine;
+      if (lunch) { v.override = { clip: 'special.lunch', t: Math.min(1, 1 - w.freeze / LUNCH.freeze) }; this.kitOv[i] = true; }
+      else if (this.kitOv[i]) { v.override = null; this.kitOv[i] = false; }
+    }
+  }
   private sips = 0;
   /** what the gimmicks of the opponents look and sound like */
   private trait(e: Extract<GameEvent, { e: 'trait' }>, w: World): void {
@@ -412,6 +427,12 @@ export class FightScene {
       case 'ragequit': V.spawn('scream', { x: v.headPos.x, y: up, z: 0.4, dir: f.facing, scale: 1.2 }); audio.sfx('scream', { x }); this.camera.shake(0.5); over('RAGE QUIT'); break;
       case 'elfhelper': audio.sfx('elf_launch', { x, gain: 0.6 }); break;
       case 'zap': V.spawn('hit_electric', { x, y: 1, z: 0.35, dir: 1, scale: 0.8 }); audio.sfx('tesla_zap', { x, gain: 0.7 }); break;
+      // ---- the systems of the playable roster (src/sim/kits.ts)
+      case 'kit_lunch': audio.sfx('whistle', { x }); setTimeout(() => audio.sfx('bite', { x }), 500); setTimeout(() => audio.sfx('bite', { x }), 1500); setTimeout(() => audio.sfx('burp', { x }), 2700);
+        over(t(tr('LUNCH BREAK', 'MITTAGSPAUSE')), 1); V.spawn('heal', { x, y: 1.2, z: 0.3, dir: 1, scale: 1 }); this.darkWant = 0.35; setTimeout(() => { if (this.darkWant === 0.35) this.darkWant = 0; }, 2900); break;
+      case 'kit_ruined': V.spawn('scream', { x: v.headPos.x, y: up, z: 0.4, dir: f.facing, scale: 1 }); audio.sfx('scream', { x }); over(t(tr('MY SANDWICH!', 'MEIN BROT!')), 0.8); break;
+      case 'kit_filed': audio.sfx('stamp', { x }); V.spawn('stamp', { x: x + f.facing * 0.5, y: 1.1, z: 0.4, dir: f.facing, scale: 0.8 }); break;
+      case 'kit_resubmit': audio.sfx('printer', { x }); break;
       default: break;
     }
   }
@@ -431,6 +452,8 @@ export class FightScene {
   }
 }
 
+/** props that stand or march: never spun, never tilted */
+const UPRIGHT = new Set<string>(['fan', 'buddy', 'manager', 'ringlight', 'banner', 'carpet']);
 const v3 = new THREE.Vector3();
 function lumpy(g: THREE.BufferGeometry, amp: number, seed: number): THREE.BufferGeometry {
   const p = g.getAttribute('position') as THREE.BufferAttribute;
