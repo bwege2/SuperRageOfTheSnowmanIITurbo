@@ -77,8 +77,8 @@ function menu(show: Show): Screen {
       entry(t(tr('VERSUS', 'DUELL')), t(tr('Friends, robots, strangers', 'Freunde, Roboter, Fremde')), 'versus', () => app.push(versusMenu())),
       entry(t(tr('TRAINING', 'TRAINING')), t(tr('In a freezer, where else', 'In der Tiefkühltruhe, wo sonst')), 'training', () => app.push(trainingMenu())),
       entry(t(tr('OPTIONS', 'OPTIONEN')), t(tr('Language, sound, controls', 'Sprache, Ton, Steuerung')), 'gear', options),
-      div('menu-small', h('button', { class: 'btn small', click: () => { audio.sfx('ui_select'); app.push(medalScreen()); } }, t(tr('Trophies', 'Trophäen')), ` ${save.achievements.length}/${MEDALS.length}`), h('button', { class: 'btn small', click: () => { audio.sfx('ui_select'); app.push(creditsScreen()); } }, t(tr('Credits', 'Mitwirkende')))),
-        div('menu-small', h('button', { class: 'btn small', click: () => { audio.sfx('ui_select'); app.push(patchNotesScreen()); } }, t(tr('Patch notes', 'Patch Notes'))), h('button', { class: 'btn small', click: () => { audio.sfx('ui_select'); app.push(seasonPassScreen()); } }, t(tr('Season pass', 'Season Pass')))))),
+      div('menu-small', h('button', { class: 'btn small', click: () => { audio.sfx('ui_select'); app.push(medalScreen()); } }, t(tr('Trophies', 'Trophäen')), ` ${save.achievements.length}/${MEDALS.length}`), h('button', { class: 'btn small', click: () => { audio.sfx('ui_select'); app.push(creditsScreen()); } }, t(tr('Credits', 'Credits'))),
+        h('button', { class: 'btn small', click: () => { audio.sfx('ui_select'); app.push(patchNotesScreen()); } }, t(tr('Patch notes', 'Patch Notes'))), h('button', { class: 'btn small', click: () => { audio.sfx('ui_select'); app.push(seasonPassScreen()); } }, t(tr('Season pass', 'Season Pass')))))),
       div('purse', h('i', { class: 'ic', html: icon('coal') }), h('b', null, String(save.coal)), save.wins ? span('wins', `★ ${save.wins}`) : null), ticker()),
   };
   return s;
