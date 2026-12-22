@@ -6,6 +6,9 @@ import type { FighterDef, Move, Slot } from '../../sim/types.ts';
 import { app, type Screen } from '../app.ts';
 import { div, h, rich, span } from '../dom.ts';
 import type { Scheme } from '../../game/schemes.ts';
+import { CRIT, CRIT_AVALANCHE, CRIT_BALL } from '../../sim/moves/critmass.ts';
+/** every hit of the ball is worth a bit more than the one before, then the avalanche */
+const critTotal = (): number => Array.from({ length: CRIT.hits }, (_, i) => CRIT_BALL.hit.dmg * (1 + CRIT.v * i)).reduce((a, b) => a + b, 0) + CRIT_AVALANCHE.dmg;
 import { SCHEME_HOW, schemeLabel, schemeOf, schemeTag } from '../schemeUi.ts';
 
 /** how a slot is pressed; {F} towards the opponent, {B} away from him */
@@ -33,7 +36,9 @@ export function slotInput(slot: Slot, sc: Scheme): string {
 const ORDER: Slot[] = ['stL', 'crL', 'airL', 'stH', 'crH', 'fwH', 'airH', 'stB', 'crB', 'airB', 'spN', 'spF', 'spD', 'spB'];
 const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
 export function moveRow(m: Move, slot: Slot, sc: Scheme = 'classic'): HTMLElement {
-  const hit = m.hits[0], last = m.hits[m.hits.length - 1], dmg = m.hits.reduce((s, x) => s + x.dmg, 0) + (m.grab?.dmg ?? 0) + (m.proj ?? []).reduce((s, [, p]) => s + (typeof p === 'string' ? 0 : p.hit.dmg * (p.hits ?? 1)), 0);
+  const hit = m.hits[0], last = m.hits[m.hits.length - 1], crit = (m.proj ?? []).some(([, p]) => typeof p !== 'string' && p.id === CRIT_BALL.id);
+  // Critical Mass grows with every hit and ends in the avalanche: count all of it
+  const dmg = crit ? critTotal() : m.hits.reduce((s, x) => s + x.dmg, 0) + (m.grab?.dmg ?? 0) + (m.proj ?? []).reduce((s, [, p]) => s + (typeof p === 'string' ? 0 : p.hit.dmg * (p.hits ?? 1)), 0);
   const free = m.total - (last?.from ?? m.first) + 1, [hs, bl] = last?.adv ?? (last?.stun ? [last.stun[0] - free, last.stun[1] - free] : [0, 0]), level = hit?.level;
   return div('mv', div('mv-in', rich(slotInput(slot, sc))), div('mv-n', h('b', null, m.name), m.info ? h('small', null, m.info) : null), span('mv-f', m.first && (m.hits.length || m.grab || m.proj) ? String(m.first) : '–'), span('mv-d', dmg ? String(Math.round(dmg)) : '–'),
     span(`mv-a ${last && !last.launch ? (hs > 0 ? 'good' : hs < 0 ? 'bad' : '') : ''}`, last ? (last.launch ? t(tr('launch', 'hebt')) : sign(hs)) : '–'), span(`mv-a ${bl < -4 ? 'bad' : bl >= 0 ? 'good' : ''}`, last ? sign(bl) : '–'), span(`mv-l ${level ?? ''}`, m.grab ? t(tr('throw', 'Wurf')) : level === 'low' ? t(tr('low', 'unten')) : level === 'over' ? t(tr('overhead', 'von oben')) : ''));
