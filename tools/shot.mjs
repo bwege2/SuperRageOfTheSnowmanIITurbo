@@ -6,7 +6,7 @@
 //   node tools/shot.mjs --url '/?auto=1' --out .work/a.png --at 500,1500,3000     one PNG per time (ms)
 //   node tools/shot.mjs --url '/x' --eval 'window.foo()' --out .work/x.png         run JS before the shot
 //   node tools/shot.mjs --url '/x' --steps .work/tour.mjs --arg abc              a whole tour in one browser
-// Options: --size 1280x720  --wait 800 (ms after ready)  --timeout 45000  --quiet
+// Options: --size 1280x720  --wait 800 (ms after ready)  --timeout 45000  --quiet  --touch (a phone or tablet: touch screen, mobile)
 // A page may set window.__ready = true when it is done loading; otherwise load + wait is used.
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync, rmdirSync, statSync, utimesSync } from 'node:fs';
@@ -60,7 +60,7 @@ try {
     executablePath: '/usr/bin/chromium-browser', headless: true,
     args: ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu', '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
   });
-  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  const page = await browser.newPage({ viewport: { width: w, height: h }, ...(a.touch ? { hasTouch: true, isMobile: true } : {}) });
   const logs = [];
   page.on('console', (m) => { if (!a.quiet || m.type() === 'error') logs.push(`[${m.type()}] ${m.text()}`); });
   page.on('pageerror', (e) => logs.push(`[pageerror] ${e.stack || e.message}`));

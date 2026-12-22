@@ -4,6 +4,7 @@ import { buildDef } from '../../sim/loadout.ts';
 import { pickOne, t, tr } from '../../game/lang.ts';
 import { save } from '../../game/save.ts';
 import { foeDef, FOES } from '../../game/opponents.ts';
+import { touch } from '../players.ts';
 import { app, type Screen } from '../app.ts';
 import { div, h, span, type Child } from '../dom.ts';
 import { DIFFICULTY, level } from '../level.ts';
@@ -40,7 +41,7 @@ export async function titleScreen(): Promise<Screen> {
   show.actor(0, { x: -2.05, z: 0.2, facing: 1 }); show.actor(1, { x: 2.05, z: 0.2, facing: -1 }); show.shot({ x: 0, y: 0.98, dist: 5.6, yaw: 0, pitch: -3 }, 3, true);
   let gone = false;
   const go = () => { if (gone) return; gone = true; audio.unlock(); audio.sfx('ui_start'); audio.announce('title', 0.1); s.el.classList.add('bye'); setTimeout(() => { app.close(s); if (!save.tutorial && save.runs === 0) app.open(firstScreen(show)); else app.open(menu(show)); }, 520); };
-  const s: Screen = { el: h('div', { class: 'scr title', click: go }, logo(), h('p', { class: 'press' }, t(tr('PRESS ANY KEY', 'BELIEBIGE TASTE DRÜCKEN')), h('small', null, t(tr('(not that one)', '(nicht die)')))), div('legal', t(tr('A comic fighting game about weather. No snowmen were harmed. Many were melted.', 'Ein Comic-Prügelspiel übers Wetter. Kein Schneemann wurde verletzt. Viele sind geschmolzen.')))), nav: () => { go(); return true; } };
+  const s: Screen = { el: h('div', { class: 'scr title', click: go }, logo(), h('p', { class: 'press' }, touch.on ? t(tr('TAP ANYWHERE', 'IRGENDWO TIPPEN')) : t(tr('PRESS ANY KEY', 'BELIEBIGE TASTE DRÜCKEN')), h('small', null, touch.on ? t(tr('(gently, it is a phone)', '(sanft, es ist ein Handy)')) : t(tr('(not that one)', '(nicht die)')))), div('legal', t(tr('A comic fighting game about weather. No snowmen were harmed. Many were melted.', 'Ein Comic-Prügelspiel übers Wetter. Kein Schneemann wurde verletzt. Viele sind geschmolzen.')))), nav: () => { go(); return true; } };
   // really any key
   const off = (await import('../../game/input.ts')).input.onKey(() => { if (app.top === s && !app.busy) go(); }); s.closed = off;
   return s;

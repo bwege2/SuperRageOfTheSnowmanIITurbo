@@ -506,3 +506,61 @@ html.calm .hp-crack, html.calm .frost-melt, html.calm .bind.listen, html.calm .t
 .sel-scheme-l { font-weight:800; font-size:.8em; letter-spacing:.1em; text-transform:uppercase; opacity:.75; }
 .sel-scheme b { font-weight:800; } .sel-scheme .key { font-size:.85em; }
 .sel-card.p2 .sel-scheme { flex-direction:row-reverse; }
+/* buttons on the screen for phones and tablets (part 2, M6, ui/touch.ts): t = one step that fits a phone and a tablet */
+.touch { position:fixed; inset:0; z-index:12; display:none; touch-action:none; --t:min(1vh,.55vw); -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; font-family:var(--head); }
+.touch.on { display:block; }
+.t-ghost, .t-base { position:absolute; width:calc(var(--t)*24); height:calc(var(--t)*24); border-radius:50%; pointer-events:none; }
+.t-ghost { left:calc(var(--t)*20); bottom:calc(var(--t)*20); transform:translate(-50%,50%); border:calc(var(--t)*.7) dashed rgba(238,250,255,.42); background:radial-gradient(circle,rgba(11,20,48,.35),rgba(11,20,48,0) 70%); transition:opacity .15s; }
+.t-ghost::after { content:''; position:absolute; left:50%; top:50%; width:44%; height:44%; transform:translate(-50%,-50%); border-radius:50%; background:rgba(238,250,255,.22); }
+.t-ghost.off { opacity:0; }
+.t-base { left:0; top:0; margin:calc(var(--t)*-12) 0 0 calc(var(--t)*-12); display:none; border:calc(var(--t)*.7) solid var(--frost); background:radial-gradient(circle,rgba(11,20,48,.62),rgba(11,20,48,.3) 70%); box-shadow:0 0 0 calc(var(--t)*.6) var(--ink), calc(var(--t)*.6) calc(var(--t)*.8) 0 calc(var(--t)*.5) var(--shade); }
+.t-base.on { display:block; }
+.t-knob { position:absolute; left:50%; top:50%; width:calc(var(--t)*12); height:calc(var(--t)*12); margin:calc(var(--t)*-6) 0 0 calc(var(--t)*-6); border-radius:50%; background:radial-gradient(circle at 36% 30%,#fff,#d9f2ff 45%,#8fc6ec 80%); border:calc(var(--t)*.6) solid var(--ink); box-shadow:calc(var(--t)*.4) calc(var(--t)*.6) 0 var(--shade); }
+/* the snowball has a face */
+.t-knob::before, .t-knob::after { content:''; position:absolute; top:36%; width:14%; height:16%; border-radius:50%; background:var(--ink); }
+.t-knob::before { left:30%; } .t-knob::after { right:30%; }
+.t-keys { position:absolute; inset:0; pointer-events:none; }
+.t-key { position:absolute; display:grid; place-content:center; text-align:center; border-radius:50%; pointer-events:auto; color:#fff; border:calc(var(--t)*.75) solid var(--ink); box-shadow:calc(var(--t)*.7) calc(var(--t)*.9) 0 var(--shade), inset 0 calc(var(--t)*-1.2) 0 rgba(0,0,0,.22), inset 0 calc(var(--t)*.8) 0 rgba(255,255,255,.35); transition:transform .06s, box-shadow .06s, filter .06s; }
+.t-key b { display:block; font-weight:400; letter-spacing:.03em; line-height:1; transform:rotate(-6deg); -webkit-text-stroke:calc(var(--t)*.55) var(--ink); paint-order:stroke fill; }
+.t-key small { display:block; margin-top:.35em; font-family:var(--txt); font-weight:800; font-size:calc(var(--t)*1.75); line-height:1.05; letter-spacing:.02em; color:var(--ink); -webkit-text-stroke:0; max-width:calc(var(--t)*20); opacity:.9; }
+.t-key.down { transform:translate(calc(var(--t)*.5),calc(var(--t)*.7)) scale(.93); box-shadow:calc(var(--t)*.2) calc(var(--t)*.2) 0 var(--shade), inset 0 calc(var(--t)*1) 0 rgba(0,0,0,.25); filter:brightness(1.25); }
+.k-big { width:calc(var(--t)*31); height:calc(var(--t)*31); } .k-big b { font-size:calc(var(--t)*6.4); }
+.k-mid { width:calc(var(--t)*18); height:calc(var(--t)*18); } .k-mid b { font-size:calc(var(--t)*3.4); }
+.k-small { width:calc(var(--t)*11.5); height:calc(var(--t)*11.5); border-width:calc(var(--t)*.6); } .k-small b { font-size:calc(var(--t)*2.3); }
+.k-attack { background:radial-gradient(circle at 34% 28%,#ffc49b,var(--rage) 52%,#b8330d); }
+.k-parry { background:radial-gradient(circle at 34% 28%,#fff,var(--ice) 55%,#2f9ed6); } .k-parry b { color:#fff; }
+.k-heavy { background:radial-gradient(circle at 34% 28%,#ff8c95,var(--red) 55%,#a3001b); }
+.k-special { background:radial-gradient(circle at 34% 28%,#fff6a8,var(--yel) 55%,#d4a800); } .k-special b { color:#fff; }
+.k-throw { background:radial-gradient(circle at 34% 28%,#a99cf0,#5b47c8 55%,var(--violet)); }
+.k-impact { background:radial-gradient(circle at 34% 28%,#fff,#d6ecf8 55%,#8fb3cc); } .k-impact b { color:var(--deep); }
+.k-rage { background:radial-gradient(circle at 34% 28%,#ffe6a0,var(--gold) 55%,#c98a00); }
+.k-dash { background:radial-gradient(circle at 34% 28%,#9fd8ff,var(--deep) 55%,#1550a0); }
+/* Schneemann: one fat button and the parry next to it */
+.touch[data-layout="snowman"] .k-attack { right:calc(var(--t)*6); bottom:calc(var(--t)*7); }
+.touch[data-layout="snowman"] .k-parry { right:calc(var(--t)*40); bottom:calc(var(--t)*4); }
+/* Modern: the combo button in the corner, the others in a fan around it */
+.touch[data-layout="modern"] .k-attack { right:calc(var(--t)*5); bottom:calc(var(--t)*5); width:calc(var(--t)*27); height:calc(var(--t)*27); } .touch[data-layout="modern"] .k-attack b { font-size:calc(var(--t)*5.4); }
+.touch[data-layout="modern"] .k-heavy { right:calc(var(--t)*34); bottom:calc(var(--t)*3); }
+.touch[data-layout="modern"] .k-special { right:calc(var(--t)*29); bottom:calc(var(--t)*23); }
+.touch[data-layout="modern"] .k-parry { right:calc(var(--t)*7); bottom:calc(var(--t)*34); width:calc(var(--t)*16); height:calc(var(--t)*16); }
+.touch[data-layout="modern"] .k-throw { right:calc(var(--t)*53); bottom:calc(var(--t)*7); }
+.touch[data-layout="modern"] .k-impact { right:calc(var(--t)*48); bottom:calc(var(--t)*22); }
+.touch[data-layout="modern"] .k-rage { right:calc(var(--t)*26); bottom:calc(var(--t)*42); }
+.touch[data-layout="modern"] .k-dash { right:calc(var(--t)*43); bottom:calc(var(--t)*36); }
+/* full Rage: the button glows, and Schneemann is told to hold */
+.touch.rage-full .k-rage { animation:t-rage .45s ease-in-out infinite alternate; }
+.touch.rage-full[data-layout="snowman"] .k-attack { animation:t-rage .45s ease-in-out infinite alternate; }
+.touch.rage-full[data-layout="snowman"] .k-attack::after { content:attr(data-hold); position:absolute; left:50%; top:calc(var(--t)*-4.5); transform:translateX(-50%) rotate(-8deg); padding:.1em .5em 0; font-size:calc(var(--t)*3.4); color:var(--ink); background:var(--yel); border:calc(var(--t)*.5) solid var(--ink); white-space:nowrap; }
+@keyframes t-rage { to { box-shadow:0 0 calc(var(--t)*4) calc(var(--t)*1.2) var(--rage), calc(var(--t)*.7) calc(var(--t)*.9) 0 var(--shade); filter:brightness(1.15); } }
+.t-pause { position:absolute; left:50%; top:calc(var(--t)*13); transform:translateX(-50%) skewX(-8deg); width:calc(var(--t)*9); height:calc(var(--t)*7); display:grid; place-items:center; font:inherit; font-size:calc(var(--t)*3.6); line-height:1; color:var(--ink); background:var(--frost); border:calc(var(--t)*.5) solid var(--ink); box-shadow:calc(var(--t)*.4) calc(var(--t)*.5) 0 var(--shade); pointer-events:auto; }
+/* the way back out of a menu, for fingers */
+.touch-back { position:fixed; left:calc(env(safe-area-inset-left, 0px) + 1.6vmin); top:1.6vmin; z-index:15; display:none; width:10vmin; height:10vmin; place-items:center; font:inherit; font-family:var(--head); font-size:5vmin; line-height:1; color:var(--ink); background:var(--yel); border:.6vmin solid var(--ink); border-radius:50%; box-shadow:.5vmin .7vmin 0 var(--shade); transform:rotate(-6deg); -webkit-tap-highlight-color:transparent; }
+.touch-back.on { display:grid; } .touch-back:active { transform:rotate(-6deg) scale(.9); }
+/* a phone held upright gets asked to turn */
+.rotate-hint { position:fixed; inset:0; z-index:40; display:none; place-content:center; justify-items:center; gap:3vh; padding:8vw; text-align:center; background:var(--dots) 0 0/12px 12px, var(--night); color:var(--frost); font-family:var(--txt); font-weight:700; font-size:5vw; }
+.rotate-hint b { font-family:var(--head); font-weight:400; font-size:11vw; line-height:1; text-transform:uppercase; color:var(--yel); -webkit-text-stroke:1.2vw var(--ink); paint-order:stroke fill; transform:rotate(-4deg); }
+.rotate-hint p { margin:0; max-width:70vw; }
+.rot-phone { width:22vw; height:38vw; border:2.4vw solid var(--frost); border-radius:4vw; position:relative; animation:rot-turn 2.2s ease-in-out infinite; box-shadow:1.5vw 2vw 0 var(--shade); }
+.rot-phone i { position:absolute; inset:18% 12%; border-radius:50% 50% 45% 45%; background:radial-gradient(circle at 50% 28%,#fff 0 22%,transparent 23%),radial-gradient(circle at 50% 70%,#fff 0 34%,transparent 35%); }
+@keyframes rot-turn { 0%, 25% { transform:rotate(0); } 55%, 100% { transform:rotate(-90deg); } }
+@media (orientation:portrait) and (pointer:coarse) { .rotate-hint { display:grid; } }
