@@ -2,6 +2,7 @@
 import type { CostumeId, StageId } from '../assets/contracts.ts';
 import type { VoiceSet } from '../audio/names.ts';
 import { FightScene } from '../render/fightScene.ts';
+import { mirrorLook } from '../render/fighterView.ts';
 import type { FighterDef, StateId, World } from '../sim/types.ts';
 import { createWorld } from '../sim/world.ts';
 import { app, type Mode } from './app.ts';
@@ -26,7 +27,7 @@ export class Show implements Mode {
   shot(c: Cam, speed = 5, cut = false): void { this.want = { ...this.want, ...c }; this.speed = speed; if (cut) this.cam = { ...this.want }; }
   actor(i: 0 | 1, a: Actor): void { const o = this.actors[i]; if (a.clip !== undefined && a.clip !== o.clip) this.clipT[i] = 0; this.actors[i] = { ...o, ...a }; const f = this.w.f[i]; if (a.state && a.state !== f.state) { f.state = a.state; f.t = 0; f.dur = 60; } }
   /** new parts on the model */
-  equip(i: 0 | 1, d: FighterDef): void { this.w.defs[i] = d; const v = this.scene.views[i]; (v as { def: FighterDef }).def = d; v.equip(d); this.w.f[i].hp = d.maxHp; }
+  equip(i: 0 | 1, d: FighterDef): void { this.w.defs[i] = d; const v = this.scene.views[i]; (v as { def: FighterDef }).def = d; v.equip(d); this.w.f[i].hp = d.maxHp; this.scene.views[1].setAlt(mirrorLook(this.w.defs[0], this.w.defs[1])); }
   resize(aspect: number): void { this.scene.camera.resize(aspect); }
   frame(dt: number): void {
     this.time += dt; const T = this.time, k = 1 - Math.exp(-dt * this.speed), c = this.cam;

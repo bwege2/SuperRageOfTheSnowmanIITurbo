@@ -29,6 +29,22 @@ function blob(): THREE.Texture {
   return (blobTex = new THREE.CanvasTexture(c));
 }
 
+/** how far the alternate colours of a mirror match turn along the colour wheel */
+const ALT_TURN = 0.42;
+const tint = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 }, metallic = (m: THREE.Material) => ((m as THREE.MeshStandardMaterial).metalness ?? 0) > 0.3;
+/** turns one colour for the alternate look (as the eye sees it); false for colours that stay: snow, coal, greys, the carrot.
+ *  Wood and chocolate do not turn green, they become a lighter kind: birch twigs, white chocolate. Dark grey cloth
+ *  (not metal) gets a slate blue, so that a caretaker in grey has an alternate coat too */
+const altTurn = (c: THREE.Color, metal: boolean): boolean => {
+  c.getHSL(hsl, THREE.SRGBColorSpace);
+  if (hsl.s < 0.22 && hsl.l > 0.14 && hsl.l < 0.5 && !metal) { c.setHSL(0.6, 0.3, hsl.l, THREE.SRGBColorSpace); return true; }
+  if (hsl.s < 0.22 || hsl.l < 0.08 || hsl.l > 0.93 || (Math.abs(hsl.h - 0.078) < 0.03 && hsl.s > 0.8)) return false;
+  if (hsl.h > 0.02 && hsl.h < 0.13 && hsl.l < 0.45) c.setHSL(hsl.h, hsl.s * 0.7, hsl.l + (0.8 - hsl.l) * 0.6, THREE.SRGBColorSpace);
+  else c.setHSL((hsl.h + ALT_TURN) % 1, hsl.s, hsl.l, THREE.SRGBColorSpace);
+  return true;
+};
+/** the two would look the same: the same boss, the same costume, the same parts */
+export const mirrorLook = (a: FighterDef, b: FighterDef): boolean => (a.boss ?? null) === (b.boss ?? null) && (a.costume ?? null) === (b.costume ?? null) && JSON.stringify(a.loadout) === JSON.stringify(b.loadout);
 export class FighterView {
   readonly group = new THREE.Group();
   readonly ctx: BuildCtx;
@@ -107,6 +123,34 @@ export class FighterView {
       if (l.hat !== 'none' && l.head !== 'pot') put('hat', buildHat(ctx, l.hat as HatId));
     }
     this.body.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.frustumCulled = false; } });
+    if (this.alt) this.paint();
+  }
+
+  // ---------------------------------------------------------------------------------------------- alternate colours
+  /** a mirror match: the right side wears its alternate colours, as in every fighting game. Only the picture changes:
+   *  every coloured material and vertex colour turns along the colour wheel; snow, coal, greys, prints and the carrot stay */
+  private alt = false; private orig = new WeakMap<THREE.Material, number>(); private origV = new WeakMap<THREE.BufferAttribute, ArrayLike<number>>();
+  setAlt(on: boolean): void { if (on !== this.alt) { this.alt = on; this.paint(); } }
+  private paint(): void {
+    this.body.root.traverse((o) => {
+      const mesh = o as THREE.Mesh, m = mesh.material, mats = Array.isArray(m) ? m : m ? [m] : [];
+      for (const x of mats) {
+        const c = (x as THREE.MeshStandardMaterial).color; if (!c) continue;
+        const was = this.orig.get(x);
+        if (!this.alt) { if (was !== undefined) { c.setHex(was); this.orig.delete(x); } continue; }
+        if (was === undefined) { const keep = c.getHex(); if (altTurn(c, metallic(x))) this.orig.set(x, keep); }
+      }
+      // most parts carry their colours in the vertices; every fighter builds its own geometry, so it can change in place
+      const col = mesh.isMesh && mats.some((x) => x.vertexColors) ? mesh.geometry.getAttribute('color') as THREE.BufferAttribute | undefined : undefined;
+      if (!col?.isBufferAttribute) return;
+      const was = this.origV.get(col), arr = col.array as unknown as { set(a: ArrayLike<number>): void; slice(): ArrayLike<number> };
+      if (!this.alt) { if (was) { arr.set(was); col.needsUpdate = true; this.origV.delete(col); } return; }
+      if (was) return;
+      this.origV.set(col, arr.slice());
+      const metal = mats.some(metallic);
+      for (let i = 0; i < col.count; i++) { tint.fromBufferAttribute(col, i); if (altTurn(tint, metal)) col.setXYZ(i, tint.r, tint.g, tint.b); }
+      col.needsUpdate = true;
+    });
   }
 
   // ---------------------------------------------------------------------------------------------- clip selection

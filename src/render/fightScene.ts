@@ -12,7 +12,7 @@ import { KIT_MODELS, LAG, LUNCH } from '../sim/kits.ts';
 import { t, tr } from '../game/lang.ts';
 import { FightCamera } from './camera.ts';
 import { makeEnvironment } from './env.ts';
-import { FighterView } from './fighterView.ts';
+import { FighterView, mirrorLook } from './fighterView.ts';
 import type { Pipeline } from './pipeline.ts';
 import { Director } from './cine/director.ts';
 import { ClimateView, PILE_SHAPE } from './climate.ts';
@@ -84,6 +84,7 @@ export class FightScene {
     g.exposure = this.baseExposure = gr.exposure ?? 1; g.saturation = (gr.saturation ?? 1) * 1.08; g.shadows.set(gr.shadows ?? 0xffffff); g.highlights.set(gr.highlights ?? 0xffffff); g.bloom = 0.55 * (gr.bloom ?? 1);
     this.views = [new FighterView(defs[0], 0, PAL.p1), new FighterView(defs[1], 1, PAL.p2)];
     for (const v of this.views) { await v.build(); v.ctx.fx.rimColor.value.setHex(s.rim); this.scene.add(v.group); }
+    this.views[1].setAlt(mirrorLook(defs[0], defs[1]));
     this.camera.tall = Math.max(1.88, ...defs.map((d) => d.tall * 1.09)); this.camera.cut();
     await this.warm(defs);
   }
