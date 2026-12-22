@@ -16,6 +16,7 @@ import { div, raf } from './dom.ts';
 import { Hud, type SideInfo } from './hud.ts';
 import { input, type Nav } from '../game/input.ts';
 import { devices } from './players.ts';
+import { Weather } from './weather.ts';
 
 export interface FightSetup {
   defs: [FighterDef, FighterDef]; info: [SideInfo, SideInfo]; stage: StageId; music: MusicName; heat?: number; voices?: [VoiceSet, VoiceSet];
@@ -38,7 +39,7 @@ export interface FightSetup {
 const LINES = { ready: tr('READY?', 'BEREIT?'), fight: tr('FIGHT!', 'LOS!'), round: tr('ROUND', 'RUNDE'), final: tr('FINAL ROUND', 'LETZTE RUNDE'), ko: 'K.O.', dko: tr('DOUBLE K.O.', 'DOPPEL-K.O.'), time: tr('TIME UP', 'ZEIT UM'), perfect: tr('PERFECT', 'MAKELLOS'), boss: tr('BOSS FIGHT', 'BOSSKAMPF'), skip: tr('press any button to skip', 'beliebige Taste zum Überspringen') };
 
 export class FightMode implements Mode {
-  readonly el = div('scr fight'); readonly screen: Screen = { el: this.el, nav: (n) => this.nav(n) }; scene!: FightScene; w!: World; run!: FightRunner; hud!: Hud; readonly o: FightSetup;
+  readonly el = div('scr fight'); readonly screen: Screen = { el: this.el, nav: (n) => this.nav(n) }; scene!: FightScene; w!: World; run!: FightRunner; hud!: Hud; weather!: Weather; readonly o: FightSetup;
   /** seconds since the start of the entrance */
   private it = 0; private stepNo = 0; private time = 0; private ended = false; private koT = 0; private said = false; private skipAt = 0;
   started = false; paused = false;
@@ -50,8 +51,8 @@ export class FightMode implements Mode {
     const s = m.scene; s.flashes = save.settings.flashes ? 1 : 0; s.camera.shakeAmount = save.settings.shake; s.camera.resize(app.aspect);
     await s.load(o.defs, { stage: o.stage, heat: o.heat, voices: o.voices });
     m.w = createWorld(o.defs, { time: 99, intro: 1e9, ...o.opts }, o.seed ?? (Math.random() * 1e9) | 0, o.start ?? []);
-    m.run = new FightRunner(m.w, s, o.sources(m.w)); m.run.onEvent = (e, w) => m.event(e, w); m.run.onTick = (w) => { input.endTick(); m.aim(w); m.missed(w); o.onTick?.(w, m); };
-    m.hud = new Hud(s, o.defs, o.info, { rounds: o.rounds, boss: o.boss, time: o.time, tag: o.tag }); m.el.append(m.hud.el);
+    m.run = new FightRunner(m.w, s, o.sources(m.w)); m.run.onEvent = (e, w) => m.event(e, w); m.run.onTick = (w) => { input.endTick(); m.aim(w); m.missed(w); m.weather.tick(w); o.onTick?.(w, m); };
+    m.hud = new Hud(s, o.defs, o.info, { rounds: o.rounds, boss: o.boss, time: o.time, tag: o.tag }); m.el.append(m.hud.el); m.weather = new Weather([o.info[0].name, o.info[1].name]); m.el.append(m.weather.el);
     o.prepare?.(m);
     await Promise.all([m.portraits(), s.director.warm(m.w)]);
     // whoever wears the pylon gets the song about the pylon. Bosses have no sense of humour
@@ -149,7 +150,7 @@ export class FightMode implements Mode {
   }
 
   private event(e: GameEvent, w: World): void {
-    this.hud.event(e, w); this.o.onEvent?.(e, w, this); this.rumble(e);
+    this.hud.event(e, w); this.weather.event(e, w); this.o.onEvent?.(e, w, this); this.rumble(e);
     // the same line on both screens of an online duel: chosen by the clock of the fight, not by chance
     if (e.e === 'taunt') { const own = e.who === 1 && this.o.foe ? TAUNTS[this.o.foe.id] : undefined, l = own ?? INSULTS; this.hud.say(e.who, t(l[(w.frame * 7 + e.who * 5) % l.length]), 2.2); }
     if (e.e === 'trait') { const foe = this.o.foe, l = e.who === 1 ? foe?.says?.[e.id === 'market' ? ((e.v ?? 0) > 0 ? 'market_up' : 'market_down') : e.id] : null; if (l) this.hud.say(1, t(pickOne(l)), 1.7); }

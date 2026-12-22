@@ -463,3 +463,9 @@ html.calm .hp-crack, html.calm .frost-melt, html.calm .bind.listen, html.calm .t
 .xt-price b { font-family:var(--head); font-weight:400; font-size:calc(var(--u)*6); color:var(--yel); }
 .xt-price small { font-size:calc(var(--u)*2.3); opacity:.8; }
 .xt.pass .row { justify-content:center; }
+/* the weather report instead of a commentator (part 2) */
+.wx { position:absolute; left:50%; bottom:calc(var(--u)*2.6); width:min(44%, calc(var(--u)*78)); display:flex; align-items:stretch; transform:translateX(-50%) translateY(calc(var(--u)*9)); opacity:0; transition:transform .35s var(--punch), opacity .25s; pointer-events:none; filter:drop-shadow(calc(var(--u)*.5) calc(var(--u)*.6) 0 var(--shade)); }
+.wx.on { transform:translateX(-50%); opacity:1; }
+.wx-l { flex:none; display:flex; align-items:center; gap:calc(var(--u)*.6); padding:0 calc(var(--u)*1.2); font-family:var(--head); font-weight:400; font-size:calc(var(--u)*2.3); letter-spacing:.06em; color:var(--ink); background:var(--yel); border:calc(var(--u)*.3) solid var(--ink); border-right:none; transform:skewX(-10deg); }
+.wx-i { font-size:1.2em; }
+.wx-t { flex:1; padding:calc(var(--u)*.7) calc(var(--u)*1.4); font-size:calc(var(--u)*2.35); line-height:1.15; color:#fff; background:linear-gradient(90deg,#123d84,#0b2350); border:calc(var(--u)*.3) solid var(--ink); transform:skewX(-10deg); }
