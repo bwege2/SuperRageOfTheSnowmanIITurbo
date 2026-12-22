@@ -27,6 +27,7 @@ import { CLIMATES, climateLabel, climateOpts } from '../../game/climate.ts';
 import { pickDef, type Pick } from '../../game/picks.ts';
 import { addRound, newReplay, simulate, type Replay } from '../../game/replay.ts';
 import { replayButtons, replaysScreen } from '../replay.ts';
+import { count, rankCard } from '../ranks.ts';
 
 export const STAGES: [StageId, T, MusicName][] = [['yard', tr('Front Yard', 'Vorgarten'), 'yard'], ['market', tr('Christmas Market', 'Weihnachtsmarkt'), 'market'], ['factory', tr('Santa\'s Workshop', 'Santas Werkstatt'), 'factory'], ['summit', tr('Climate Summit', 'Klimagipfel'), 'summit'], ['basement', tr('Ruprecht\'s Basement', 'Ruprechts Keller'), 'ruprecht'], ['training', tr('The Freezer', 'Die Tiefkühltruhe'), 'training'], ['suburb', tr('Suburbia in March', 'Vorstadt im März'), 'yard'], ['ski', tr('Ski Resort, Snow Not Included', 'Skigebiet ohne Schnee'), 'market'], ['glacier', tr('The Last Glacier', 'Der letzte Gletscher'), 'summit'], ['easter', tr('Easter Bonfire', 'Osterfeuer'), 'boss'], ['skihall', tr('Indoor Ski Hall, Desert Edition', 'Skihalle in der Wüste'), 'summit'], ['depot', tr('Frozen Goods Distribution Centre', 'Tiefkühl-Logistikzentrum'), 'factory']];
 const HATS = ['none', 'tophat', 'santa', 'cone', 'chef', 'ushanka', 'party', 'beer', 'crown', 'halo', 'viking', 'propeller', 'headset', 'bucket', 'duck'] as const;
@@ -82,11 +83,11 @@ const LEVELS: [number, T][] = [[0.12, tr('Garden gnome', 'Gartenzwerg')], [0.35,
 
 /** both fighters of a setup screen in 3D; follows the pickers */
 export class Pair {
-  show!: Show; private picks: [Pick, Pick]; private sig: string[] = []; private dirty = 0; private building = false;
-  constructor(picks: [Pick, Pick]) { this.picks = picks; }
+  show!: Show; private picks: [Pick, Pick]; private sig: string[] = []; private dirty = 0; private building = false; private stage: StageId;
+  constructor(picks: [Pick, Pick], stage: StageId = 'training') { this.picks = picks; this.stage = stage; }
   private defs(): [FighterDef, FighterDef] { return [pickDef(this.picks[0], 'P1'), pickDef(this.picks[1], 'P2')]; }
   async build(): Promise<void> {
-    this.building = true; this.sig = this.picks.map((p) => JSON.stringify(p)); const old = this.show as Show | undefined, n = await Show.create('training', this.defs());
+    this.building = true; this.sig = this.picks.map((p) => JSON.stringify(p)); const old = this.show as Show | undefined, n = await Show.create(this.stage, this.defs());
     if (old && app.mode !== old) { n.dispose(); return; }
     this.show = n; app.setMode(n); this.place(true); this.building = false;
   }
@@ -177,7 +178,9 @@ function roundOver(d: Duel, w: World): void {
   const win = w.winner; if (win === 0 || win === 1) d.wins[win]++; else { d.wins[0]++; d.wins[1]++; }
   if (d.wins[0] < d.best && d.wins[1] < d.best) { void duel(d); return; }
   const draw = d.wins[0] === d.wins[1], who = d.wins[0] > d.wins[1] ? 0 : 1; void audio.music('victory'); if (!draw) audio.announce(who ? 'player_2' : 'player_1');
-  app.push({ el: div('scr finish duel-end', h('h1', null, draw ? t(tr('DRAW. BORING.', 'UNENTSCHIEDEN. LANGWEILIG.')) : t(tr(`${pickName(d.picks[who], who)} WINS`, `${pickName(d.picks[who], who)} GEWINNT`))), h('p', { class: 'obit' }, draw ? t(tr('Two puddles. One winner: the floor.', 'Zwei Pfützen. Ein Sieger: der Boden.')) : t(tr('The other one was having an off decade.', 'Der andere hatte ein schlechtes Jahrzehnt.'))), div('score', `${d.wins[0]} : ${d.wins[1]}`),
+  // only the hardest computer counts for the rank, and only when it loses
+  const rk = d.cpu >= LEVELS[LEVELS.length - 1][0] && !draw && who === 0 ? count(true, 'cpu') : null;
+  app.push({ el: div('scr finish duel-end', h('h1', null, draw ? t(tr('DRAW. BORING.', 'UNENTSCHIEDEN. LANGWEILIG.')) : t(tr(`${pickName(d.picks[who], who)} WINS`, `${pickName(d.picks[who], who)} GEWINNT`))), h('p', { class: 'obit' }, draw ? t(tr('Two puddles. One winner: the floor.', 'Zwei Pfützen. Ein Sieger: der Boden.')) : t(tr('The other one was having an off decade.', 'Der andere hatte ein schlechtes Jahrzehnt.'))), div('score', `${d.wins[0]} : ${d.wins[1]}`), rk ? rankCard(rk) : null,
     div('row', h('button', { class: 'btn big is-first', click: () => void duel({ ...d, wins: [0, 0] }) }, t(tr('Rematch', 'Revanche'))), h('button', { class: 'btn', click: () => void app.go(() => versusSetup(d.cpu >= 0)) }, t(tr('Other parts', 'Andere Teile'))), h('button', { class: 'btn', click: () => void app.go(() => menuScreen()) }, t(tr('Menu', 'Menü')))), d.rec ? replayButtons(d.rec, { watch: true }) : null) });
 }
 

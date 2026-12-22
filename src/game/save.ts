@@ -5,6 +5,7 @@ import { STARTER } from '../sim/loadout.ts';
 import { PAD, PRESETS, type KeyMap, type PadMap } from './input.ts';
 import type { Scheme } from './schemes.ts';
 import type { Trip } from './trip.ts';
+import type { RankState } from './ranks.ts';
 
 export type PartKey = `arm:${ArmId}` | `head:${HeadId}` | `base:${BaseId}` | `back:${BackId}` | `hat:${HatId}`;
 export interface Settings {
@@ -36,11 +37,13 @@ export interface Save {
   select: boolean;
   /** the trip north: the one under way (continued from the menu), how many were started, the furthest place, who finished it */
   trip: Trip | null; trips: number; tripBest: number; endings: string[];
+  /** rank points of this computer (game/ranks.ts); an empty season means: never played for points */
+  rank: RankState;
   settings: Settings;
 }
 const KEY = 'super-rage-of-the-snowman-2';
 export const defaults = (): Save => ({
-  v: 1, coal: 0, owned: ['arm:twig', 'head:carrot', 'base:ball', 'back:scarf', 'hat:none'], loadout: { ...STARTER }, seen: [], runs: 0, wins: 0, best: 0, bestLoop: 0, kos: 0, spent: 0, heads: 0, learned: [], select: false, trip: null, trips: 0, tripBest: 0, endings: [],
+  v: 1, coal: 0, owned: ['arm:twig', 'head:carrot', 'base:ball', 'back:scarf', 'hat:none'], loadout: { ...STARTER }, seen: [], runs: 0, wins: 0, best: 0, bestLoop: 0, kos: 0, spent: 0, heads: 0, learned: [], select: false, trip: null, trips: 0, tripBest: 0, endings: [], rank: { pts: 0, season: '', best: 0, w: 0, l: 0 },
   tutorial: false, firstFree: false, beaten: [], achievements: [], records: { combo: 0, comboDmg: 0, parries: 0 }, nick: null,
   settings: {
     lang: (globalThis.navigator?.language ?? 'en').toLowerCase().startsWith('de') ? 'de' : 'en', quality: 'auto', shake: 1, flashes: true, kg: false, hitboxes: false, master: 0.8, music: 0.55, sfx: 0.9, voice: 0.9, difficulty: 1,

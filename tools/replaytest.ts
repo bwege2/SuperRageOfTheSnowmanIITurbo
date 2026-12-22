@@ -1,4 +1,4 @@
-// Checks of the replays (M7): src/game/replay.ts. Called by tools/test.ts.
+// Checks of the replays and the ranks (M7): src/game/replay.ts, src/game/ranks.ts. Called by tools/test.ts.
 // A computer fights a computer, the buttons are recorded, packed into text, read back and played again: same world?
 // The same for an online fight between two rollback sessions over a bad line.
 import { Cpu, STYLES } from '../src/game/ai.ts';
@@ -6,6 +6,7 @@ import { climateOpts } from '../src/game/climate.ts';
 import { pickDef, type Pick } from '../src/game/picks.ts';
 import { addRound, fromText, newReplay, simulate, toText, type Replay } from '../src/game/replay.ts';
 import { kitStyle } from '../src/game/roster.ts';
+import { newRank, rankOf, RANKS, score as points, settle, THAW_PER_SEASON } from '../src/game/ranks.ts';
 import { hashWorld, Rollback, type Packet } from '../src/net/rollback.ts';
 import { STARTER } from '../src/sim/loadout.ts';
 import { step } from '../src/sim/step.ts';
@@ -63,4 +64,18 @@ export async function replayChecks(ok: Ok): Promise<void> {
     const t = await fromText(await toText(rr)); ok(simulate(t, 0).ok, `side ${i}: also through the text`);
   }
   ok(hashWorld(W[0]) === hashWorld(W[1]), 'both online sides end in the same world');
+
+  // ------------------------------------------------------------------ ranks: six of them, points, and the thaw of every season
+  ok(RANKS.map((r) => r.name.de).join(' > ') === 'Matsch > Pulverschnee > Neuschnee > Firn > Gletscher > Permafrost', 'the six ranks in German');
+  ok(rankOf(0) === 0 && rankOf(99) === 0 && rankOf(100) === 1 && rankOf(999) === 4 && rankOf(1000) === 5 && rankOf(1e6) === 5, 'rank boundaries');
+  const k = newRank(new Date(2026, 11, 22)); const w1 = points(k, true, 'online', 0), l1 = points(k, false, 'online', 0), c1 = points(k, false, 'cpu'), c2 = points(k, true, 'cpu');
+  ok(w1.delta === 25 && l1.delta === -15 && c1.delta === 0 && c2.delta === 15 && k.w === 2 && k.l === 2, `points for a win, a loss and the computer (${w1.delta} ${l1.delta} ${c1.delta} ${c2.delta})`);
+  const up = newRank(); up.pts = 90; ok(points(up, true, 'online', 600).up && up.pts > 100, 'a win against a Firn promotes Slush');
+  const dn = newRank(); dn.pts = 252; ok(points(dn, false, 'online', 0).down, 'a loss against Slush demotes Fresh Snow');
+  const zero = newRank(); ok(points(zero, false, 'online', 900).to === 0, 'nobody goes below zero');
+  const top = { pts: 1100, season: '2026-10', best: 1100, w: 0, l: 0 }; const lost = settle(top, new Date(2026, 11, 3));
+  ok(lost === THAW_PER_SEASON && top.pts === 1100 - THAW_PER_SEASON && top.season === '2026-12', `Permafrost thaws at the end of a season, and only while it is Permafrost (${lost}, ${top.pts})`);
+  const mid = { pts: 800, season: '2025-01', best: 800, w: 0, l: 0 }; ok(settle(mid, new Date(2026, 11, 3)) === 0 && mid.pts === 800, 'a Glacier does not thaw');
+  const same = { pts: 1500, season: '2026-12', best: 1500, w: 0, l: 0 }; ok(settle(same, new Date(2026, 11, 31)) === 0, 'nothing thaws within the season');
+  const fresh = { pts: 0, season: '', best: 0, w: 0, l: 0 }; ok(settle(fresh, new Date(2026, 11, 3)) === 0 && fresh.season === '2026-12', 'the first visit only starts the season');
 }
