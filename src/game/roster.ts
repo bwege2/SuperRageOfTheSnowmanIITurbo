@@ -1,5 +1,6 @@
 // Who can be picked on the select screen, how each one plays, and the seventeen snowmen of the joke in front of it.
 import type { Loadout } from '../sim/types.ts';
+import { STYLES, type Style } from './ai.ts';
 import { tr, type T } from './lang.ts';
 
 /** the first look at the select screen: "18 fighters!", seventeen of them are you in another hat */
@@ -46,3 +47,14 @@ export const PLAYS: Record<string, T> = {
   steve: tr('Teleports through lag, salts your snow and rage-quits your combo. Gets worse when he loses.', 'Teleportiert per Lag, versalzt deinen Schnee und ragequittet deine Combo. Wird schlimmer, wenn er verliert.'),
   bunny: tr('Steals your nose, lays eggs, gets stronger all season. Folds in two hits.', 'Klaut dir die Nase, legt Eier, wird die ganze Saison stärker. Knickt nach zwei Treffern ein.'),
 };
+/** how the computer plays them in versus: as fighters with a system, not as the gimmicks of the arena */
+const KIT_STYLE: Record<string, Style> = {
+  bernd: { ...STYLES.grappler, jump: 0.04, parry: 0.3, zoning: 0.3 },
+  karen: { ...STYLES.zoner, aggression: 0.2, zoning: 0.9, throws: 0.05, jump: 0.04, special: 0.6 },
+  harry: { ...STYLES.wild, jump: 0.25, special: 0.6 },
+  frostine: { ...STYLES.balanced, zoning: 0.45, special: 0.55, parry: 0.35 },
+  klaus: { ...STYLES.turtle, zoning: 0.6, jump: 0, throws: 0.15 },
+  steve: { ...STYLES.balanced, aggression: 0.6, special: 0.5 },
+  bunny: { ...STYLES.rushdown, jump: 0.35 },
+};
+export const kitStyle = (id: string): Style | undefined => KIT_STYLE[id];

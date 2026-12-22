@@ -1,7 +1,7 @@
 // Checks of the playable roster (src/sim/moves/roster.ts, src/sim/kits.ts). Called by tools/test.ts.
 import { arena, D, IN, measure, PRESS } from './lab.ts';
 import { RAGE_MAX } from '../src/sim/consts.ts';
-import { LUNCH, RESUBMIT } from '../src/sim/kits.ts';
+import { LUNCH, MANAGER, RESUBMIT } from '../src/sim/kits.ts';
 import { KITS, kitDef } from '../src/sim/moves/roster.ts';
 import { inNeutral, step } from '../src/sim/step.ts';
 import type { FighterDef, KitId, Slot, World } from '../src/sim/types.ts';
@@ -79,5 +79,31 @@ export function rosterChecks(ok: Ok): void {
       const w = arena(d, D(), 1); run(w, 20, tap(4, PRESS.spF!), tap(0, IN.U)); ok(w.f[1].state !== 'thrown', 'bernd: the application misses somebody who jumps');
     }
     ok(d.jumpV < D().jumpV * 0.85, 'bernd: jumps like a filing cabinet');
+  }
+
+  // ---- Karen
+  if (has('karen')) {
+    const d = kitDef('karen');
+    { // the manager comes, then he is in a meeting
+      const w = arena(d, D(), 3); run(w, 30, tap(0, PRESS.spF!));
+      ok(w.proj.some((p) => p.def.id === 'manager') && w.f[0].k1 > MANAGER.cd - 20, 'karen: the manager comes');
+      run(w, 40); run(w, 3, tap(0, PRESS.spF!)); ok(w.f[0].state !== 'attack', 'karen: the manager does not come twice in a row');
+      run(w, MANAGER.cd); run(w, 3, tap(0, PRESS.spF!)); ok(w.f[0].state === 'attack', 'karen: after the meeting he comes again');
+    }
+    { // he eats a snowball and shoves who walks into him
+      const w = arena(d, D(), 4); run(w, 20, tap(0, PRESS.spF!)); const hp = w.f[0].hp;
+      run(w, 60, 0, tap(0, IN.SP | IN.R)); ok(w.f[0].hp === hp, 'karen: the manager stops a snowball');
+      const x = w.f[1].x; run(w, 60, 0, IN.L); ok(w.f[1].x > x - 2.2 && w.f[1].hp < w.f[1].hp + 1 && w.events !== null, 'karen: the manager stands in the way');
+    }
+    { // the review flies at three heights: tap, short hold, long hold
+      const ys: number[] = [];
+      for (const hold of [0, 28, 50]) { const w = arena(d, D(), 4); let y = -1; for (let i = 0; i < 70; i++) { step(w, i <= hold ? PRESS.spB! : 0, 0); for (const p of w.proj) if (p.def.id === 'review' && y < 0) y = p.y; } ys.push(y); }
+      ok(ys[1] > ys[0] + 0.3 && ys[2] < ys[0] - 0.5, `karen: one-star review at three heights (${ys.map((y) => y.toFixed(2)).join(', ')})`);
+      ok(measure(d, D(), 'spB', 3, IN.R | IN.D).res === 'block', 'karen: the plain review is blocked crouching');
+    }
+    { // the voucher takes Frost
+      const w = arena(d, D(), 1); w.f[1].frost = 4000; run(w, 30, tap(0, PRESS.spD!));
+      ok(w.f[1].frost < 2700 && w.f[0].frost > 5900, `karen: the voucher steals frost (${Math.round(w.f[1].frost)})`);
+    }
   }
 }

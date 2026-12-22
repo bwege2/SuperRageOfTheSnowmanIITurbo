@@ -519,3 +519,19 @@ Mass 10300, walks 3.0 m/s, jump 0.172
 | ← PA+SP | Form 27B/6 | `bernd.spb+` | 14 | 11 | 26 | 1280 | mid | - | - | projectile |
 | RG (full) | Application Denied | `bernd.rage3` | 10 | 31 | 36 | 1860 | mid | - | - | invincible 1-16 all, projectile |
 | counter hit of the stance | Filed | `bernd.x1` | - | - | 40 | - | - | - | - |  |
+
+### Karen Coldfront
+
+Mass 10000, walks 3.6 m/s, jump 0.2
+
+| Input | Move | clip id | Startup | Active | Recovery | Damage | Level | Hit / block | Hit box (m) | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SP | Scream | `karen.spn` | 14 | 6 | 34 | 700 | mid | - | x 0.2..1.75, y 0.5..1.95 |  |
+| → SP | I Want Your Manager | `karen.spf` | 16 | 1 | 24 | 300 | mid | - | - | projectile |
+| ↓ SP | Voucher | `karen.spd` | 10 | 3 | 22 | 500 | mid | - | x 0.2..1, y 0.6..1.45 |  |
+| ← SP | One-Star Review | `karen.spb` | 18 | 1 | 26 | 740 | mid | - | - | hold to charge, projectile |
+| PA+SP | Scream for the Manager | `karen.spn+` | 14 | 6 | 34 | 1050 | mid | - | x 0.2..1.75, y 0.5..1.95 | launches |
+| → PA+SP | Regional Manager | `karen.spf+` | 16 | 1 | 24 | 300 | mid | - | - | projectile |
+| ↓ PA+SP | Store Credit | `karen.spd+` | 10 | 3 | 22 | 750 | mid | - | x 0.2..1, y 0.6..1.45 |  |
+| ← PA+SP | Review Bombing | `karen.spb+` | 18 | 9 | 18 | 1480 | mid | - | - | projectile |
+| RG (full) | Review Avalanche | `karen.rage3` | 8 | 41 | 36 | 2240 | mid | - | - | invincible 1-16 all, projectile |

@@ -433,6 +433,7 @@ export class FightScene {
       case 'kit_ruined': V.spawn('scream', { x: v.headPos.x, y: up, z: 0.4, dir: f.facing, scale: 1 }); audio.sfx('scream', { x }); over(t(tr('MY SANDWICH!', 'MEIN BROT!')), 0.8); break;
       case 'kit_filed': audio.sfx('stamp', { x }); V.spawn('stamp', { x: x + f.facing * 0.5, y: 1.1, z: 0.4, dir: f.facing, scale: 0.8 }); break;
       case 'kit_resubmit': audio.sfx('printer', { x }); break;
+      case 'kit_manager': audio.sfx('phone_ding', { x }); over(t(tr('MANAGER!', 'CHEF!')), 0.8); break;
       default: break;
     }
   }

@@ -315,7 +315,7 @@ function moveFrame(w: World, f: Fighter, mv: Move) {
   if (mv.proj) for (const [at, def] of mv.proj) if (at === m) {
     let pd = def === 'random' ? randomGift(w, f) : def, lvl: number | undefined;
     if (pd.alt) { pd = pd.alt[Math.min(pd.alt.length - 1, chargeLevel(w, f))]; lvl = 0; }
-    if (pd.atFoe) { const o = other(w, f), lim = w.opts.wall - 0.4; spawnProj(w, f, pd, 0, clamp(o.x, -lim, lim), pd.y, lvl); }
+    if (pd.atFoe) { const o = other(w, f), lim = w.opts.wall - 0.4; spawnProj(w, f, pd, 0, clamp(o.x + pd.x * f.facing, -lim, lim), pd.y, lvl); }
     else spawnProj(w, f, pd, 0, undefined, undefined, lvl);
   }
   if (mv.script === 'lift' && m === 1) f.throwInv = 8;

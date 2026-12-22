@@ -51,7 +51,7 @@ export const ROSTER_PROPS = {
   },
   /** frostine: a ring light on a tripod, the phone in the middle films you */
   ringlight(k: Kit, s: Kit): Anim {
-    const ring = s.sub(); ring.group.position.set(0, 0.42, 0);
+    const ring = s.sub(); ring.group.position.set(0, 0.42, 0); ring.group.rotation.y = -0.9;
     ring.add('glow', torus(0.2, 0.035, 8, 32), 0xfff3fa, at(0, 0, 0, 0, PI / 2, 0));
     ring.add('satin', torus(0.2, 0.045, 6, 32, PI * 2), 0x2a2a34, at(-0.012, 0, 0, 0, PI / 2, 0, [1, 1, 0.6]));
     ring.add('gloss', rbox(0.014, 0.16, 0.08, 0.008, 1), 0x15161c, at(0.01, 0, 0));
@@ -111,20 +111,29 @@ export const ROSTER_PROPS = {
     b.add('satin', cyl(0.007, 0.007, 0.24, 4), 0xc99458, at(0.08, m.head + 0.06, 0.08));
     return (dt, t) => { b.group.rotation.z = Math.sin(t * 6) * 0.06; };
   },
-  /** Karen's manager: tie, clipboard, regrets */
+  /** Karen's manager: comb-over, glasses, tie, clipboard, regrets. Turned towards the camera */
   manager(k: Kit, s: Kit): Anim {
-    const b = s.sub(), m = snowman(b, -0.75, 2.3);
-    b.add('satin', extrude([[0, 0.02], [0.022, -0.01], [0.012, -0.2], [0, -0.23], [-0.012, -0.2], [-0.022, -0.01]], 0.012, 0.003, 1), 0x1d2a6a, at(0.27, m.mid + 0.12, 0, 0, PI / 2, 0));
-    b.add('satin', box(0.03, 0.03, 0.05), 0x1d2a6a, at(0.27, m.mid + 0.15, 0));
-    for (const z of [-0.08, 0.08]) b.add('gloss', torus(0.045, 0.008, 5, 12), 0x15161c, at(m.r * 0.9 + 0.01, m.head + 0.05, z, 0, PI / 2, 0));
+    const b = s.sub(); b.group.rotation.y = -0.75;
+    const m = snowman(b, -0.75, 2.4);
+    // tie and collar on the middle ball
+    b.add('satin', extrude([[0, 0.03], [0.03, -0.01], [0.016, -0.24], [0, -0.28], [-0.016, -0.24], [-0.03, -0.01]], 0.014, 0.004, 1), 0x1d2a6a, at(m.r * 1.36, m.mid + 0.16, 0, 0, PI / 2, 0.12));
+    b.add('satin', box(0.05, 0.04, 0.07), 0x1d2a6a, at(m.r * 1.36, m.mid + 0.2, 0));
+    for (const z of [-0.05, 0.05]) b.add('matte', box(0.03, 0.06, 0.06), 0xffffff, at(m.r * 1.32, m.mid + 0.21, z, z * 6, 0, 0));
+    // glasses and the comb-over
+    for (const z of [-0.075, 0.075]) b.add('gloss', torus(0.05, 0.009, 5, 14), 0x15161c, at(m.r * 0.92, m.head + 0.05, z, 0, PI / 2, 0));
+    b.add('gloss', box(0.01, 0.01, 0.05), 0x15161c, at(m.r * 0.96, m.head + 0.05, 0));
+    // four brave hairs, combed over from one side to the other
+    for (let i = 0; i < 4; i++) { const x = -0.05 + i * 0.035, pts: [number, number, number][] = []; for (let j = 0; j <= 8; j++) { const a = -1.2 + (j / 8) * 2.4; pts.push([x, m.head + Math.cos(a) * (m.r + 0.006), Math.sin(a) * (m.r + 0.006)]); } b.add('satin', tube(pts, 0.006, { sides: 4, seg: 10 }), 0x3a2a1e); }
     const a = k.atlas(256), clip = a.add(120, 160, (c, w, h) => { c.fillStyle = '#7a4c26'; c.fillRect(0, 0, w, h); c.fillStyle = '#fbfaf2'; c.fillRect(10, 22, w - 20, h - 30); c.fillStyle = '#9aa0b0'; for (let i = 0; i < 6; i++) c.fillRect(18, 34 + i * 18, w - 40 - (i % 2) * 20, 5); fitText(c, ['POLICY'], 14, 2, w - 28, 18, '#fff', '900'); });
-    b.add('decal', a.quad(clip, 0.2, 0.27, true), 0xffffff, at(0.36, m.mid - 0.05, 0.18, 0, -0.5, 0.15));
-    return (dt, t) => { b.group.rotation.z = -0.04 + Math.sin(t * 2.2) * 0.02; };
+    b.add('decal', a.quad(clip, 0.22, 0.29, true), 0xffffff, at(0.3, m.mid - 0.02, 0.24, 0, -0.2, 0.15));
+    const badge = sticker(a, 180, 60, ['MANAGER'], { bg: '#fff', fg: '#1d2a6a', border: '#1d2a6a', style: '900' });
+    b.add('decal', a.quad(badge, 0.13, 0.043, true), 0xffffff, at(m.r * 1.3 + 0.02, m.mid + 0.08, 0.13, 0, PI / 2 - 0.3, 0));
+    return (dt, t) => { b.group.rotation.z = -0.03 + Math.sin(t * 2.2) * 0.02; };
   },
   /** Harald: hollow chocolate in gold foil, with a fuse. Easter is cancelled */
   hollow(k: Kit, s: Kit): Anim {
     const prof: number[] = []; for (let i = 0; i <= 16; i++) { const t = i / 16, y = -0.13 + t * 0.27, r = 0.1 * Math.sin(PI * t ** 0.85) * (1 - 0.12 * t); prof.push(Math.max(r, 0.001), y); }
-    s.add('chrome', warp(lathe(prof, 22), (p) => { p.multiplyScalar(1 + 0.03 * noise3(p.x * 40, p.y * 40, p.z * 40)); }), (p) => mixCol(0xffd75a, 0xc48a10, clamp(0.5 + 0.5 * noise3(p.x * 30, p.y * 30, p.z * 30), 0, 1)));
+    s.add('gloss', warp(lathe(prof, 22), (p) => { p.multiplyScalar(1 + 0.03 * noise3(p.x * 40, p.y * 40, p.z * 40)); }), (p) => mixCol(0xffd75a, 0xc48a10, clamp(0.5 + 0.5 * noise3(p.x * 30, p.y * 30, p.z * 30), 0, 1)));
     s.add('satin', sph(0.045, 8, 6), 0x4a2410, at(0.07, 0.07, 0.04));
     s.add('gloss', torus(0.1, 0.012, 5, 22), PAL.red, at(0, 0.0, 0, PI / 2, 0, 0));
     s.add('metal', sph(0.022, 8, 6), 0xffc93c, at(0.0, -0.01, 0.1));

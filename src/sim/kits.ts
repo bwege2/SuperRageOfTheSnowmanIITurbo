@@ -26,6 +26,8 @@ export const RESUBMIT = { delay: 180, max: 2400 };
 
 /** Karen: frames until the manager comes again */
 export const MANAGER = { cd: 600 };
+/** Karen's own hands, compared to everybody else's */
+export const KAREN_HANDS = 0.9;
 /** Harry: price per mille, from 600 (x0.6) to 1600 (x1.6) */
 export const PRICE = { min: 600, max: 1600, start: 1000, every: 60 };
 /** frostine: followers in thousands, damage 0.85 + 0.05 per thousand */
@@ -44,6 +46,7 @@ export const KIT_MODELS: Record<KitId, string[]> = {
 export function kitAllows(w: World, f: Fighter, slot: Slot): boolean {
   switch (kit(w, f)) {
     case 'bernd': return slot !== 'spN' || f.k1 === 0;
+    case 'karen': return (slot !== 'spF' && slot !== 'spF+') || f.k1 === 0;
     default: return true;
   }
 }
@@ -58,7 +61,16 @@ export function kitPush(w: World, d: Fighter): number { void w; void d; return 1
 /** extra recovery frames at the end of every move */
 export function kitSlop(w: World, f: Fighter): number { void w; void f; return 0; }
 /** damage multiplier when a hits d */
-export function kitDmg(w: World, a: Fighter, d: Fighter, h: HitDef, proj: Projectile | undefined): number { void w; void a; void d; void h; void proj; return 1; }
+export function kitDmg(w: World, a: Fighter, d: Fighter, h: HitDef, proj: Projectile | undefined): number {
+  let m = 1;
+  switch (kit(w, a)) {
+    // helpless up close: her hands do little, her reviews do the work
+    case 'karen': if (!proj && a.slot !== 'rage3') m *= KAREN_HANDS; break;
+    default: break;
+  }
+  void d; void h;
+  return m;
+}
 /** can d be thrown at all */
 export function throwable(w: World, d: Fighter): boolean { void w; void d; return true; }
 
@@ -101,6 +113,11 @@ export function tickKit(w: World, f: Fighter): void {
         if (o.state === 'cine' || o.state === 'thrown' || o.state === 'down' || o.state === 'getup' || o.state === 'ko' || w.cine) f.k3 = 1;
         else { spawnProj(w, f, resubmission(f.k2), 0, clamp(o.x, -w.opts.wall + 0.4, w.opts.wall - 0.4), 3.6); say(w, f, 'kit_resubmit', f.k2); f.k2 = 0; }
       }
+      break;
+    }
+    case 'karen': {
+      if (f.k1 > 0) f.k1--;
+      if (run && (run.slot === 'spF' || run.slot === 'spF+') && f.mt === run.first) { f.k1 = MANAGER.cd; say(w, f, 'kit_manager'); }
       break;
     }
     default: break;

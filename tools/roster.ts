@@ -5,6 +5,7 @@
 import { D } from './lab.ts';
 import { Cpu, STYLES, type Style } from '../src/game/ai.ts';
 import { opponent } from '../src/game/opponents.ts';
+import { kitStyle } from '../src/game/roster.ts';
 import { KITS, kitDef } from '../src/sim/moves/roster.ts';
 import { step } from '../src/sim/step.ts';
 import type { FighterDef, KitId } from '../src/sim/types.ts';
@@ -13,7 +14,7 @@ import { createWorld } from '../src/sim/world.ts';
 const arg = (k: string, d: string) => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1) ?? d;
 const n = Number(arg('n', '40')), level = Number(arg('level', '0.6')), only = arg('only', '').split(',').filter(Boolean);
 const ids = ['own', ...KITS];
-const style = (id: string): Style => (id === 'own' ? STYLES.balanced : opponent(id).style);
+const style = (id: string): Style => (id === 'own' ? STYLES.balanced : kitStyle(id) ?? opponent(id).style);
 const def = (id: string): FighterDef => (id === 'own' ? D() : kitDef(id as KitId));
 
 function fight(a: string, b: string, seed: number) {

@@ -61,9 +61,32 @@ function bernd(): FighterDef {
   });
 }
 
+// ------------------------------------------------------------------------------------------------ Karen
+// Zoner. One-star reviews at three heights, a manager who stands in the way. Up close she has nothing but a scream
+// that takes ages to finish.
+function karen(): FighterDef {
+  const star = (y: number, level: HitDef['level'], o: Partial<ProjDef> = {}) => shot('review', 'star', { x: 0.7, y, vx: 0.092, w: 0.13, h: 0.13, life: 150, scale: 1.3, ...o }, { dmg: 740, level, stun: [24, 18], push: [0.5, 0.55], sfx: 'hit_slap', word: level === 'low' ? '1/5' : level === 'high' ? 'RUDE!' : '★☆☆☆☆' });
+  const charge = { btn: 'SP' as const, at: 12, max: 30, levels: [0, 12, 26] };
+  const review = (o: Partial<ProjDef> = {}): ProjDef => ({ ...star(1.12, 'mid', o), alt: [star(1.12, 'mid', o), star(1.62, 'high', o), star(0.3, 'low', o)] });
+  const manager = (o: Partial<ProjDef> = {}, hits = 3): ProjDef => shot('manager', 'manager', { kind: 'static', x: 1.3, y: 0.76, vx: 0, w: 0.3, h: 0.72, life: 300, hp: 4, hits, gap: 45, ...o },
+    { dmg: 300, str: 1, stun: [20, 14], push: [1.5, 1.3], sfx: 'hit_slap', word: 'POLICY!', jug: [1, 1, 2] });
+  const mgr = move('spF', 'karen.spf', 'I Want Your Manager', { f: [16, 1, 24], part: 'head', clip: 'u.taunt', proj: [[16, manager()]], reload: 0, cues: [{ f: 4, voice: 'taunt' }, { f: 14, sfx: 'phone_ding' }], info: 'He comes, stands in the way, eats what flies and shoves who comes close. Then a long meeting' });
+  const rev = move('spB', 'karen.spb', 'One-Star Review', { f: [18, 1, 26], part: 'armL', clip: 'u.snowball', charge, proj: [[18, review()]], cancel: SP, cues: [{ f: 4, sfx: 'phone_ding' }, { f: 18, sfx: 'whoosh_light' }], info: 'Tap: chest high. Hold a little: head high, duck it. Hold long: at the feet, block low' });
+  const voucher = move('spD', 'karen.spd', 'Voucher', { f: [10, 3, 22], part: 'armR', clip: 'r.pan.st', hit: { box: [0.2, 0.6, 1.0, 1.45], dmg: 500, str: 1, frost: 1500, stun: [20, 14], sfx: 'cash_register', word: 'VOUCHER!', fx: 'coins' }, info: 'Takes one and a half bars of Frost. Half of it on block' });
+  const scream = move('spN', 'karen.spn', 'Scream', { f: [14, 6, 34], part: 'head', clip: 'h.chili', hit: { box: [0.2, 0.5, 1.75, 1.95], dmg: 700, str: 2, stun: [22, 16], push: [1.7, 1.5], sfx: 'scream', fx: 'scream', word: 'EXCUSE ME?!' }, cues: [{ f: 10, sfx: 'scream' }], info: 'Pushes everything away. And then she needs a moment' });
+  const avalanche: [number, ProjDef][] = [-0.5, 0.4, -0.2, 0.55, 0, -0.4].map((x, i) => [8 + i * 6, drop('avalanche', 'star', 1.5, { dmg: 320, word: '1/5' }, { x, track: 4 })] as [number, ProjDef]);
+  return costume('karen', 'Karen Coldfront', { armR: 'pan', armL: 'fish', base: 'wheels', head: 'chili' }, 10000, {
+    spN: scream, 'spN+': od(scream, 'spN+', 'Scream for the Manager', {}, (h) => ({ ...h, dmg: 1050, push: [2.2, 1.8], launch: [0.04, 0.13], kd: 'soft' })),
+    spF: mgr, 'spF+': od(mgr, 'spF+', 'Regional Manager', { proj: [[16, manager({ hp: 8, life: 420 }, 5)]] }),
+    spB: rev, 'spB+': od(rev, 'spB+', 'Review Bombing', { charge: undefined, proj: [[18, star(1.12, 'mid')], [26, star(0.3, 'low', { vx: 0.1 })]] }),
+    spD: voucher, 'spD+': od(voucher, 'spD+', 'Store Credit', {}, (h) => ({ ...h, dmg: 750, frost: 2800 })),
+    rage3: rage3('karen.rage3', 'Review Avalanche', { total: 84, part: 'head', clip: 'u.rage3', proj: [...avalanche, [48, drop('avalanche!', 'star', 3.2, { dmg: 1900, str: 4, launch: [0.03, 0.16], kd: 'hard', word: 'ZERO STARS!', stop: 18 }, { w: 0.16, h: 0.16 })]], cues: [{ f: 6, sfx: 'phone_ding' }, { f: 20, sfx: 'phone_ding' }, { f: 34, sfx: 'phone_ding' }, { f: 46, sfx: 'whoosh_huge' }] }),
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ all of them
 
-const SETS: Record<KitId, () => FighterDef> = { bernd } as Record<KitId, () => FighterDef>;
+const SETS: Record<KitId, () => FighterDef> = { bernd, karen } as Record<KitId, () => FighterDef>;
 export const KITS = Object.keys(SETS) as KitId[];
 export const isKit = (id: string): id is KitId => (KITS as string[]).includes(id);
 /** a fresh definition every time: the computer player keeps notes per definition */
@@ -77,4 +100,5 @@ export function kitDef(id: KitId): FighterDef {
 /** what the computer player should know: what to throw from afar, what ends a combo, what to do against jumps */
 const HINTS: Partial<Record<KitId, FighterDef['hints']>> = {
   bernd: { zone: ['spB'], close: ['spF', 'spF', 'spF+'], heal: 'spN' },
+  karen: { zone: ['spB', 'spB', 'spF', 'spB+'], anti: 'spN' },
 };

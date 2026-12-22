@@ -314,7 +314,7 @@ export class Cpu {
   /** what the hints say, for every roster character; then what only one of them knows. -1 = nothing special to do */
   private kitPlan(w: World, me: Fighter, op: Fighter, d: FighterDef, od: FighterDef, dist: number, F: number, B: number): number {
     const h = d.hints ?? {}, st = this.style, lv = this.level, hurt = me.hp / d.maxHp, safe = op.state !== 'attack' && op.state !== 'rush' && op.state !== 'dashF';
-    void B; void od;
+    void od;
     // a free moment from afar: heal (Bernd eats)
     if (h.heal && dist > 2.5 && safe && hurt < 0.8 && (op.reload > 20 || dist > 3.4) && this.can(w, me, d, h.heal) && this.chance(0.05 + 0.25 * lv)) return this.start(me, d, [h.heal]);
     // up close, against somebody who blocks or stands: the command grab
@@ -324,6 +324,15 @@ export class Cpu {
     // from the middle: what brings him in
     if (h.approach && dist > 1.5 && dist < 3.4 && this.chance(0.06 + 0.08 * st.special)) {
       const k = h.approach.filter((x) => this.can(w, me, d, x)); if (k.length) return this.start(me, d, [k[Math.floor(this.r() * k.length)]]);
+    }
+    switch (d.kit) {
+      // keep them out: scream or roll away, call the manager when they come
+      case 'karen':
+        if (dist < 1.35 && this.chance(0.3)) return this.chance(0.45) && safe ? this.start(me, d, ['spN']) : this.go(B | IN.DASH, 2);
+        if (dist > 1.5 && dist < 3.2 && this.can(w, me, d, 'spF') && this.chance(0.2)) return this.start(me, d, ['spF']);
+        if (dist < 1.2 && op.frost > 2000 && this.chance(0.2)) return this.start(me, d, ['spD']);
+        break;
+      default: break;
     }
     // follow the own projectile in
     if (op.state !== 'block' && w.proj.some((p) => p.owner === me.id && p.def.kind === 'linear' && Math.abs(p.x - me.x) < 2.5 && Math.sign(p.vx) === Math.sign(op.x - me.x)) && dist > 1.2 && this.chance(0.5)) { this.think = 6; this.holdBits = F; return F; }
