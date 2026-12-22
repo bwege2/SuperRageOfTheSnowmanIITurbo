@@ -42,7 +42,7 @@ export const HINTS = {
   nose: { tag: tr('NOSE', 'NASE'), name: tr('Nose stolen', 'Nase geklaut'), line: tr('It lies behind the bunny. Walk over it: no Frost until you do. The police will not come for a carrot.', 'Sie liegt hinter dem Hasen. Lauf drüber, vorher gibt es keinen Frost. Wegen einer Möhre kommt keine Polizei.') },
   muted: { tag: tr('MUTED', 'STUMM'), name: tr('Reported', 'Gemeldet'), line: tr('No specials for five seconds. Your appeal will be processed in six to eight weeks.', 'Fünf Sekunden keine Spezialangriffe. Dein Einspruch wird in sechs bis acht Wochen bearbeitet.') },
   glue: { keys: '{U}', name: tr('Glued', 'Festgeklebt'), line: tr('His puddle holds you for a second. Jump over the next one. He calls it solidarity.', 'Seine Pfütze hält dich eine Sekunde fest. Spring über die nächste. Er nennt das Solidarität.') },
-  co2: { tag: tr('CO₂', 'CO₂'), name: tr('Warm start', 'Warmer Start'), line: tr('Your flights heat every later fight: the floor starts thawed and you melt a little every second.', 'Deine Flüge heizen jeden späteren Kampf: Der Boden ist schon angetaut, und du schmilzt jede Sekunde ein bisschen.') },
+  co2: { tag: tr('CO₂', 'CO₂'), name: tr('Warm start', 'Warmer Start'), line: tr('Your flights warm every later fight: the floor starts thawed and thaws faster. Above 1.5 tonnes the air melts you too.', 'Deine Flüge wärmen jeden späteren Kampf: Der Boden ist angetaut und taut schneller. Ab 1,5 Tonnen schmilzt dich auch die Luft.') },
   scheme: { keys: '{TAUNT}', name: tr('Too many buttons?', 'Zu viele Tasten?'), line: tr('On the select screen this switches the controls: Modern, or Snowman with one button. No shame. Some shame.', 'Auf der Auswahl wechselt das die Steuerung: Modern, oder Schneemann mit einer Taste. Keine Schande. Etwas Schande.') },
 } satisfies Record<string, Hint>;
 export type HintId = keyof typeof HINTS;
@@ -88,7 +88,8 @@ export class HintWatch {
     // what the fight is: asked a moment after FIGHT!, in this order
     if (this.ticks === 30) {
       const wx = w.opts.weather; if (wx) this.ask(`wx:${wx}`, this.humans[0]);
-      if ((this.o.heat ?? 0) >= 0.2 && this.o.foe !== 'sun') this.ask('co2', this.humans[0]);
+      // only where the floor thaws: the depot is minus twenty whatever the trip did
+      if ((this.o.heat ?? 0) >= 0.2 && this.o.foe !== 'sun' && w.opts.thaw) this.ask('co2', this.humans[0]);
       for (const i of this.humans) { const k = w.defs[i].kit; if (k && KITS.includes(k)) this.ask(`kit:${k}`, i); }
     }
     for (const i of this.humans) {

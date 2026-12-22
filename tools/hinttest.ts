@@ -67,8 +67,9 @@ export function hintChecks(ok: Ok): void {
     ok(u.h.queue.find((q) => q.id === 'kit:steve')?.side === 1, 'the hint of player 2 is for player 2');
   }
   {
-    const w = live(), t = watched(w, { heat: 0.4 }); t.run(40); ok(t.ids().includes('co2'), 'a warm fight of the trip explains the CO₂');
-    const s = live(), u = watched(s, { heat: 1, foe: 'sun' }); u.run(40); ok(!u.ids().includes('co2'), 'Sunny is warm by himself, not because of flights');
+    const w = live({ thaw: { at: 0.3, rate: 0 } }), t = watched(w, { heat: 0.4 }); t.run(40); ok(t.ids().includes('co2'), 'a warm fight of the trip explains the CO₂');
+    const d = live(), e = watched(d, { heat: 0.4 }); e.run(40); ok(!e.ids().includes('co2'), 'not where the floor never thaws (the depot)');
+    const s = live({ thaw: { at: 0.3, rate: 0 } }), u = watched(s, { heat: 1, foe: 'sun' }); u.run(40); ok(!u.ids().includes('co2'), 'Sunny is warm by himself, not because of flights');
   }
   {
     // kinds of snow: picked up for real by the simulation

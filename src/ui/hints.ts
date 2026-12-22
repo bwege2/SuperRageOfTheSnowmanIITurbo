@@ -48,14 +48,15 @@ export class HintCard {
 
   private event(e: GameEvent, w: World): void {
     this.watch.event(e, w);
-    if (e.e === 'hit') { this.quiet = 0; if (this.cur) this.hide(); }
+    // gone at once, before the hit-stop shows anything
+    if (e.e === 'hit') { this.quiet = 0; if (this.cur) this.hide(true); }
   }
   private tick(w: World): void {
     this.watch.tick(w);
     if (!hintsOn()) { if (this.cur) this.hide(); return; }
     if (this.cur) {
       this.shown++;
-      if (w.phase !== 'fight' || w.cine || w.freeze > 0 || this.shown >= this.life) this.hide();
+      if (w.phase !== 'fight' || w.cine || w.freeze > 0) this.hide(true); else if (this.shown >= this.life) this.hide();
       return;
     }
     if (this.gap > 0) { this.gap--; return; }
@@ -79,8 +80,8 @@ export class HintCard {
     this.cur = a; this.shown = 0; this.life = Math.round(60 * Math.min(8, Math.max(5, 2.5 + line.length / 25)));
     audio.sfx('ui_page', { gain: 0.5 });
   }
-  private hide(): void {
-    const a = this.cur; if (!a) return; this.cur = null; this.gap = GAP; this.el.className = `hint out p${a.side + 1}`;
+  private hide(cut = false): void {
+    const a = this.cur; if (!a) return; this.cur = null; this.gap = GAP; this.el.className = `hint out${cut ? ' cut' : ''} p${a.side + 1}`;
     // cut short before anybody could read it: once more later, but not for ever
     const n = (this.tries.get(a.id) ?? 0) + 1; this.tries.set(a.id, n);
     if (this.shown >= READ || n >= TRIES) mark(a.id); else this.watch.again(a);

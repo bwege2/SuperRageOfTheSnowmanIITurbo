@@ -14,7 +14,7 @@ export const USEFUL: T[] = [
   tr('Föhn thaws the floor 30 % faster, sleet 25 % slower. Read the weather before you read the move list.', 'Föhn taut den Boden 30 % schneller, Graupel 25 % langsamer. Erst den Wetterbericht lesen, dann die Moveliste.'),
   tr('Packing snow makes your next special 30 % harder. Yellow snow makes you 260 lighter.', 'Pappschnee macht dein nächstes Spezial 30 % härter. Gelber Schnee macht dich 260 leichter.'),
   tr('On the trip a plane takes one day, the train three, walking five. A continue costs three. Spring does not negotiate.', 'Auf der Reise dauert der Flug einen Tag, der Zug drei, zu Fuß fünf. Ein Continue kostet drei. Der Frühling verhandelt nicht.'),
-  tr('Every flight of the trip warms all later fights: the floor starts thawed and you melt a little every second.', 'Jeder Flug der Reise wärmt alle späteren Kämpfe: Der Boden ist schon angetaut, und du schmilzt jede Sekunde ein bisschen.'),
+  tr('Every flight of the trip warms all later fights: the floor starts thawed and thaws faster, and above 1.5 tonnes of CO₂ the air melts you too.', 'Jeder Flug der Reise wärmt alle späteren Kämpfe: Der Boden ist angetaut und taut schneller, ab 1,5 Tonnen CO₂ schmilzt dich auch die Luft.'),
   tr('Taunt on the select screen switches the controls: Classic, Modern, or Snowman with one button.', 'Verspotten auf der Auswahl wechselt die Steuerung: Klassisch, Modern oder Schneemann mit einer Taste.'),
 ];
 export const SEQUEL: T[] = [
