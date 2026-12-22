@@ -1,32 +1,31 @@
 # itch.io page
 
-Everything that has to be typed into the project page. Nothing here is uploaded automatically.
+Everything that has to be typed into the project page of part 2. Nothing here is uploaded automatically.
 
 ## Checklist
 
-1. `tools/pack.sh` builds `release/rage-of-the-snowman.zip` (type check, build, checks for size, paths, addresses).
+1. `tools/pack.sh` builds `release/super-rage-of-the-snowman-2.zip` (type check, build, checks for size, paths, addresses).
 2. itch.io → *Upload new project*
-   - Title **Rage of the Snowman**, kind of project **HTML**
+   - Title **Super Rage of the Snowman II Turbo**, kind of project **HTML**
    - Upload the ZIP, tick **This file will be played in the browser**
    - Embed options: **Click to launch in fullscreen** is the best choice for a fighting game (keys never scroll the page).
-     If it should run inside the page: 1280 × 720, *Fullscreen button* on, *Mobile friendly* off.
+     If it should run inside the page: 1280 × 720, *Fullscreen button* on. *Mobile friendly* may now be on: the game has
+     touch controls (orientation landscape).
    - *SharedArrayBuffer support* stays off, the game does not need it.
    - Pricing: free, donations as you like
-   - Cover image 630 × 500 and five screenshots: `docs/page/` (also copied to `release/`)
+   - Cover image 630 × 500 and five screenshots: `docs/page/` (take them again for part 2, see `docs/page/README.md`)
    - Genre **Fighting**, tags below
    - AI disclosure (asked on the form): **yes**, for graphics, sound, text and code. Text below.
-   - Visibility **Public** (drafts cannot be entered)
-3. Play the uploaded version once, in the window and in fullscreen, with keyboard and gamepad, and one online duel with
-   two browsers.
-4. Jam page → *Submit your project*. Deadline: **24 December 2026, 15:00 UTC = 16:00 in Germany**. Submit a day earlier,
-   updates of the files stay possible as long as the jam allows them.
-5. Prize money needs the repository to be recorded with pylon. Look through what goes out **before** the first `pylon push`.
+   - Link part 1 in the description (already in `description.html`) and, if wanted, part 1's page to part 2.
+3. Play the uploaded version once, in the window and in fullscreen, with keyboard, gamepad and on a phone, and one online
+   duel with two browsers.
+4. The songs: only those chosen by bwege2 go into the build (`public/audio/music/`, never into the repository).
 
 ## Short description (tagline)
 
-> You are three angry snowballs with a chainsaw. Punch your way up to the sun.
+> It is March. The snow is melting. The snowman is not taking it well.
 
-Deutsch: *Du bist drei wütende Schneebälle mit einer Kettensäge. Prügel dich hoch bis zur Sonne.*
+Deutsch: *Es ist März. Der Schnee schmilzt. Der Schneemann nimmt es nicht gut auf.*
 
 ## Page text
 
@@ -35,19 +34,25 @@ not understand Markdown.
 
 ## Tags
 
-`fighting` `3d` `funny` `roguelite` `local-multiplayer` `multiplayer` `christmas` `winter` `snow` `beat-em-up`
+`fighting` `3d` `funny` `parody` `local-multiplayer` `multiplayer` `winter` `snow` `spring` `beat-em-up`
 
 ## AI disclosure
 
-> The game was made for the WinterGenJam. Idea and direction come from a human. Claude Opus 5.5 wrote the code, the
-> fighting system and the jokes and made stages, bosses and most sounds. Claude Fable 5.2 made the fighters,
-> weapons, animations, effects, interface and impact sounds. The music was generated with Suno (prompts by Claude, chosen
-> by the human). Everything else was made as code: no image or sound generator
-> was used and nothing was downloaded. (Details: `docs/ASSET_AUTHORS.md`)
+> Idea and direction come from a human. Part 1 was made for the WinterGenJam 2026 by Claude Opus 5.5 and Claude Fable 5.2:
+> code, fighting system, jokes, fighters, stages, bosses, animations, effects and sounds. Everything new in part 2 (roster
+> systems, the trip north, thaw, stages, control schemes, replays, the cold open) was made by Claude Opus 5.5. The music
+> was generated with Suno (prompts by Claude, chosen by the human). Everything else was made as code: no image or sound
+> generator was used and nothing was downloaded. (Details: `docs/ASSET_AUTHORS.md`)
 
-## Facts to check before submitting
+## Facts to check before uploading
 
-- The number of opponents, bosses, presents and parts in `docs/page/description.html` must match the game (`tools/pack.sh` does not check it).
+- The numbers in `docs/page/description.html` must match the game (`tools/pack.sh` does not check them):
+  - 17 fighters on the select screen, seven of them with their own system
+  - twelve stages, six of them new
+  - eight travellers with their own endings
+  - three control schemes
+  - five kinds of snow
+  - six ranks
 - The license of the game and the license texts of all foreign parts lie in the ZIP (`tools/pack.sh` checks it).
-- `release/` contains the ZIP, the cover and the screenshots. Take them again if the look has changed: `docs/page/README.md`.
+- `release/` contains the ZIP, the cover and the screenshots.
 - Credits screen: names bwege2 (`src/ui/screens/credits.ts`).
