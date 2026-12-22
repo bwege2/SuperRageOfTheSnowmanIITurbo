@@ -566,3 +566,5 @@ html.calm .hp-crack, html.calm .frost-melt, html.calm .bind.listen, html.calm .t
 @media (orientation:portrait) and (pointer:coarse) { .rotate-hint { display:grid; } }
 .key.tcap { text-transform:uppercase; font-size:.8em; }
 html.is-touch, html.is-touch body { touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; }
+/* the buttons stay above the Rage bars: they move up by the letterbox of the 16:9 picture plus the height of the bar */
+.t-keys { transform:translateY(calc(-1 * (max(0px, (100vh - 56.25vw) / 2) + min(8vh, 4.5vw)))); }
