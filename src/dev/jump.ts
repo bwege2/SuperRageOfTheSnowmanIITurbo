@@ -69,6 +69,13 @@ export async function jump(go: string, q: URLSearchParams): Promise<void> {
     case 'online': await app.go(() => onlineScreen()); break;
     // the trip north (M4): /?go=trip&view=choose&legs=train&co2=2, see src/dev/tripJump.ts
     case 'trip': await (await import('./tripJump.ts')).tripJump(q); break;
+    // the cold open of the trip: /?go=previously&t=12.5 stops at second 12.5 of it (for screenshots), &lang=de
+    case 'previously': {
+      const [{ previously }, { Journey }, { newTrip }] = await Promise.all([import('../ui/previously.ts'), import('../ui/trip.ts'), import('../game/trip.ts')]);
+      const j = new Journey(newTrip(save, 'own', 7)); await app.go(() => previously(() => void app.go(() => j.map('intro'))));
+      if (q.has('t')) await (globalThis as unknown as { __previously: { seek(t: number): Promise<void> } }).__previously.seek(Number(q.get('t')));
+      break;
+    }
     case 'options': await sub(() => app.push(optionsScreen())); break; case 'controls': await sub(() => app.push(controlsScreen())); break; case 'notes': await sub(() => app.push(patchNotesScreen())); break; case 'pass': await sub(() => app.push(seasonPassScreen())); break; case 'credits': await sub(() => app.push(creditsScreen())); break;
     case 'medals': save.achievements = MEDALS.filter((_, i) => i % 3 === 0).map((m) => m.id); await sub(() => app.push(medalScreen())); break;
     case 'moves': { const who = q.get('who') ?? ''; await sub(() => app.push(moveScreen(isKit(who) ? kitDef(who) : buildDef('you', 'You', save.loadout), { tab: Number(q.get('tab') ?? 1) }))); break; }

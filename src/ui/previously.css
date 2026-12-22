@@ -1,0 +1,57 @@
+/* "Previously, on Rage of the Snowman": a worn VHS tape, captions, a tear-off calendar, the RAGE stamp, the title */
+.pv { overflow:hidden; cursor:pointer; animation:none; }
+.pv-over, .pv-osd, .pv-vhs { position:absolute; inset:0; pointer-events:none; }
+.pv-fill { position:absolute; inset:-2%; }
+.pv-blue { background:radial-gradient(ellipse at 50% 45%, #1a2a7a 0%, #0c1240 62%, #04061a 100%); }
+.pv-dim { background:linear-gradient(rgba(5,8,22,.55), rgba(5,8,22,.1) 45%, rgba(5,8,22,.6)); }
+.pv-wall { background:repeating-linear-gradient(90deg, #2a2158 0 calc(var(--u)*6), #251d4e calc(var(--u)*6) calc(var(--u)*12)); box-shadow:inset 0 0 calc(var(--u)*30) rgba(0,0,0,.65); }
+
+/* the tape: noise, a rolling tracking band, scan lines; all of it moves on the compositor, so it runs while stages load */
+.pv-vhs { z-index:3; opacity:0; }
+.pv-vhs.on { opacity:1; }
+.pv-scan { position:absolute; inset:0; background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 4px); mix-blend-mode:multiply; }
+.pv-noise { position:absolute; inset:-50%; opacity:.09; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); animation:pv-noise .24s steps(4) infinite; }
+@keyframes pv-noise { 0% { transform:translate(0,0); } 25% { transform:translate(-7%,4%); } 50% { transform:translate(5%,-6%); } 75% { transform:translate(-3%,-2%); } 100% { transform:translate(6%,5%); } }
+.pv-band { position:absolute; left:0; right:0; height:9%; top:-10%; background:linear-gradient(transparent, rgba(255,255,255,.07) 30%, rgba(200,220,255,.16) 50%, rgba(255,255,255,.05) 70%, transparent); filter:blur(1px); animation:pv-band 3.1s linear infinite; }
+@keyframes pv-band { 0% { transform:translateY(0); } 70% { transform:translateY(1250%); } 100% { transform:translateY(1250%); } }
+
+/* the on-screen display of the camcorder */
+.pv-osd { z-index:4; font:700 calc(var(--u)*3.6)/1 "DejaVu Sans Mono", "Courier New", monospace; color:#fff; letter-spacing:.08em; text-shadow:.12em .1em 0 rgba(0,0,0,.75), -.06em 0 0 rgba(255,40,80,.55), .06em 0 0 rgba(40,220,255,.55); }
+.pv-osd b { position:absolute; font-weight:700; }
+.pv-tl { left:5%; top:6%; display:flex; align-items:center; gap:.4em; }
+.pv-bl { left:5%; bottom:7%; }
+.pv-br { right:5%; bottom:7%; }
+.pv-dot { display:inline-block; width:.7em; height:.7em; border-radius:50%; background:#ff2a3d; box-shadow:0 0 .4em #ff2a3d; animation:rs-blink 1s steps(2,jump-none) infinite; }
+
+/* the title card */
+.pv-card { position:absolute; left:50%; top:47%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*1.2); white-space:nowrap; z-index:2; }
+.pv-card small { font:800 italic calc(var(--u)*4.6)/1 var(--txt); letter-spacing:.22em; text-transform:uppercase; color:#cfe6ff; text-shadow:-.05em 0 0 rgba(255,40,80,.7), .05em 0 0 rgba(40,220,255,.7); }
+.pv-card b { font:400 calc(var(--u)*13)/1 var(--head); text-transform:uppercase; color:#fff; -webkit-text-stroke:.12em var(--coal); paint-order:stroke fill; text-shadow:-.05em 0 0 rgba(255,40,80,.85), .05em 0 0 rgba(40,220,255,.85), .03em .06em 0 var(--coal); }
+html[lang=de] .pv-card small { letter-spacing:.08em; text-transform:none; font-size:calc(var(--u)*4.4); }
+
+/* one line per cut, like the subtitles of a recap */
+.pv-cap { position:absolute; left:50%; bottom:17%; translate:-50% 0; transform-origin:50% 100%; width:max-content; max-width:80%; text-wrap:balance; text-align:center; font:400 calc(var(--u)*6.2)/1.08 var(--head); text-transform:uppercase; color:#fff; -webkit-text-stroke:.14em var(--coal); paint-order:stroke fill; text-shadow:.04em .07em 0 var(--coal), -.04em 0 0 rgba(255,40,80,.45), .04em 0 0 rgba(40,220,255,.45); z-index:2; }
+.pv-saved { position:absolute; left:50%; top:22%; translate:-50% -50%; white-space:nowrap; font:400 calc(var(--u)*12)/1 var(--head); text-transform:uppercase; color:#fff; -webkit-text-stroke:.12em var(--coal); paint-order:stroke fill; text-shadow:.04em .07em 0 var(--coal), -.04em 0 0 rgba(255,40,80,.5), .04em 0 0 rgba(40,220,255,.5); transform:rotate(-2deg); z-index:2; }
+.pv-until { position:absolute; left:50%; top:31%; translate:-50% 0; white-space:nowrap; font:700 italic calc(var(--u)*6)/1 var(--txt); color:#e8f2ff; text-shadow:.06em .08em 0 var(--coal), -.04em 0 0 rgba(255,40,80,.5), .04em 0 0 rgba(40,220,255,.5); z-index:2; }
+
+/* the tear-off calendar, the same as on the map, only large */
+.pv-cal { position:absolute; left:50%; top:52%; width:calc(var(--u)*46); height:calc(var(--u)*54); margin:calc(var(--u)*-27) 0 0 calc(var(--u)*-23); rotate:-2deg; }
+.pv-ring { position:absolute; left:8%; right:8%; top:calc(var(--u)*-2.6); height:calc(var(--u)*5); background:repeating-linear-gradient(90deg,#2b2f3f 0 calc(var(--u)*2.2),transparent calc(var(--u)*2.2) calc(var(--u)*5.2)); z-index:9; }
+.pv-page { position:absolute; inset:0; background:#fffdf6; color:var(--coal); display:flex; flex-direction:column; align-items:center; border:calc(var(--u)*1.1) solid var(--coal); box-shadow:0 0 0 calc(var(--u)*.8) #fff, calc(var(--u)*2.4) calc(var(--u)*2.8) 0 calc(var(--u)*.8) rgba(6,8,20,.7); transform-origin:50% 0; }
+.pv-page .m { width:100%; text-align:center; background:var(--red); color:#fff; font:400 calc(var(--u)*7.4)/1.35 var(--head); letter-spacing:.08em; }
+.pv-page .d { font:400 calc(var(--u)*27)/1 var(--head); margin-top:calc(var(--u)*1.6); }
+.pv-page i { font-style:normal; font-weight:800; font-size:calc(var(--u)*5); text-transform:uppercase; letter-spacing:.06em; color:#5a5f78; }
+.pv-page.under { box-shadow:none; }
+.pv-page.gone { z-index:5; }
+.pv-page.last .m { background:#2fbf4a; }
+
+/* RAGE, stamped */
+.pv-rage { position:absolute; left:27%; top:64%; translate:-50% -50%; rotate:-12deg; padding:.04em .3em 0; font:400 calc(var(--u)*19)/1 var(--head); letter-spacing:.04em; color:#ff2a3d; border:.09em solid #ff2a3d; border-radius:.06em; background:rgba(255,255,255,.08); text-shadow:0 0 .2em rgba(255,90,31,.6); box-shadow:inset 0 0 0 .03em rgba(255,255,255,.4), 0 0 .3em rgba(255,60,30,.4); -webkit-mask-image:radial-gradient(circle at 30% 40%, #000 55%, rgba(0,0,0,.7) 75%); z-index:2; }
+
+/* the title of part 2 */
+.pv-title { position:absolute; left:50%; top:33%; width:48%; translate:-50% -50%; z-index:2; }
+.pv-title .logo { width:100%; }
+.pv-logo-txt { font:400 calc(var(--u)*12)/1 var(--head); }
+
+.pv-skip { position:absolute; right:3%; top:4%; z-index:5; font:800 calc(var(--u)*2.2)/1 var(--txt); letter-spacing:.08em; text-transform:uppercase; color:#fff; opacity:0; transition:opacity .3s; text-shadow:0 .1em .2em #000; }
+.pv-skip.on { opacity:.55; }
