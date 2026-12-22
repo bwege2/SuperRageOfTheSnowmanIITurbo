@@ -10,6 +10,7 @@ import { CRIT, CRIT_AVALANCHE, CRIT_BALL } from '../../sim/moves/critmass.ts';
 /** every hit of the ball is worth a bit more than the one before, then the avalanche */
 const critTotal = (): number => Array.from({ length: CRIT.hits }, (_, i) => CRIT_BALL.hit.dmg * (1 + CRIT.v * i)).reduce((a, b) => a + b, 0) + CRIT_AVALANCHE.dmg;
 import { SCHEME_HOW, schemeLabel, schemeOf, schemeTag } from '../schemeUi.ts';
+import { moveInfo } from '../moveInfo.ts';
 
 /** how a slot is pressed; {F} towards the opponent, {B} away from him */
 export const SLOT_INPUT: Partial<Record<Slot, string>> = {
@@ -40,7 +41,7 @@ export function moveRow(m: Move, slot: Slot, sc: Scheme = 'classic'): HTMLElemen
   // Critical Mass grows with every hit and ends in the avalanche: count all of it
   const dmg = crit ? critTotal() : m.hits.reduce((s, x) => s + x.dmg, 0) + (m.grab?.dmg ?? 0) + (m.proj ?? []).reduce((s, [, p]) => s + (typeof p === 'string' ? 0 : p.hit.dmg * (p.hits ?? 1)), 0);
   const free = m.total - (last?.from ?? m.first) + 1, [hs, bl] = last?.adv ?? (last?.stun ? [last.stun[0] - free, last.stun[1] - free] : [0, 0]), level = hit?.level;
-  return div('mv', div('mv-in', rich(slotInput(slot, sc))), div('mv-n', h('b', null, m.name), m.info ? h('small', null, m.info) : null), span('mv-f', m.first && (m.hits.length || m.grab || m.proj) ? String(m.first) : '–'), span('mv-d', dmg ? String(Math.round(dmg)) : '–'),
+  return div('mv', div('mv-in', rich(slotInput(slot, sc))), div('mv-n', h('b', null, m.name), m.info ? h('small', null, moveInfo(m.info)) : null), span('mv-f', m.first && (m.hits.length || m.grab || m.proj) ? String(m.first) : '–'), span('mv-d', dmg ? String(Math.round(dmg)) : '–'),
     span(`mv-a ${last && !last.launch ? (hs > 0 ? 'good' : hs < 0 ? 'bad' : '') : ''}`, last ? (last.launch ? t(tr('launch', 'hebt')) : sign(hs)) : '–'), span(`mv-a ${bl < -4 ? 'bad' : bl >= 0 ? 'good' : ''}`, last ? sign(bl) : '–'), span(`mv-l ${level ?? ''}`, m.grab ? t(tr('throw', 'Wurf')) : level === 'low' ? t(tr('low', 'unten')) : level === 'over' ? t(tr('overhead', 'von oben')) : ''));
 }
 const head = () => div('mv head', div('mv-in', t(tr('Input', 'Eingabe'))), div('mv-n', t(tr('Attack', 'Angriff'))), span('mv-f', t(tr('Frames', 'Frames'))), span('mv-d', t(tr('Damage', 'Schaden'))), span('mv-a', t(tr('On hit', 'Treffer'))), span('mv-a', t(tr('Blocked', 'Geblockt'))), span('mv-l', ''));
@@ -94,6 +95,8 @@ export function moveScreen(d: FighterDef, o: { tab?: number; scheme?: Scheme } =
   const banner = sc === 'classic' ? null : div('rule mv-scheme', div('mv-in', schemeTag(sc), ' ', schemeLabel(sc)), h('p', null, t(SCHEME_HOW[sc])));
   const show = (i: number) => {
     tab = (i + tabs.length) % tabs.length; tabs.forEach((b, k) => b.classList.toggle('on', k === tab));
+    // Q/E and the arrows switch tabs without moving the focus: it follows, or the first tab stays lit next to the chosen one
+    if (app.focus.cur && tabs.includes(app.focus.cur)) app.focus.set(tabs[tab], true);
     body.replaceChildren(tab === 0 ? div('mv-list rules', banner, ...(sys ? [div('rule kit-sys', div('mv-in', t(sys.name)), h('p', null, rich(t(sys.text))))] : []), ...rules.map(([k, x]) => div('rule', div('mv-in', rich(k)), h('p', null, rich(t(x)))))) : tab === 1 ? draw(ORDER.slice(0, 10)) : tab === 2 ? div('mv-specials', sys ? div('mv-sys', h('b', null, t(sys.name)), ' ', rich(t(sys.text))) : null, draw([...ORDER.slice(10), ...(d.kit ? (['spN+', 'spF+', 'spD+', 'spB+'] as Slot[]) : []), 'rage1', 'rage2', 'rage3', 'impact', 'throw'])) : div('mv-list rules', ...(sc === 'classic' ? COMBOS : sc === 'modern' ? [MODERN[0], ...COMBOS] : SNOW_COMBOS).map(([k, x]) => div('rule wide', div('mv-in', rich(k)), h('p', null, t(x))))));
   };
   show(tab);
