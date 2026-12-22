@@ -15,6 +15,7 @@ import { award } from '../medals.ts';
 import { touch } from '../players.ts';
 import { dateOf } from './map.ts';
 import { endingArt, endingColour, EVENT_ART, STOP_ART } from './tripArt.ts';
+import { tip2 } from '../tips.ts';
 import '../trip.css';
 
 const INK = '#15161c';
@@ -159,7 +160,7 @@ export function quoteScreen(who: string, photo: HTMLCanvasElement | null, done: 
   let k = 0, acc = 0, gone = false;
   const go = () => { if (gone) return; if (k < quote.length) { k = quote.length; return; } gone = true; audio.sfx('ui_select'); done(); };
   const s: Screen = {
-    el: h('div', { class: 'scr twq', click: go }, a, b, div('twq-who', `${nameOf(who).toUpperCase()} ${t(tr('WINS', 'GEWINNT'))}`), say, div('twq-scan')),
+    el: h('div', { class: 'scr twq', click: go }, a, b, div('twq-who', `${nameOf(who).toUpperCase()} ${t(tr('WINS', 'GEWINNT'))}`), say, div('twq-tip', h('b', null, t(tr('TIP', 'TIPP'))), tip2(true)), div('twq-scan')),
     nav: (n) => { if (n === 'ok' || n === 'back') { go(); return true; } return true; },
     frame: (dt) => {
       acc += dt; if (k < quote.length && acc > 0.4) { const n = Math.min(quote.length, k + Math.max(1, Math.floor((acc - 0.4) / 0.035))); if (n !== k && n % 2 === 0) audio.sfx('ui_tick', { gain: 0.3 }); k = n; acc = 0.4; }

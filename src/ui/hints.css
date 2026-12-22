@@ -22,3 +22,4 @@ html.calm .hint.on, html.calm .hint.out { transition:opacity .2s; }
 /* a tip of part 2 between the pictures and the quote on the win screen of the trip (quoteScreen in screens/tripScreens.ts) */
 .twq-tip { position:absolute; left:8%; right:8%; top:71.2%; text-align:center; font:700 calc(var(--u)*2.3)/1.25 'DejaVu Sans Mono',monospace; letter-spacing:.03em; color:#a9b8f0; }
 .twq-tip b { color:var(--yel); margin-right:.8em; text-shadow:0 0 calc(var(--u)*.8) var(--yel); }
+.is-touch .twq-tip { font-size:calc(var(--u)*2.8); }

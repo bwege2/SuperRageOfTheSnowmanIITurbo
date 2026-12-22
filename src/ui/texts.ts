@@ -1,5 +1,6 @@
 // Loose texts: loading tips, news ticker, obituaries. Jokes carry real information wherever possible.
 import { pickOne, t, tr, type T } from '../game/lang.ts';
+import { TIPS2 } from './tips.ts';
 
 const TIPS: T[] = [
   tr('Your mass is your life. Every hit knocks snow off you. Dash through it to put it back on.', 'Deine Masse ist dein Leben. Jeder Treffer schlägt Schnee ab. Dash durch den Haufen, dann klebt er wieder.'),
@@ -29,7 +30,8 @@ const TIPS: T[] = [
   tr('Below 25 % mass you get angry. Use it. That is the name of the game.', 'Unter 25 % Masse wirst du wütend. Nutze das. Steht ja auch im Titel.'),
   tr('Santa comes from above. Watch his shadow. He is not light.', 'Der Weihnachtsmann kommt von oben. Achte auf den Schatten. Er ist nicht leicht.'),
 ];
-export const tip = (): string => t(pickOne(TIPS));
+/** part 2 first: three times in five a tip about what is new (tips.ts) */
+export const tip = (): string => t(pickOne(Math.random() < 0.6 ? TIPS2 : TIPS));
 
 export const NEWS: T[] = [
   // part 2: it is March now
