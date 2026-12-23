@@ -2,7 +2,7 @@
 // every victory, and an ending for every character that reaches the Easter bonfire.
 import { tr, type T } from './lang.ts';
 import type { Trip } from './trip.ts';
-import { TALK } from './tripTalk.ts';
+import { flights, planes, TALK } from './tripTalk.ts';
 import { MATSCH_TALK } from './matsch.ts';
 
 /** who can travel: the own snowman and the roster with its own systems */
@@ -62,9 +62,9 @@ export const RIVALS: Record<string, Talk> = {
   sun: (trip) => talk([
     F('Oh, a visitor! Everybody comes to see the glacier one last time. So do I. Every day.', 'Oh, Besuch! Alle wollen den Gletscher noch einmal sehen. Ich auch. Jeden Tag.'),
     M('Leave it alone.', 'Lass ihn in Ruhe.'),
-    trip.co2 >= 1.5 ? F(`Don't blame me. You flew ${trip.legs.filter((l) => l.by === 'plane').length} times to get here. Thanks for the support, little buddy!`, `Gib mir nicht die Schuld. Du bist ${trip.legs.filter((l) => l.by === 'plane').length}-mal hierher geflogen. Danke für die Unterstützung, Kleiner!`)
+    planes(trip) >= 2 ? F(`Don't blame me. You flew ${flights(trip).en} to get here. Thanks for the support, little buddy!`, `Gib mir nicht die Schuld. Du bist ${flights(trip).de} hierher geflogen. Danke für die Unterstützung, Kleiner!`)
       : F('Don\'t blame me. I only shine. You lot did the insulating.', 'Gib mir nicht die Schuld. Ich scheine nur. Die Dämmung habt ihr gemacht.'),
-    M(trip.co2 >= 1.5 ? 'That was… a business trip.' : 'I came by train. Mostly by replacement bus.', trip.co2 >= 1.5 ? 'Das war … eine Dienstreise.' : 'Ich bin Zug gefahren. Meistens Schienenersatzverkehr.'),
+    M(planes(trip) >= 2 ? 'That was… a business trip.' : 'I came by train. Mostly by replacement bus.', planes(trip) >= 2 ? 'Das war … eine Dienstreise.' : 'Ich bin Zug gefahren. Meistens Schienenersatzverkehr.'),
     F('Let us see how long you last at plus three degrees.', 'Mal sehen, wie lange du bei plus drei Grad durchhältst.'),
   ])(trip),
   bunny: talk([

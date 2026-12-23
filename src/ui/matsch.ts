@@ -18,7 +18,7 @@ export function slushBanner(done: () => void): Screen {
   const go = () => { if (gone) return; gone = true; clearTimeout(timer); done(); };
   return {
     el: h('div', { class: 'scr msh', click: go }, ...weather(), pic('msh-ghost'),
-      div('msh-band', h('b', { class: 'msh-a' }, t(tr('A CHALLENGER', 'EIN HERAUSFORDERER'))), h('b', { class: 'msh-b' }, t(tr('DRIPS IN!', 'TROPFT HEREIN!'))), span('msh-sub', t(tr('Roadside, since February', 'Straßenrand, seit Februar'))))),
+      div('msh-band', h('b', { class: 'msh-a' }, t(tr('A CHALLENGER', 'EIN HERAUSFORDERER'))), h('b', { class: 'msh-b' }, t(tr('DRIPS IN!', 'TROPFT HEREIN!'))), span('msh-sub', t(MATSCH_FOE.title)))),
     nav: () => { go(); return true; }, back: go,
     shown: () => { audio.sfx('record_scratch', { gain: 0.5 }); audio.announce('challenger', 0.5); audio.sfx('melt', { gain: 0.9 }); setTimeout(() => audio.sfx('salt_spray', { gain: 0.7 }), 700); timer = window.setTimeout(go, 3400); },
     closed: () => clearTimeout(timer),
@@ -44,8 +44,8 @@ export function slushWon(photo: HTMLCanvasElement | null, done: () => void): Scr
   const btn = h('button', { class: 'btn big is-first', click: () => { audio.sfx('ui_start'); done(); } }, t(tr('Go on', 'Weiter')));
   return {
     el: div('scr msh msh-end lost', ...weather(), div('msh-frame', pic('msh-pic')), photo ? div('msh-photo', photo) : null,
-      div('msh-txt', h('h1', { class: 'msh-stamp again' }, t(tr('HE DRIPS OFF', 'ER TROPFT AB'))), div('msh-say', `"${t(pickOne(MATSCH_FOE.win))}"`),
-        h('p', null, t(tr('It was a secret. Nothing is lost: no continue, no day. Maybe next trip.', 'Es war ein Geheimnis. Nichts ist verloren: keine Fortsetzung, kein Tag. Vielleicht auf der nächsten Reise.'))), div('row', btn))),
+      div('msh-txt', h('h1', { class: 'msh-stamp again' }, t(tr('HE DRIPS OFF', 'ER TROPFT AB'))), div('msh-say', `${t(tr('“', '„'))}${t(pickOne(MATSCH_FOE.win))}${t(tr('”', '“'))}`),
+        h('p', null, t(tr('It was a secret. Nothing is lost: no continue, no day. Maybe next trip.', 'Es war ein Geheimnis. Nichts ist verloren: keine Kur, kein Tag. Vielleicht auf der nächsten Reise.'))), div('row', btn))),
     first: btn, back: done,
     shown: () => audio.sfx('melt'),
   };

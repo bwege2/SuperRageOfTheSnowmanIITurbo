@@ -57,7 +57,7 @@ export function travellerScreen(go: (who: string) => void, back: () => void, hea
   });
   show('own');
   return {
-    el: div('scr tpk', div('tpk-head', h('h1', null, t(head?.[0] ?? tr('WHO GOES NORTH?', 'WER REIST NACH NORDEN?'))), h('p', null, t(head?.[1] ?? tr('Thirty days, five acts, one bonfire. Everybody who finishes gets his own ending.', 'Dreißig Tage, fünf Akte, ein Feuer. Jeder, der ankommt, bekommt sein eigenes Ende.')))),
+    el: div('scr tpk', div('tpk-head', h('h1', null, t(head?.[0] ?? tr('WHO GOES NORTH?', 'WER REIST NACH NORDEN?'))), h('p', null, t(head?.[1] ?? tr('Thirty days, five acts, one bonfire. Everybody who finishes gets their own ending.', 'Dreißig Tage, fünf Akte, ein Feuer. Jeder, der ankommt, bekommt sein eigenes Ende.')))),
       div('tpk-row', ...cells), card, div('tpk-hint', touch.on ? t(tr('Tap a face. ◀ = back', 'Gesicht antippen. ◀ = zurück')) : t(tr('Choose with the arrows, confirm with Enter', 'Mit den Pfeilen wählen, mit Enter bestätigen')))),
     first: cells[0], back,
   };
@@ -224,7 +224,7 @@ export function endingScreen(trip: Trip, coal: number, menu: () => void, pic?: s
   const s: Screen = {
     el: h('div', { class: `scr tend tend-${trip.who}`, style: `--tc:${endingColour(trip.who)}` }, h('div', { class: 'tend-bg', html: loc(endingArt(trip.who, pic ?? portraitUrl(trip.who))) }),
       div('tend-t', span('tend-tag', `${t(tr('ENDING', 'ENDE'))} · ${whoName(trip.who).toUpperCase()}`), h('h1', null, t(e.title)), h('p', null, t(e.text)),
-      div('tend-sum', div('stats', ...row(tr('Arrived on', 'Angekommen am'), dateOf(trip.day)), ...row(tr('Days left over', 'Tage übrig'), t(tr(`${daysLeft(trip)} of ${BUDGET} · ${daysLeft(trip) * DAY_BONUS} coal`, `${daysLeft(trip)} von ${BUDGET} · ${daysLeft(trip) * DAY_BONUS} Kohle`))), ...row(tr('Fights won', 'Kämpfe gewonnen'), String(trip.kos)), ...row(tr('Continues', 'Fortsetzungen'), String(trip.continues)),
+      div('tend-sum', div('stats', ...row(tr('Arrived on', 'Angekommen am'), dateOf(trip.day)), ...row(tr('Days left over', 'Tage übrig'), t(tr(`${daysLeft(trip)} of ${BUDGET} · ${daysLeft(trip) * DAY_BONUS} coal`, `${daysLeft(trip)} von ${BUDGET} · ${daysLeft(trip) * DAY_BONUS} Kohle`))), ...row(tr('Fights won', 'Kämpfe gewonnen'), String(trip.kos)), ...row(tr('Continues', 'Kuren'), String(trip.continues)),
         ...row(tr('CO₂ really / on paper', 'CO₂ wirklich / auf dem Papier'), `${trip.co2.toFixed(1)} / ${co2Paper(trip).toFixed(1)} t`), ...row(tr('Coal', 'Kohle'), `+${coal}`)), slot)),
       div('row', h('button', { class: 'btn big is-first', click: () => { audio.sfx('ui_start'); menu(); } }, t(tr('Menu', 'Menü')))), div('tend-fin', 'FIN')),
     back: menu, shown: () => { audio.announce('you_win', 0.2); if (medals) wait = window.setTimeout(() => medals.show(slot), 2200); },

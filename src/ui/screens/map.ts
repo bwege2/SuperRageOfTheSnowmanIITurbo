@@ -192,7 +192,7 @@ export function mapScreen(trip: Trip, mode: MapMode, hooks: MapHooks, opts: Opti
     return d > BUDGET ? h('b', { class: 'tm-late' }, t(tr('Too late: spring!', 'Zu spät: Frühling!'))) : span('', `${t(tr('Arrival', 'Ankunft'))}: ${weekday(d).slice(0, 2)}, ${dateOf(d)}`);
   };
   const lines = (o: Option): (string | T)[] => o.by === 'plane'
-    ? [tr('Every later fight thaws faster', 'Jeder spätere Kampf taut schneller'), ...(o.fee ? [tr(`Overweight: ${o.fee} coal`, `Übergepäck: ${o.fee} Kohle`)] : [tr('Security takes your liquids', 'Die Kontrolle nimmt Flüssigkeiten')])]
+    ? [tr('Every later fight thaws faster', 'Jeder spätere Kampf taut schneller'), ...(o.fee ? [tr(`Overweight: ${o.fee} coal`, `Übergepäck: ${o.fee} Kohle`)] : [tr('Security takes your liquids', 'Die Kontrolle nimmt dir Flüssigkeiten ab')])]
     : o.by === 'train' ? [tr('Delays, diversions, rail replacement bus', 'Verspätung, Umleitung, Schienenersatzverkehr')] : [tr(`One fight on the road, +${40} coal`, `Ein Kampf unterwegs, +${40} Kohle`), ...(o.days > 5 ? [tr(`Luggage: +${o.days - 5} days`, `Gepäck: +${o.days - 5} Tage`)] : [])];
   const choiceCard = (o: Option, i: number) => h('button', { class: `tm-card by-${o.by}${o.detour ? ' detour' : ''}${o.by === 'train' && !o.detour ? ' is-first' : ''}${trip.day + o.days > BUDGET ? ' late' : ''}`, style: `--i:${i}`, click: () => pick(o) },
     div('tm-card-pic', h('span', { html: card(o.by) })), div('tm-card-b', h('b', { class: 'tm-card-n' }, o.detour ? t(tr('DETOUR', 'ABSTECHER')) : t(TRAVEL_NAME[o.by])),

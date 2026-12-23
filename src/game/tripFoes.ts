@@ -67,9 +67,9 @@ export const TRIP_FOES: Record<TripFoeId, Opponent> = {
     lose: [tr('Mind the blanket, it is keeping the glacier cold!', 'Vorsicht, die Decke hält den Gletscher kalt!'), tr('Two stars. The glacier was smaller than in the brochure.', 'Zwei Sterne. Der Gletscher war kleiner als im Prospekt.')],
   },
   heater: {
-    id: 'heater', boss: false, name: tr('Heinz', 'Heizpilz-Heinz'), title: tr('Patio Heaters, Beer Garden Open Since February', 'Wirt, Biergarten offen seit Februar'), voice: 'huge', style: st('grappler', { aggression: 0.6, special: 0.45 }),
+    id: 'heater', boss: false, name: tr('Heater Heinz', 'Heizpilz-Heinz'), title: tr('Patio Heaters, Beer Garden Open Since February', 'Wirt, Biergarten offen seit Februar'), voice: 'huge', style: st('grappler', { aggression: 0.6, special: 0.45 }),
     loadout: { armR: 'pan', armL: 'fish', head: 'chili', base: 'chair' }, traits: [], hp: 1.05,
-    hint: tr('His patio heaters melt both of you. You still have further to go.', 'Seine Heizpilze schmelzen euch beide. Du hast nur noch weiter zu gehen.'),
+    hint: tr('His patio heaters melt both of you. You still have further to go.', 'Seine Heizpilze schmelzen euch beide. Du musst aber noch weiter.'),
     intro: [tr('The terrace is open! Heaters on full, it is only March.', 'Die Terrasse ist offen! Heizpilze auf voll, ist ja erst März.'), tr('In my beer garden it is always summer. I pay for it in gas.', 'In meinem Biergarten ist immer Sommer. Ich zahle in Gas.')],
     win: [tr('Another round! Of heat.', 'Noch eine Runde! Wärme.')],
     lose: [tr('Last orders… turn the heaters off…', 'Letzte Runde … Heizpilze aus …'), tr('That was a whole bottle of gas!', 'Das war eine ganze Gasflasche!')],

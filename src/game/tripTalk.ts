@@ -11,13 +11,14 @@ const M = (en: string, de: string): Line => ({ me: true, text: tr(en, de) });
 type Talk = (t: Trip) => Line[];
 const say = (...lines: Line[]): Talk => () => lines;
 
+export const planes = (t: Trip): number => t.legs.filter((l) => l.by === 'plane').length;
 /** how often the trip flew so far, as a word: "twice", "dreimal" */
-const flights = (t: Trip): T => {
-  const n = Math.max(1, t.legs.filter((l) => l.by === 'plane').length);
+export const flights = (t: Trip): T => {
+  const n = Math.max(1, planes(t));
   return tr(n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`, ['einmal', 'zweimal', 'dreimal', 'viermal', 'fünfmal'][n - 1] ?? `${n}-mal`);
 };
-/** the sun knows how you came: from 1.5 tonnes of CO₂ on the third and fourth line are about the flights */
-const sun = (a: Line, b: Line, flew: (n: T) => [Line, Line], kept: [Line, Line], c: Line): Talk => (t) => [a, b, ...(t.co2 >= 1.5 ? flew(flights(t)) : kept), c];
+/** the sun knows how you came: from the second flight on, the third and fourth line are about the flights (a wrecked jet lowers the CO₂, not the number of flights) */
+const sun = (a: Line, b: Line, flew: (n: T) => [Line, Line], kept: [Line, Line], c: Line): Talk => (t) => [a, b, ...(planes(t) >= 2 ? flew(flights(t)) : kept), c];
 /** how many rail replacement buses the trip took so far, this one included */
 const buses = (t: Trip): number => t.legs.filter((l) => l.news.some((x) => x.id === 'sev')).length;
 /** Karen on the first bus, and from the second bus on, when she remembers you */
@@ -357,14 +358,14 @@ export const TALK: Record<string, Record<string, Talk>> = {
       M('My ticket is an NFT. It is on the blockchain. Somewhere.', 'Mein Ticket ist ein NFT. Das ist auf der Blockchain. Irgendwo.'),
       F('That is not a ticket. That is a picture of a ticket.', 'Das ist kein Ticket. Das ist ein Bild von einem Ticket.'),
       M('It cost eleven thousand euros. It is worth more than this bus.', 'Das hat elftausend Euro gekostet. Es ist mehr wert als dieser Bus.'),
-      F('EVERYTHING is worth more than this bus. DRIVER! This man has no ticket!', 'ALLES ist mehr wert als dieser Bus. FAHRER! Der Mann fährt schwarz!'),
+      F('EVERYTHING is worth more than this bus. DRIVER! This man has no ticket!', 'ALLES ist mehr wert als dieser Bus. FAHRER! Der Mann hat keinen Fahrschein!'),
     ], (n) => [
       F('YOU again. The man with the picture of a ticket.', 'SIE schon wieder. Der Mann mit dem Bild von einem Ticket.'),
       M('Up thirty per cent since the last bus. You should have bought one.', 'Seit dem letzten Bus dreißig Prozent im Plus. Hättest du mal eins gekauft.'),
       n === 2 ? F('I do not buy pictures. I report them. Twice now.', 'Ich kaufe keine Bilder. Ich melde sie. Jetzt zum zweiten Mal.')
         : F(`Bus number ${n}, and you have not paid once. I have been counting.`, `Bus Nummer ${n}, und Sie haben kein einziges Mal bezahlt. Ich habe mitgezählt.`),
       M('I never pay. I HODL.', 'Ich zahle nie. Ich HODLe.'),
-      F('DRIVER! The same man without a ticket as last time!', 'FAHRER! Derselbe Schwarzfahrer wie letztes Mal!'),
+      F('DRIVER! The same man without a ticket as last time!', 'FAHRER! Derselbe Mann ohne Fahrschein wie letztes Mal!'),
     ]),
     frostine: bus([
       F('Are you FILMING me? On a bus? Without my consent?', 'Filmen Sie mich etwa? Im Bus? Ohne meine Zustimmung?'),
