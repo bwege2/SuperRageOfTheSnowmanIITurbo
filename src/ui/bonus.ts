@@ -66,8 +66,8 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
     /** the score; frozen when the owner comes, because from then on the jet's mass is his (the view shows a snowman of full size) */
     const res = (w: World) => final ?? bonusResult(w);
     const dmgEl = span('bn-dmg-v', euro(0, save.settings.lang === 'de')), pips = div('bn-pips', ...STEPS.map(() => h('i'))), call = div('bn-call');
-    const title = div('bn-title', h('b', null, t(W.title)), span('bn-sub', t(W.sub)));
-    const box = div('bn-box', div('bn-dmg', span('bn-dmg-l', t(W.dmg)), dmgEl), pips);
+    const title = div('bn-title', h('b', null, t(W.title)), span('bn-sub', t(W.sub))), dmgL = span('bn-dmg-l', t(W.dmg));
+    const box = div('bn-box', div('bn-dmg', dmgL, dmgEl), pips);
     const m: FightMode = await FightMode.create({
       defs, info: [o.info, { name: tr('PRIVATE JET', 'PRIVATJET'), title: tr('Parked. Unlocked. Offset.', 'Geparkt. Offen. Kompensiert.') }],
       stage: 'airfield', music: 'factory', voices: [o.voice, 'robot'], opts: { time: BONUS_TIME, wall: BONUS_WALL, noPiles: true }, start: [o.start ?? {}, {}], seed: o.seed,
@@ -98,6 +98,8 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
     const dispose = m.dispose.bind(m); m.dispose = () => { dispose(); jet.dispose(); };
     // its own one-time hint card (game/hints.ts 'jet'): the fight mode gives none to a stage without an entrance
     if (!o.cpu) HintCard.attach(m, true);
+    // a change of language in the pause menu: the damage counter and the title follow the rest of the HUD
+    const relang = m.relang.bind(m); m.relang = () => { relang(); dmgL.textContent = t(W.dmg); dmgEl.textContent = euro(shown, save.settings.lang === 'de'); title.replaceChildren(h('b', null, t(W.title)), span('bn-sub', t(W.sub))); };
     audio.sfx('jet_flyby', { gain: 0.7 }); setTimeout(() => audio.sfx('stamp'), 250);
     // a key while the owner talks: straight to the tally
     const nav0 = m.screen.nav!; m.screen.nav = (n) => { if (said && clock - saidAt > 0.8 && !tallied) { tally(); return true; } return nav0(n); };
