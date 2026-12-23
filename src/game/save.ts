@@ -20,6 +20,8 @@ export interface Settings {
   touch: 'auto' | 'on' | 'off'; touchScheme: 'modern' | 'snowman';
   /** one-time hints during a fight (game/hints.ts) */
   hints: boolean;
+  /** the keys of player 2 know the laptop set: saves from before it are brought up to date once when they load (upgrade) */
+  p2laptop?: boolean;
 }
 export interface Save {
   v: 1;
@@ -54,16 +56,24 @@ export const defaults = (): Save => ({
   settings: {
     lang: (globalThis.navigator?.language ?? 'en').toLowerCase().startsWith('de') ? 'de' : 'en', quality: 'auto', shake: 1, flashes: true, kg: false, hitboxes: false, master: 0.8, music: 0.55, sfx: 0.9, voice: 0.9, difficulty: 1,
     keys1: structuredClone(PRESETS.wasd), keys2: keys2Default(), pad: structuredClone(PAD), layout: 'wasd', fullscreen: false, rumble: true, remastered: false,
-    schemes: ['classic', 'classic'], touch: 'auto', touchScheme: 'snowman', hints: true,
+    schemes: ['classic', 'classic'], touch: 'auto', touchScheme: 'snowman', hints: true, p2laptop: true,
   },
 });
+const sameKeys = (a: KeyMap | undefined, b: KeyMap): boolean => !!a && Object.keys(b).length === Object.keys(a).length && (Object.keys(b) as (keyof KeyMap)[]).every((k) => a[k]?.length === b[k].length && b[k].every((c) => a[k].includes(c)));
+/** a stored save as the game knows it now: fields it does not have yet come from the defaults. Player 2 of a save from
+ *  before the laptop set has the number pad alone (the old default): untouched, it gets the new default with both sets.
+ *  Keys the player set by hand stay as they are, and so does the number pad picked as a preset in a save that knows the
+ *  laptop set (p2laptop). */
+export function upgrade(s: Partial<Save>): Save {
+  const d = defaults(), out: Save = { ...d, ...s, records: { ...d.records, ...s.records }, loadout: { ...d.loadout, ...s.loadout }, settings: { ...d.settings, ...s.settings } };
+  if (s.settings && !s.settings.p2laptop && sameKeys(s.settings.keys2, PRESETS.numpad)) out.settings.keys2 = keys2Default();
+  return out;
+}
 function read(): Save {
-  const d = defaults();
   try {
-    const raw = localStorage.getItem(KEY); if (!raw) return d;
-    const s = JSON.parse(raw) as Partial<Save>;
-    return { ...d, ...s, records: { ...d.records, ...s.records }, loadout: { ...d.loadout, ...s.loadout }, settings: { ...d.settings, ...s.settings } };
-  } catch { return d; }
+    const raw = localStorage.getItem(KEY); if (!raw) return defaults();
+    return upgrade(JSON.parse(raw) as Partial<Save>);
+  } catch { return defaults(); }
 }
 export let save: Save = read();
 let timer = 0;
