@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Renders the promotional films picture by picture (1920x1080, 60 per second), needs the dev server:
 //   node tools/promo.mjs pylon|rage|arcade|arcade30|sequel|sequel30 --stills 1.5,3,7.2 [--cols 4]     a contact sheet with these seconds: .work/promo/<film>.png
-//   node tools/promo.mjs pylon|rage|arcade|arcade30|sequel|sequel30 --shots                           one picture from the middle of every shot
+//   node tools/promo.mjs pylon|rage|arcade|arcade30|sequel|sequel30 --shots                           one picture from the middle of every shot (both print the frames of the cuts)
 //   node tools/promo.mjs pylon|rage|arcade|arcade30|sequel|sequel30                                   the whole film without sound (.work/promo/<film>.mkv) and its list of sounds
 //   --query 'bpm=150&offset=0.42'                                                                    more for the address of the film page
 // Two browsers share the work, never more.
@@ -15,7 +15,7 @@ const t0 = Date.now();
 if (still) {
   const pics = [];
   await both(async (p, i) => {
-    const { cuts, frames } = await info(p), at = opt('stills') ? opt('stills').split(',').map((x) => Math.round(Number(x) * 60)) : cuts.map((c, k) => Math.floor((c + (cuts[k + 1] ?? frames)) / 2));
+    const { cuts, frames } = await info(p); if (i === 0) console.log(`cuts ${cuts.join(',')} end ${frames}`); const at = opt('stills') ? opt('stills').split(',').map((x) => Math.round(Number(x) * 60)) : cuts.map((c, k) => Math.floor((c + (cuts[k + 1] ?? frames)) / 2));
     const mine = at.map((f, k) => [f, k]).filter(([, k]) => k % 2 === i);
     for (const [f, k] of mine) { await p.evaluate((n) => globalThis.__seek(n, true), f); pics[k] = { f, b: (await p.screenshot({ type: 'jpeg', quality: 88 })).toString('base64') }; }
   });

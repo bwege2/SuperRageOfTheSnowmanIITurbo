@@ -1,21 +1,42 @@
 // "Super Rage of the Snowman II Turbo": a trailer for part 2 that parodies sequel trailers, about 60 s, built from the real
 // game. A VHS "Previously…" of part 1, the clichés of sequel trailers as title cards ("THIS MARCH", "ONE SNOWMAN"), a
-// montage of what is new (the select screen, the seven systems, the trip map, thaw, Critical Mass, weather, stages, the
-// 1991 cabinet), quote cards of fictional characters of the game, and the logo with its stickers.
+// montage of what is new (the select screen, the seven systems, the trip map, thaw, Critical Mass, weather, the bonus
+// stage with the private jet, the 1991 cabinet), quote cards of fictional characters of the game, the logo with its
+// stickers, and after the credits a short tease of the secret fighter (a silhouette in sleet, never his face or name).
 //
 // The song is not chosen yet. Every cut and every slam sits on a beat of BPM, counted from OFFSET (the second of the first
 // downbeat in the song file). Changing these two numbers re-times the whole film; nothing else counts in seconds.
+// The long film is END + STING = 139 beats (60.4 s at 138), the 30 s cut 67 beats (29.1 s). The sections start on the bars
+// of the song (40 drop, 72 break, 88 second drop, 120 end): changes stay inside a section.
+//
+//   beats     long film                                                               30 s cut
+//     0–  8   VHS "Previously, on", (until March), the calendar                       yes
+//     8– 37   THIS MARCH, ONE SNOWMAN, THIRTY DAYS + the map, NO SNOW, THE FLOOR…     –
+//    37– 40   SUPER · II · TURBO                                                      yes
+//    40– 58   the drop: 18 FIGHTERS glass gag, the seven systems (two beats each)     yes
+//    58– 62   Critical Mass, Avalanche!                                               yes
+//    62– 66   weather: Sleet 1 beat, Föhn 1 beat, Sun Hole 2 beats                    yes
+//    66– 72   BONUS STAGE (66), blow: door off (67), blow: wing off (68),             66–67 and 68–69
+//             wrecked + the owner runs in, "No matter. I have three more." (69–72)
+//    72– 88   the break: the 1991 cabinet, Remastered, Season Pass, two quotes        76–88
+//    88–104   the second drop: a new challenger, twelve blows on the beat             –
+//   104–120   the Easter bonfire, K.O., Spring is postponed                           –
+//   120–136   the logo, RAGE, Play in your browser (fades to black in its last beat)  yes
+//   136–139   after the credits: sleet, a dripping silhouette, two eyes, one line     –
 //
 // To try a song without editing: /dev/promo.html?film=sequel&bpm=150&offset=0.42, or --query 'bpm=150&offset=0.42' below.
 //
 //   check:   node tools/promo.mjs sequel --shots      or   node tools/promo.mjs sequel --stills 4,9.5,20 --cols 3
+//            (the bonus stage is at 28.7–31.3 s and the secret at 59.1–60.4 s, at 138 BPM)
 //   render:  node tools/promo.mjs sequel     (and sequel30)   -> .work/promo/sequel.mkv and its list of sounds, then
 //            SONG='<file in .work/musik>' node tools/promo-sound.mjs sequel   -> release/promo/sequel.mp4
 //   Every run of tools/promo.mjs needs both screenshot locks: mkdir .work/shot.lock0 .work/shot.lock1, rmdir both after.
 import type * as THREE from 'three';
-import type { StageId } from '../assets/contracts.ts';
+import type { StageId, VfxKind } from '../assets/contracts.ts';
+import { buildJet, type JetModel } from '../assets/jet.ts';
 import { audio } from '../audio/engine.ts';
 import type { SfxName } from '../audio/names.ts';
+import { JET_PRICE, JET_X, STEPS, euro, holdJet, jetDef } from '../game/bonus.ts';
 import { CELLS, GAG } from '../game/roster.ts';
 import { save } from '../game/save.ts';
 import { newTrip, options, travel } from '../game/trip.ts';
@@ -29,7 +50,8 @@ import { challengerBanner } from '../ui/challenger.ts';
 import { mapScreen } from '../ui/screens/map.ts';
 import { Grid } from '../ui/screens/select.ts';
 import { logoSvg } from '../ui/skin/logo.ts';
-import { actor, black, ease, foe, me, mix, pose, slam, text, type Cam, type Film, type Live, type Shot } from './promo-kit.ts';
+import '../ui/bonus.css';
+import { actor, black, dance, ease, foe, me, mix, pose, slam, text, type Film, type Live, type Shot } from './promo-kit.ts';
 import { BLU, CHROME, FIRE, GOLD, GRN, ICY, INK, PINK, PUR, RED, TOXIC, YEL, flash, hideAll, plate, scan, type Big } from './promo-arcade.ts';
 
 // ------------------------------------------------------------------------------------------------ the beat
@@ -46,8 +68,10 @@ const B = (n: number) => OFFSET + n * SPB;
 const at = (n0: number, k: number) => Math.round(B(n0 + k) * 60) - Math.round(B(n0) * 60);
 /** pictures of k beats */
 const F = (k: number) => Math.round(k * FPB);
-/** the film is this many beats long */
+/** the end card is over after this many beats (the 30 s cut ends here too) */
 const END = 136;
+/** beats of the secret after the credits, only in the long film (at most 140 beats in all) */
+const STING = 3;
 
 const sfx = (name: SfxName, gain = 1, pitch = 1) => audio.sfx(name, { gain, pitch });
 const both = (...f: ((p: number, n: number) => string)[]) => (p: number, n: number) => f.map((x) => x(p, n)).join('');
@@ -262,6 +286,110 @@ function calendar(p: number, n0: number): string {
     + (now >= PAGES ? flash(land, 6) : '');
 }
 
+// ------------------------------------------------------------------------------------------------ the bonus stage: the private jet
+// Built from outside the bonus screen (src/ui/bonus.ts is not used): the airfield, the jet of src/assets/jet.ts as a model,
+// the jet of src/game/bonus.ts as the second fighter (hidden, it only takes the blows), and the damage box, the pips, the
+// call-outs and the title of the bonus screen through its classes in bonus.css. Each blow is its own shot, so that it lands
+// on its beat; the next shot builds the jet again with what has come off so far, already lying on the apron.
+/** the point of the screen (in % of width and height) where a point of the world is seen right now */
+const onScreen = (l: Live, p: THREE.Vector3) => { const c = l.scene.camera.cam; c.updateMatrixWorld(); const v = p.clone().project(c); return { x: (v.x * 0.5 + 0.5) * 100, y: (0.5 - v.y * 0.5) * 100 }; };
+let jetNow: JetModel | null = null;
+/** the scene of a shot frees only what it built itself: the jet of the last shot goes when the next one is set up */
+const dropJet = () => { jetNow?.dispose(); jetNow = null; };
+/** the jet parked on the apron with `steps` of its 8 steps broken, the parts that came off already lying still */
+function parkJet(l: Live, steps: number): JetModel {
+  const j = buildJet(); l.scene.scene.add(j.group); j.warm(); j.setSteps(steps);
+  for (let i = 0; i < 150; i++) j.update(1 / 60, i / 60);
+  l.scene.views[1].override = { visible: false };
+  return (jetNow = j);
+}
+/** euros of damage once `steps` steps are broken (the bonus screen counts the same: share of the jet times its price) */
+const jetEuro = (steps: number) => (steps <= 0 ? 0 : Math.round((JET_PRICE * STEPS[Math.min(STEPS.length, steps) - 1].at) / 1000) * 1000);
+/** the damage box under the clock, one pip for every step (the ones broken before this shot without their pop) */
+function jetBox(l: Live, lit: number, title = false) {
+  const d = uiLayer(l);
+  d.innerHTML = `<div class="bn-box" style="top:4.5vh;scale:1.5;transform-origin:50% 0"><div class="bn-dmg"><span class="bn-dmg-l">DAMAGE</span><span class="bn-dmg-v"></span></div><div class="bn-pips">${STEPS.map((_, i) => `<i${i < lit ? ' class="on" style="animation:none"' : ''}></i>`).join('')}</div></div><div class="bn-call" style="top:31%"></div>`
+    + (title ? '<div class="bn-title" style="top:30%"><b style="font-size:19vh">BONUS STAGE</b><span class="bn-sub" style="font-size:4.4vh;animation-delay:.1s">Smash the private jet!</span></div>' : '');
+  const v = d.querySelector<HTMLElement>('.bn-dmg-v')!, call = d.querySelector<HTMLElement>('.bn-call')!, pips = [...d.querySelectorAll<HTMLElement>('.bn-pips i')];
+  return {
+    set: (eur: number) => { v.textContent = euro(eur, false); },
+    lit: (n: number) => pips.forEach((x, i) => { if (i < n) x.classList.add('on'); }),
+    call: (s: string) => { call.innerHTML = `<span>${s}</span>`; call.classList.add('on'); },
+  };
+}
+/** what a blow of the trailer breaks: the words and sounds of the bonus screen for that step */
+const BREAKS: Record<number, { word: string; at: 'door' | 'wing' | 'mid'; sfx: SfxName[]; vfx: VfxKind; boom: number }> = {
+  3: { word: 'WHAM!', at: 'door', sfx: ['throw_slam', 'whoosh_heavy'], vfx: 'wall_splat', boom: 0.5 },
+  5: { word: 'KABOOM!', at: 'wing', sfx: ['explosion', 'whoosh_huge'], vfx: 'explosion', boom: 0.7 },
+  8: { word: 'BOOM!', at: 'mid', sfx: ['explosion', 'ko_boom'], vfx: 'explosion', boom: 1 },
+};
+function breakJet(l: Live, j: JetModel, to: number): void {
+  const b = BREAKS[to], p = j.at(b.at);
+  j.setSteps(to); for (const x of b.sfx) sfx(x);
+  l.scene.vfx.spawn(b.vfx, { x: p.x, y: p.y, z: p.z, dir: 1, scale: 1 + b.boom });
+  l.scene.vfx.word(b.word, { x: Math.min(4.4, p.x), y: Math.min(3.2, p.y + 0.8), z: Math.max(0.6, p.z), dir: 1, scale: 1.3 + b.boom * 0.4 });
+  l.scene.camera.shake(0.3 + b.boom * 0.5); l.scene.camera.zoom(b.boom * 0.6); l.scene.flash(b.boom * 0.4);
+}
+/** one blow on the beat that breaks the jet from step `from` to step `to`; the counter races to the new sum */
+function jetHit(n: number, from: number, to: number, who: FighterDef, cam: (t: number) => { x: number; y: number; dist: number; yaw: number }, o: Partial<Shot> = {}): Shot {
+  let box: ReturnType<typeof jetBox>, hit = -1;
+  return slap(n, {
+    stage: 'airfield', who: [who, jetDef()], x: JET_X - 0.75, dist: 1.5, ...o,
+    setup: (l) => { parkJet(l, from); box = jetBox(l, from); box.set(jetEuro(from)); hit = -1; },
+    pose: (l) => {
+      const j = jetNow!; holdJet(l.w);
+      for (const e of l.w.events) if (e.e === 'hit' && e.who === 1) {
+        j.hit(e.x, e.y, e.str, e.dir); l.scene.vfx.spawn(e.str >= 3 ? 'hit_saw' : 'armor', { x: e.x, y: e.y, z: 0.45, dir: e.dir, scale: 0.6 + e.str * 0.12 });
+        if (hit < 0) { hit = l.f; breakJet(l, j, to); box.lit(to); if (STEPS[to - 1].id !== 'wreck') box.call(STEPS[to - 1].name.en); }
+      }
+      if (hit >= 0) box.set(mix(jetEuro(from), jetEuro(to), 1 - (1 - clamp((l.f - hit) / 22)) ** 3));
+      j.update(1 / 60, l.f / 60);
+    },
+    cam: (l) => ({ ...cam(l.f / l.n), pitch: 3, fov: 34 }),
+    over: (p) => (hit >= 0 ? flash(p - hit, 6) : ''),
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ after the credits: the secret
+/** a dark roadside in sleet, a figure that drips, two eyes that open. Never his face, never his name, never how to meet him */
+function slushTease(n0: number, n1: number): Shot {
+  let head = { x: 50, y: 40 }, foot = { x: 50, y: 80 }, k = 1;
+  return {
+    at: B(n0), to: B(n1), stage: 'suburb', still: true, who: [foe('matsch'), kitDef('bernd')], prep: thawed(0.55),
+    setup: (l) => {
+      late(l, () => {
+        // a silhouette: the whole figure tinted nearly black, the street dark and without colour
+        const v = l.scene.views[0], fx = v.ctx.fx, g = pipe(l).grade;
+        fx.flashColor.value.setHex(0x0c0b0a); fx.flashAmount.value = 0.97;
+        g.exposure = 0.78; g.saturation = 0.1; g.vignette = 0.9; g.grain = 0.1; g.bloom = 0.2; g.highlights.setHex(0xd9ccb4); g.shadows.setHex(0x8c8070);
+        head = onScreen(l, v.headPos); foot = onScreen(l, v.group.position);
+        k = 1 / Math.max(0.5, l.scene.camera.cam.position.distanceTo(v.headPos));
+      });
+    },
+    pose: (l) => {
+      l.scene.views[1].override = { visible: false, x: 8 };
+      actor(l.scene.views[0], { x: 0.15, z: 0, facing: 1, face: 'angry', pose: pose({ twist: -85, hturn: 0, hnod: 8, crouch: 0.12, lean: 5, ly: 0.74, ry: 0.72, lp: -34, rp: -34 }) });
+      if (l.f === 0) { sfx('salt_spray', 0.55, 0.62); sfx('melt', 0.5, 0.7); }
+      if (l.f === at(n0, 1)) { sfx('melt', 0.9, 0.55); sfx('impact_hit', 0.35, 0.5); }
+    },
+    cam: (l) => ({ x: 0.15, y: 1.05, dist: mix(7, 6.1, ease(l.f / l.n)), yaw: -10, pitch: -2, fov: 30 }),
+    over: (p, n) => {
+      const u = k * 186.6, eyes = clamp((p - at(n0, 1)) / 5), blinkOn = eyes > 0 && !(p > at(n0, 2) && p < at(n0, 2) + 4);
+      // grey sleet in two layers, slanted, falling
+      const sleet = (deg: number, gap: number, op: number, v: number) => `<div style="position:absolute;left:-30%;right:-30%;top:-160vh;height:320vh;transform:translate(${(-p * v * 0.18).toFixed(2)}vh,${(p * v).toFixed(2)}vh);background:repeating-linear-gradient(${deg}deg,transparent 0 ${gap}vh,rgba(205,200,190,${op}) ${gap}vh ${(gap + 0.16).toFixed(2)}vh)"></div>`;
+      // drops that leave the figure and fall to the ground, and drips that hang from the top edge
+      const drop = (i: number) => { const t = ((p / 60) * 1.4 + i * 0.29) % 1, dx = (((i * 37) % 9) - 4) * u * 0.07, y0 = mix(head.y, foot.y, 0.35 + ((i * 53) % 5) * 0.08); return `<div style="position:absolute;left:calc(${foot.x.toFixed(2)}% + ${dx.toFixed(2)}vh);top:${mix(y0, foot.y, t * t).toFixed(2)}%;width:${(u * 0.05).toFixed(2)}vh;height:${(u * 0.08).toFixed(2)}vh;translate:-50% 0;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:#6f6a62;opacity:${(1 - t * 0.6).toFixed(2)}"></div>`; };
+      const drip = (i: number) => { const len = 2 + ((i * 7) % 4) + Math.min(1, p / n) * (1.5 + (i % 4)); return `<div style="position:absolute;top:11.8vh;left:${(i * 8.3 + 2).toFixed(1)}%;width:1vh;height:${len.toFixed(2)}vh;border-radius:0 0 .5vh .5vh;background:linear-gradient(180deg,#4a463f,#2c2925)"></div>`; };
+      const eye = (side: number) => `<div style="position:absolute;left:calc(${head.x.toFixed(2)}% + ${(side * u * 0.085).toFixed(2)}vh);top:calc(${head.y.toFixed(2)}% - ${(u * 0.02).toFixed(2)}vh);width:${(u * 0.05).toFixed(2)}vh;height:${(u * 0.05 * (blinkOn ? eyes : 0.08)).toFixed(2)}vh;translate:-50% -50%;border-radius:50%;background:#ffb070;box-shadow:0 0 ${(u * 0.05).toFixed(2)}vh ${(u * 0.02).toFixed(2)}vh #ff5a1f,0 0 ${(u * 0.18).toFixed(2)}vh #ff4a1a"></div>`;
+      return `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,rgba(38,33,27,.2) 0%,rgba(30,26,22,.55) 45%,rgba(10,9,8,.93) 100%)"></div>`
+        + sleet(105, 3.1, 0.32, 2.2) + sleet(100, 5.3, 0.26, 1.7)
+        + [0, 1, 2, 3].map(drop).join('') + (eyes > 0 ? eye(-1) + eye(1) : '') + bars(1) + Array.from({ length: 12 }, (_, i) => drip(i)).join('')
+        + (p >= at(n0, 1.5) ? `<div style="position:absolute;left:50%;top:88%;translate:-50% -50%;opacity:${clamp((p - at(n0, 1.5)) / 8).toFixed(2)};font:700 italic 5.2vh/1 'Barlow Condensed';color:#bdb6aa;white-space:nowrap;text-shadow:0 .3vh 0 #000">(He has been by the roadside since February.)</div>` : '')
+        + black(1 - clamp(p / 4)) + black((p - n + 6) / 6);
+    },
+  };
+}
+
 // ------------------------------------------------------------------------------------------------ the film
 function shots(): Shot[] {
   const S: Shot[] = [];
@@ -328,18 +456,46 @@ function shots(): Shot[] {
   add(fight(58, 62, { who: [hero({ armR: 'bat' }), kitDef('karen')], stage: 'glacier', rage: 3000, a: '40:RG+R', dist: 1.6, beat: { e: 'snow', s: 'avalanche', lead: F(3) }, hud: true, names: [YOU, KIT.karen],
     cam: (l) => ({ x: mix(0, 2.2, ease(l.f / F(3))), y: 1.1, dist: 5.6, yaw: -8, pitch: 4, fov: 36 }),
     over: both(slamAt(58, 0, 'Critical Mass', { x: 34, y: 24, size: 12, rot: -6, g: ICY }), slamAt(58, 3, 'Avalanche!', { x: 62, y: 46, size: 14, rot: -4, g: CHROME })) }));
-  add(fight(62, 64, { who: [kitDef('frostine'), hero({ armR: 'pan' })], stage: 'glacier', prep: (w) => { thawed(0.3)(w); w.opts.weather = 'sleet'; }, a: '40:RA', dist: 1.3, beat: { e: 'hit', lead: F(0.5) },
+  // the weather, faster: one beat each for sleet and föhn, two for the sun hole
+  add(fight(62, 63, { who: [kitDef('frostine'), hero({ armR: 'pan' })], stage: 'glacier', prep: (w) => { thawed(0.3)(w); w.opts.weather = 'sleet'; }, a: '40:RA', dist: 1.3, beat: { e: 'hit', lead: F(0.5) },
     cam: () => ({ x: 0, y: 1.3, dist: 5.2, yaw: 12, pitch: 2, fov: 38 }), over: callAt(62, 0, 'Sleet', ICY, { size: 16 }) }));
-  add(fight(64, 66, { who: [kitDef('karen'), hero({ armR: 'fish' })], stage: 'ski', prep: (w) => { thawed(0.45)(w); w.opts.weather = 'foehn'; w.wind = 1; w.windTo = 1; w.wxT = 9999; }, a: '40:RA', dist: 1.3, beat: { e: 'hit', lead: F(0.5) },
-    cam: () => ({ x: 0, y: 1.3, dist: 5.2, yaw: -12, pitch: 2, fov: 38 }), over: callAt(64, 0, 'Föhn', FIRE, { size: 16 }) }));
-  add(fight(66, 68, { who: [hero({ armR: 'chainsaw' }), kitDef('bernd')], stage: 'suburb', prep: (w) => { thawed(0.4)(w); w.opts.weather = 'sunhole'; w.hole = 0; w.holeV = 0.4; }, a: '40:RA', dist: 1.3, beat: { e: 'hit', lead: F(0.5) },
-    cam: () => ({ x: 0, y: 1.6, dist: 6, yaw: 6, pitch: 8, fov: 40 }), over: callAt(66, 0, 'Sun Hole', GOLD, { size: 16 }) }));
-  const vista = (n0: number, stage: StageId, who: [FighterDef, FighterDef], tag: string, cam: (t: number) => Cam): Shot => ({
-    at: B(n0), to: B(n0 + 2), stage, still: true, who,
-    pose: (l) => { actor(l.scene.views[0], { x: -1.4, z: 0, facing: 1, face: 'angry', pose: pose({ lean: 8, crouch: 0.2 }) }); actor(l.scene.views[1], { x: 1.4, z: 0, facing: -1, face: 'smug', pose: pose({ lean: -4 }) }); },
-    cam: (l) => cam(l.f / l.n), over: tagAt(n0, 0.5, tag, { y: 86, size: 5.2, box: BLU }) });
-  add(vista(68, 'skihall', [hero({ armR: 'cane' }), kitDef('steve')], 'Indoor ski hall · desert edition', (t) => ({ x: mix(-2, 2, t), y: 2.4, dist: 10, yaw: mix(-14, 4, t), pitch: -2, fov: 42 })));
-  add(vista(70, 'depot', [hero({ armR: 'glove' }), kitDef('harry')], 'Frozen goods depot · −20 °C', (t) => ({ x: mix(2, -1, t), y: 2.2, dist: mix(10, 8.5, t), yaw: mix(10, -4, t), pitch: -2, fov: 42 })));
+  add(fight(63, 64, { who: [kitDef('karen'), hero({ armR: 'fish' })], stage: 'ski', prep: (w) => { thawed(0.45)(w); w.opts.weather = 'foehn'; w.wind = 1; w.windTo = 1; w.wxT = 9999; }, a: '40:RA', dist: 1.3, beat: { e: 'hit', lead: F(0.5) },
+    cam: () => ({ x: 0, y: 1.3, dist: 5.2, yaw: -12, pitch: 2, fov: 38 }), over: callAt(63, 0, 'Föhn', FIRE, { size: 16 }) }));
+  add(fight(64, 66, { who: [hero({ armR: 'chainsaw' }), kitDef('bernd')], stage: 'suburb', prep: (w) => { thawed(0.4)(w); w.opts.weather = 'sunhole'; w.hole = 0; w.holeV = 0.4; }, a: '40:RA', dist: 1.3, beat: { e: 'hit', lead: F(0.5) },
+    cam: () => ({ x: 0, y: 1.6, dist: 6, yaw: 6, pitch: 8, fov: 40 }), over: callAt(64, 0, 'Sun Hole', GOLD, { size: 16 }) }));
+
+  // ---------------------------------------------------------------------------------------------- the bonus stage: BONUS STAGE, two blows, the wreck, the owner
+  add({ at: B(66), to: B(67), stage: 'airfield', still: true, who: [hero({ armR: 'bat' }), jetDef()],
+    setup: (l) => { parkJet(l, 0); jetBox(l, 0, true).set(0); },
+    pose: (l) => {
+      actor(l.scene.views[0], { x: JET_X - 1.5, z: 0, facing: 1, face: 'angry', clip: 'idle', t: ((l.f / 60) * 0.8) % 1 }); jetNow!.update(1 / 60, l.f / 60);
+      if (l.f === 0) { sfx('jet_flyby', 0.7); sfx('stamp'); sfx('airhorn', 0.4); }
+    },
+    cam: (l) => ({ x: mix(2.7, 2.3, l.f / l.n), y: 1.8, dist: mix(10.8, 9.8, ease(l.f / l.n)), yaw: 6, pitch: 3, fov: 32 }),
+    over: (p) => flash(p, 6) });
+  add(jetHit(67, 0, 3, hero({ armR: 'bat' }), (t) => ({ x: mix(1.3, 1.15, t), y: 1.45, dist: mix(6.2, 5.8, t), yaw: 16 })));
+  add(jetHit(68, 3, 5, hero({ armR: 'tree' }), (t) => ({ x: mix(2, 2.2, t), y: 1.5, dist: mix(8.4, 8, t), yaw: -4 }), { x: JET_X - 0.8, dist: 1.6 }));
+  {
+    let box: ReturnType<typeof jetBox>, bubble: HTMLElement, said = false;
+    add({ at: B(69), to: B(72), stage: 'airfield', still: true, who: [hero({ armR: 'chainsaw' }), jetDef()],
+      setup: (l) => {
+        parkJet(l, 5); box = jetBox(l, 5); box.set(jetEuro(5)); said = false;
+        bubble = uiLayer(l); bubble.innerHTML = '<div class="bubble"><p style="font-size:4.6vh;max-width:none">No matter. I have three more.<br>All offset.</p></div>'; bubble = bubble.firstElementChild as HTMLElement;
+        late(l, () => { const h = onScreen(l, l.scene.views[1].headPos); bubble.style.left = `${h.x.toFixed(2)}%`; bubble.style.top = `${(h.y - 7).toFixed(2)}%`; });
+      },
+      pose: (l) => {
+        const j = jetNow!, f = l.f, [you, owner] = l.scene.views, run = ease(f / F(1));
+        if (f === 0) { breakJet(l, j, 8); box.lit(8); sfx('crowd_cheer', 0.5); }
+        box.set(mix(jetEuro(5), JET_PRICE, 1 - (1 - clamp(f / 26)) ** 3));
+        actor(you, { x: JET_X - 1.6, z: 0.4, facing: 1, face: 'grin', pose: pose(dance(f / F(1), 0, 1)) });
+        actor(owner, f < F(1) ? { x: mix(-6.4, -2, run), z: -0.8, facing: 1, face: 'shock', clip: 'walkF', t: ((f / 60) * 1.8) % 1 } : { x: -2, z: -0.8, facing: 1, face: f < at(69, 1.4) ? 'shock' : 'smug', clip: 'idle', t: ((f / 60) * 0.6) % 1 });
+        if (f >= at(69, 1) && !said) { said = true; bubble.classList.add('on'); audio.voice('huge', 'talk'); }
+        if (f === at(69, 2)) sfx('sad_trombone', 0.5);
+        j.update(1 / 60, (150 + f) / 60);
+      },
+      cam: (l) => ({ x: mix(0.5, -0.2, ease(l.f / l.n)), y: 1.55, dist: mix(9, 7.8, ease(l.f / l.n)), yaw: 8, pitch: 3, fov: 34 }),
+      over: (p) => sf('Wrecked!', { y: 34, size: 20, rot: -4, g: FIRE, scale: slam(p, 8), op: p < F(0.85) ? 1 : 1 - (p - F(0.85)) / 6 }) + flash(p, 10) });
+  }
 
   // ---------------------------------------------------------------------------------------------- the break: what every sequel needs
   add({ at: B(72), to: B(76), stage: 'easter', still: true, who: [hero(), kitDef('bunny')],
@@ -406,13 +562,16 @@ function shots(): Shot[] {
       + sf('Play in your browser', { y: 70, size: 10, rot: -3, g: FIRE, scale: slam(p, 6) })
       + (p >= at(128, 2) ? text('Same game. New hats. (Not really.)', { y: 84, size: 4.4, rot: 0, font: "'Barlow Condensed'", color: YEL, scale: Math.min(1, slam(p - at(128, 2), 5)) }) : '')
       + scan(0.2) + black((p - n + F(1)) / F(1)) });
+
+  // ---------------------------------------------------------------------------------------------- after the credits
+  add(slushTease(END, END + STING));
   return S;
 }
 
 // ------------------------------------------------------------------------------------------------ both films
 /** the shots of the given beat ranges of the long film, one after the other; black until the first downbeat */
 function edit(ranges: [number, number][]): Film {
-  const all = shots().map((s) => ({ ...s, setup: (l: Live) => { freshTimers(); tape(l, false); soft(''); return s.setup?.(l); } })), out: Shot[] = [];
+  const all = shots().map((s) => ({ ...s, setup: (l: Live) => { freshTimers(); dropJet(); tape(l, false); soft(''); return s.setup?.(l); } })), out: Shot[] = [];
   let pos = 0;
   for (const [a, b] of ranges) {
     const d = (a - pos) * SPB;
@@ -422,7 +581,8 @@ function edit(ranges: [number, number][]): Film {
   if (OFFSET > 0) out.unshift({ at: 0, to: B(0), stage: 'yard', still: true, who: [hero(), kitDef('bernd')], setup: (l) => hideAll(l), over: () => black(1) });
   return { len: B(pos), shots: out };
 }
-/** about 60 s */
-export const filmSequel = (): Film => edit([[0, END]]);
-/** about 30 s: the cold open, SUPER II TURBO, the whole first drop, Remastered, the quotes, the end */
-export const filmSequel30 = (): Film => edit([[0, 8], [37, 72], [76, 80], [84, 88], [120, END]]);
+/** about 60 s, and the secret after the credits */
+export const filmSequel = (): Film => edit([[0, END + STING]]);
+/** about 30 s: the cold open, SUPER II TURBO, the first drop up to the sun hole, BONUS STAGE and the jet's wing, Remastered,
+ *  the season pass, the quotes, the end (without the secret) */
+export const filmSequel30 = (): Film => edit([[0, 8], [37, 67], [68, 69], [76, 88], [120, END]]);
