@@ -17,6 +17,7 @@ import type { FighterDef, World } from '../sim/types.ts';
 import { app, type Screen } from './app.ts';
 import { div, h, span } from './dom.ts';
 import { FightMode } from './fightMode.ts';
+import { HintCard } from './hints.ts';
 import type { SideInfo } from './hud.ts';
 import { award } from './medals.ts';
 import { Human } from './players.ts';
@@ -95,6 +96,8 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
     m.hud.sides[1].portrait.innerHTML = JET_ICON; m.hud.extra.append(box, call, title);
     // the scene frees only what it built itself: the jet's meshes, materials and canvas textures go with the stage
     const dispose = m.dispose.bind(m); m.dispose = () => { dispose(); jet.dispose(); };
+    // its own one-time hint card (game/hints.ts 'jet'): the fight mode gives none to a stage without an entrance
+    if (!o.cpu) HintCard.attach(m, true);
     audio.sfx('jet_flyby', { gain: 0.7 }); setTimeout(() => audio.sfx('stamp'), 250);
     // a key while the owner talks: straight to the tally
     const nav0 = m.screen.nav!; m.screen.nav = (n) => { if (said && clock - saidAt > 0.8 && !tallied) { tally(); return true; } return nav0(n); };
