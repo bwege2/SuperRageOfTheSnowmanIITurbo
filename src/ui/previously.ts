@@ -147,7 +147,7 @@ class Reel implements Mode {
   /** seconds of the time line; -1 while the tape rewinds */
   T = -1; private rew = 0; private cut: Cut | null = null; private shown = ''; private fired = 0;
   private bout: Bout | null = null; private still: World | null = null;
-  private loaded = false; private ready = 0; private dead = false; private done: () => void; private ended = false;
+  private loaded = false; loading = true; private ready = 0; private dead = false; private done: () => void; private ended = false;
   /** the tape: -1 rewinding (the whirr runs), otherwise the second of the rewind at which the play button went down */
   private play = -1; private whirring = false;
   frozen = false; quiet = false;
@@ -194,6 +194,8 @@ class Reel implements Mode {
       this.ready++;
     }
     this.loaded = true;
+    // a moment for the last shaders, then the picture quality may follow the machine again
+    setTimeout(() => { this.loading = false; }, 1500);
   }
 
   // ---------------------------------------------------------------------------------------------- playing

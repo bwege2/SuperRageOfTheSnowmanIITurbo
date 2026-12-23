@@ -10,7 +10,8 @@ import { icon } from './icon.ts';
 import { tip } from './texts.ts';
 
 /** whatever draws the 3D picture behind the interface */
-export interface Mode { frame(dt: number, now: number): void; resize(aspect: number): void; dispose(): void }
+/** loading: the mode builds things while it plays (the cold open), slow frames say nothing about the machine then */
+export interface Mode { frame(dt: number, now: number): void; resize(aspect: number): void; dispose(): void; loading?: boolean }
 export interface Screen {
   el: HTMLElement;
   /** return true if the screen handled it, otherwise focus navigation does */
@@ -88,7 +89,7 @@ class App {
   private adapt(dt: number): void {
     this.fps += (1 / dt - this.fps) * 0.05;
     if (this.fpsEl.classList.contains('on')) { const i = this.pipeline.renderer.info.render; this.fpsEl.textContent = `${this.fps.toFixed(0)} fps  ${i.calls} calls  ${(i.triangles / 1000).toFixed(0)}k tris  x${this.pipeline.resScale.toFixed(2)}`; }
-    if (save.settings.quality !== 'auto' || document.hidden || this.busy || !this.mode) { this.slow = this.work = this.times.length = 0; return; }
+    if (save.settings.quality !== 'auto' || document.hidden || this.busy || !this.mode || this.mode.loading) { this.slow = this.work = this.times.length = 0; return; }
     this.slow += dt; this.times.push(dt);
     if (this.slow < 1.6) return;
     // without the slowest frames: a single hiccup says nothing about the machine. own = share of the time that the game itself needs
