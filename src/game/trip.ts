@@ -35,7 +35,7 @@ export interface Place {
 /** stages of the trip that came later: the desert ski hall is the detour from the ski resort (null hides it), the depot has its own stage */
 export const TRIP_STAGES: { skihall: StageId | null; depot: StageId } = { skihall: 'skihall', depot: 'depot' };
 export const PLACES: Record<PlaceId, Place> = {
-  suburb: { id: 'suburb', name: tr('Suburbia in March', 'Vorstadt im März'), line: tr('The front yards are brown. The neighbours are not.', 'Die Vorgärten sind braun. Die Nachbarn nicht.'), x: 330, y: 880, thaw: 0.12, foes: ['janitor', 'dennis', 'paul'], boss: 'bernd' },
+  suburb: { id: 'suburb', name: tr('Suburbia in March', 'Vorstadt im März'), line: tr('The front yards are brown. The neighbours mow them anyway.', 'Die Vorgärten sind braun. Die Nachbarn mähen trotzdem.'), x: 330, y: 880, thaw: 0.12, foes: ['janitor', 'dennis', 'paul'], boss: 'bernd' },
   ski: { id: 'ski', name: tr('Ski Resort, Snow Not Included', 'Skigebiet ohne Schnee'), line: tr('Day pass 89 euros. Snow on request.', 'Tageskarte 89 Euro. Schnee auf Anfrage.'), x: 720, y: 600, thaw: 0.2, foes: ['apres', 'chad', 'sloppy'], boss: 'guenther' },
   skihall: { id: 'skihall', name: tr('Indoor Ski Hall, Desert', 'Skihalle in der Wüste'), line: tr('The last real winter is in a shed in the desert. Air-conditioned.', 'Der letzte echte Winter steht in einer Halle in der Wüste. Klimatisiert.'), x: 930, y: 950, thaw: 0, foes: ['nils', 'chad'], boss: 'harry' },
   depot: { id: 'depot', name: tr('Deep-Freeze Logistics Centre', 'Tiefkühl-Logistikzentrum'), line: tr('Minus twenty degrees, plus forty parcels an hour.', 'Minus zwanzig Grad, plus vierzig Pakete die Stunde.'), x: 1060, y: 430, thaw: 0.06, foes: ['icecream', 'dennis', 'paul'], boss: 'santa' },
@@ -357,9 +357,9 @@ export function choices(t: Trip, e: EventId): Choice[] {
       { id: 'ask', label: tr('Ask for the way', 'Nach dem Weg fragen'), sub: tr('He seems to know the area', 'Er scheint sich auszukennen') },
       { id: 'leave', label: tr('Drive past', 'Vorbeifahren') },
     ];
-    case 'suitcase': return [{ id: 'take', label: tr('Take it', 'Mitnehmen'), sub: tr('A present, and two kilos more luggage', 'Ein Geschenk, und zwei Kilo mehr Gepäck') }, { id: 'leave', label: tr('Not mine', 'Ist nicht meiner') }];
+    case 'suitcase': return [{ id: 'take', label: tr('Take it', 'Mitnehmen'), sub: tr('A present, and two kilos more luggage', 'Ein Geschenk und zwei Kilo mehr Gepäck') }, { id: 'leave', label: tr('Not mine', 'Ist nicht meiner') }];
     case 'airfield': return [
-      { id: 'smash', label: tr('Smash it', 'Zerlegen'), sub: tr('Bonus stage, 30 seconds. Coal for every dent, and one jet less in the air', 'Bonusrunde, 30 Sekunden. Kohle für jede Delle, und ein Jet weniger in der Luft') },
+      { id: 'smash', label: tr('Smash it', 'Zerlegen'), sub: tr('Bonus stage, 30 seconds. Coal for every dent, and one jet less in the air', 'Bonusrunde, 30 Sekunden. Kohle für jede Delle und ein Jet weniger in der Luft') },
       { id: 'leave', label: tr('Walk on', 'Weitergehen'), sub: tr('It is not your jet. It is not your planet either, apparently', 'Ist nicht dein Jet. Dein Planet ist es wohl auch nicht') },
     ];
   }
