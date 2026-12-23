@@ -146,7 +146,8 @@ export const BOSSES: Record<BossId, Opponent> = {
     says: { catalog: [tr('SPECIAL OFFER!', 'SONDERANGEBOT!')] },
   },
 };
-export const opponent = (id: string): Opponent => (FOES as Record<string, Opponent>)[id] ?? (BOSSES as Record<string, Opponent>)[id];
+/** only the fighters themselves: "constructor" or "__proto__" from an online pick or a pasted replay is nobody (undefined) */
+export const opponent = (id: string): Opponent => (Object.hasOwn(FOES, id) ? (FOES as Record<string, Opponent>)[id] : Object.hasOwn(BOSSES, id) ? (BOSSES as Record<string, Opponent>)[id] : undefined) as Opponent;
 
 /** power 1 = normal; scales mass and damage of computer opponents */
 export function foeDef(o: Opponent, power = 1, rnd: () => number = Math.random): FighterDef {

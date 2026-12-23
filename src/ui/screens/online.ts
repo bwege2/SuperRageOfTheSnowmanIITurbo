@@ -34,7 +34,7 @@ const ERR: Record<NetError, T> = {
 };
 const fail = (e: unknown) => app.ask(t(tr('FROZEN SOLID', 'EINGEFROREN')), t(ERR[(e as LinkError).why] ?? ERR.broker), [['OK', () => {}]]);
 const legal = (p: unknown): Pick => {
-  const x = (p ?? {}) as Partial<Pick>, who = typeof x.who === 'string' && (x.who === 'own' || x.who in FOES || roster().includes(x.who) || isFoe(x.who)) ? x.who : 'own', load = { ...STARTER } as Loadout;
+  const x = (p ?? {}) as Partial<Pick>, who = typeof x.who === 'string' && (x.who === 'own' || Object.hasOwn(FOES, x.who) || roster().includes(x.who) || isFoe(x.who)) ? x.who : 'own', load = { ...STARTER } as Loadout;
   for (const k of Object.keys(LISTS) as (keyof Loadout)[]) { const v = x.load?.[k]; if (typeof v === 'string' && (LISTS[k] as readonly string[]).includes(v)) (load as unknown as Record<string, string>)[k] = v; }
   return { who, load };
 };

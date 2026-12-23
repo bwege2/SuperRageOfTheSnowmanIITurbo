@@ -4,6 +4,7 @@
 import { Cpu, STYLES } from '../src/game/ai.ts';
 import { climateOpts } from '../src/game/climate.ts';
 import { pickDef, type Pick } from '../src/game/picks.ts';
+import { opponent } from '../src/game/opponents.ts';
 import { addRound, fromText, newReplay, simulate, toText, type Replay } from '../src/game/replay.ts';
 import { kitStyle } from '../src/game/roster.ts';
 import { newRank, rankOf, RANKS, score as points, settle, THAW_PER_SEASON } from '../src/game/ranks.ts';
@@ -43,6 +44,9 @@ export async function replayChecks(ok: Ok): Promise<void> {
   ok(!simulate(bent, 0).ok, 'one changed button gives a different hash');
   let bad = 0; for (const t of ['', 'hello', 'SROTS2R1.AAAA', `${text.slice(0, -30)}`, text.replace('SROTS2R1', 'SROTS2R9')]) { try { await fromText(t); } catch { bad++; } }
   ok(bad === 5, `broken texts are refused (${bad} of 5)`);
+  // a pick that names what every object has instead of a fighter (online picks go through the same lookup): refused, not a crash or a fighter without a body
+  let odd = 0; for (const who of ['__proto__', 'constructor', 'toString']) { try { await fromText(await toText({ ...r, picks: [r.picks[0], { who, load: { ...STARTER } }] })); } catch { odd++; } }
+  ok(odd === 3 && ['__proto__', 'constructor', 'hasOwnProperty'].every((id) => opponent(id) === undefined), `replays that pick "__proto__" or "constructor" are refused (${odd} of 3), and nobody has that name`);
 
   // ------------------------------------------------------------------ an online fight: the tape of a rollback session
   let seed = 99; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
