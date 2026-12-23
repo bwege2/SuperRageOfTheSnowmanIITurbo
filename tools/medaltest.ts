@@ -43,6 +43,9 @@ export function medalChecks(ok: Ok): void {
   const railed = trip((t) => { t.done = 'won'; t.co2 = 0.24; t.legs = walked.legs.map((l) => ({ ...l, by: 'train' as const, co2: 0.06 })); });
   ok(fires('zero', { trip: walked }) && !fires('rail', { trip: walked }), 'medals: on foot only is zero CO₂, not by train');
   ok(fires('rail', { trip: railed }) && !fires('zero', { trip: railed }), 'medals: by train only is the rail medal');
+  const jetted = trip((t) => { t.done = 'won'; t.co2 = 0; t.legs = walked.legs.map((l) => ({ ...l, by: 'train' as const, co2: 0.06 })); });
+  const flownJet = trip((t) => { t.done = 'won'; t.co2 = 0; t.legs = walked.legs.map((l, i) => ({ ...l, by: i ? 'train' as const : 'plane' as const })); });
+  ok(fires('zero', { trip: jetted }) && !fires('zero', { trip: flownJet }), 'medals: by train with the jet wrecked is zero CO₂ too, but not after a flight');
   ok(!fires('zero', { trip: trip((t) => { t.done = 'won'; }) }) && !fires('zero', { trip: { ...walked, done: 'spring' } }), 'medals: no CO₂ medal without travelling or without arriving');
   const s = defaults(); ok(!fires('arrived', {}, s), 'medals: nobody has arrived in a new save');
   s.endings = ['own']; ok(fires('arrived', {}, s) && !fires('endings', {}, s), 'medals: one ending is arriving, not all of them');
