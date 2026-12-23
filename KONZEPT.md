@@ -167,7 +167,7 @@ Höchstens zwei Helfer arbeiten gleichzeitig, jeder an eigenen Dateien.
 | 9 | Nacht | Balancing des Kaders (Harald, frostine, Steve, Karen) ✔ | Geheimfigur Matsch: Herausforderer am Osterfeuer, danach freigespielt ✔ |
 | 10 | Morgen | Leistungstest aller neuen Inhalte ✔ (Ruckler beim ersten Effekt, Speicher nach jedem Kampf, Flugplatz) | Korrekturlesen beider Sprachen ✔, Code-Review ✔, Trailer mit Bonus-Stage und Matsch-Andeutung ✔ |
 | 11 | Morgen | Dritter Testlauf auf dem fertig gebauten Spiel ✔ (Bonus-Stage ohne Aussehen im Build, Pause-Knopf auf dem Handy, Steves Wiederholungen, Kommazahlen) | Feinschliff: Umlaut-Pünktchen in Überschriften, Abrechnung nicht mehr wegdrückbar, verlorenes „Fertig“ nach Kämpferwechsel, Sloppy gegen Sloppy ✔ |
-| – | Vormittag | Feinschliff, Bilder für die itch-Seite | |
+| 12 | Vormittag | Handy: lesbare Menüs, Laden mit eigenem Aufbau ✔; Bilder für die itch-Seite ✔ | Spiegelkämpfe: Gerd, Karen, Günther, Santa und Sunny auf Seite 2 klar anders ✔; Reise-Bilder bleiben auf dem Handy im Bild ✔ |
 
 Schon dazwischen erledigt:
 - Patch Notes, Season Pass, Schalter „Remastered“
