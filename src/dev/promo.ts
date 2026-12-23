@@ -1,4 +1,4 @@
-// Promotional films, rendered picture by picture from the real game: /dev/promo.html?film=pylon|rage   (tools/promo.mjs drives it)
+// Promotional films, rendered picture by picture from the real game: /dev/promo.html?film=pylon|rage|arcade|arcade30|sequel|sequel30   (tools/promo.mjs drives it)
 // A film is a list of shots on a 60 Hz time line. Fights are simulated once in advance, so that the blow lands exactly on the beat.
 import '../ui/style.ts';
 import '../assets/anim/index.ts';
@@ -18,6 +18,7 @@ import { cone, type Cam, type Film, type Live, type Shot } from './promo-kit.ts'
 import { filmPylon } from './promo-pylon.ts';
 import { filmRage } from './promo-rage.ts';
 import { filmArcade, filmArcade30 } from './promo-arcade.ts';
+import { filmSequel, filmSequel30 } from './promo-sequel.ts';
 
 // ------------------------------------------------------------------------------------------------ the machine
 class Script implements Source {
@@ -31,7 +32,7 @@ const hudBox = document.createElement('div'), over = document.createElement('div
 const style = document.createElement('style'); style.textContent = '.calls,.perks,.hud-extra,.center{visibility:hidden!important}'; document.head.append(style);
 await Promise.all([loadCore(), document.fonts.load('40px Anton'), document.fonts.load('600 40px "Barlow Condensed"'), document.fonts.load('800 40px "Barlow Condensed"')]);
 
-const FILMS: Record<string, () => Film> = { rage: filmRage, arcade: filmArcade, arcade30: filmArcade30 }, FILM: Film = FILMS[params.get('film') ?? '']?.() ?? filmPylon();
+const FILMS: Record<string, () => Film> = { rage: filmRage, arcade: filmArcade, arcade30: filmArcade30, sequel: filmSequel, sequel30: filmSequel30 }, FILM: Film = FILMS[params.get('film') ?? '']?.() ?? filmPylon();
 const frames = Math.round(FILM.len * 60), cut = (s: number) => Math.round(s * 60);
 let now = 0, rnd = 1; performance.now = () => now * (1000 / 60); Math.random = () => { rnd = (rnd * 48271) % 2147483647; return rnd / 2147483647; };
 const log: object[] = []; let logging = false;
@@ -41,7 +42,7 @@ Object.assign(audio, { sfx: rec('sfx'), voice: rec('voice'), announce: () => {},
 const pipeline = new Pipeline(canvas, 'high'); pipeline.resize(innerWidth, innerHeight);
 let live: Live | null = null, shot: Shot | null = null, runner: FightRunner | null = null, hud: Hud | null = null;
 const start = (s: Shot) => { const w = createWorld(s.who, s.still ? { intro: 1e9, noPiles: true } : { intro: 0 }, s.seed ?? 3, [{ rage: s.rage ?? 0, hp: s.hp?.[0] }, { hp: s.hp?.[1] }]); const c = s.x ?? 0, d = s.dist ?? 1.4; w.f[0].x = c - d / 2; w.f[1].x = c + d / 2; if (s.still) w.f.forEach((f) => { f.state = 'idle'; }); s.prep?.(w); return w; };
-const wanted = (b: NonNullable<Shot['beat']>, e: World['events'][number]) => { const x = e as { e: string; s?: string; id?: string; counter?: number; last?: boolean }; return x.e === b.e && (!b.last || !!x.last) && (b.s === undefined || x.s === b.s || x.id === b.s) && (b.counter === undefined || x.counter === b.counter); };
+const wanted = (b: NonNullable<Shot['beat']>, e: World['events'][number]) => { const x = e as { e: string; s?: string; id?: string; what?: string; counter?: number; last?: boolean }; return x.e === b.e && (!b.last || !!x.last) && (b.s === undefined || x.s === b.s || x.id === b.s || x.what === b.s) && (b.counter === undefined || x.counter === b.counter); };
 /** ticks to skip, so that the wanted event happens `lead` frames after the cut */
 function skip(s: Shot): number {
   if (!s.beat || s.still) return 0;
@@ -59,7 +60,7 @@ async function open(s: Shot): Promise<void> {
   if (s.still) return;
   await scene.director.warm(w);
   runner = new FightRunner(w, scene, [new Script(s.a ?? ''), new Script(s.b ?? '')]);
-  if (s.hud) { const t = (d: FighterDef) => opponent(d.key)?.title?.en; hud = new Hud(scene, s.who, [{ name: 'You', title: 'Fresh Snow' }, { name: s.who[1].name, title: t(s.who[1]) }]); hudBox.append(hud.el); faces(scene, w, hud); runner.onEvent = (e, x) => hud?.event(e, x); }
+  if (s.hud) { const t = (d: FighterDef) => opponent(d.key)?.title?.en; hud = new Hud(scene, s.who, s.names ? [{ name: s.names[0][0], title: s.names[0][1] }, { name: s.names[1][0], title: s.names[1][1] }] : [{ name: 'You', title: 'Fresh Snow' }, { name: s.who[1].name, title: t(s.who[1]) }]); hudBox.append(hud.el); faces(scene, w, hud); runner.onEvent = (e, x) => hud?.event(e, x); }
   const k = skip(s), draw = scene.render.bind(scene); scene.render = () => {}; for (let i = 0; i < k; i++) { runner.frame(1 / 60); hud?.update(w, 1 / 60); } scene.render = draw;
 }
 /** a still picture of the scene in another size, for portraits on the select and versus screens */

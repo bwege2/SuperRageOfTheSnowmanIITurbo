@@ -12,33 +12,33 @@ import { actor, black, dance, ease, foe, logo, me, mix, pose, slam, text, type C
 
 /** beat n of the song, in seconds */
 const B = (n: number) => 0.058 + 0.4 * n;
-const YEL = '#ffe100', RED = '#ff2a3d', BLU = '#2f8fe8', ORA = '#ff7a1e', ICE = '#8fe3ff', PUR = '#4b2a91', INK = '#15161c', GRN = '#2fbf4a';
-const FIRE = 'linear-gradient(180deg,#fffbd6 0%,#ffe100 36%,#ff8a1e 54%,#e01b1b 100%)';
-const ICY = 'linear-gradient(180deg,#ffffff 0%,#c4f5ff 40%,#3fb6ff 56%,#1b4fd8 100%)';
-const GOLD = 'linear-gradient(180deg,#fff8d0 0%,#ffd23a 46%,#c47a0c 54%,#ffe27a 100%)';
-const TOXIC = 'linear-gradient(180deg,#f4ffd6 0%,#93ff5e 44%,#1fa83c 56%,#0b6a2a 100%)';
-const CHROME = 'linear-gradient(180deg,#ffffff 0%,#e4eaf6 44%,#66728f 52%,#d2daee 100%)';
-const PINK = 'linear-gradient(180deg,#fff0fb 0%,#ff9de4 44%,#d6249c 56%,#7a1170 100%)';
+export const YEL = '#ffe100', RED = '#ff2a3d', BLU = '#2f8fe8', ORA = '#ff7a1e', ICE = '#8fe3ff', PUR = '#4b2a91', INK = '#15161c', GRN = '#2fbf4a';
+export const FIRE = 'linear-gradient(180deg,#fffbd6 0%,#ffe100 36%,#ff8a1e 54%,#e01b1b 100%)';
+export const ICY = 'linear-gradient(180deg,#ffffff 0%,#c4f5ff 40%,#3fb6ff 56%,#1b4fd8 100%)';
+export const GOLD = 'linear-gradient(180deg,#fff8d0 0%,#ffd23a 46%,#c47a0c 54%,#ffe27a 100%)';
+export const TOXIC = 'linear-gradient(180deg,#f4ffd6 0%,#93ff5e 44%,#1fa83c 56%,#0b6a2a 100%)';
+export const CHROME = 'linear-gradient(180deg,#ffffff 0%,#e4eaf6 44%,#66728f 52%,#d2daee 100%)';
+export const PINK = 'linear-gradient(180deg,#fff0fb 0%,#ff9de4 44%,#d6249c 56%,#7a1170 100%)';
 
 const plain = (o = {}) => me({ hat: 'none', ...o });
 const sfx = (name: string, gain = 1) => audio.sfx(name as never, { gain } as never);
 
 // ------------------------------------------------------------------------------------------------ words on top
-interface Big { x?: number; y?: number; size?: number; rot?: number; skew?: number; scale?: number; op?: number; g?: string; align?: 'left' | 'center' }
+export interface Big { x?: number; y?: number; size?: number; rot?: number; skew?: number; scale?: number; op?: number; g?: string; align?: 'left' | 'center' }
 /** the shouted words of fighting games: gradient letters, black outline, white rim */
-const sf = (s: string, o: Big = {}) => {
+export const sf = (s: string, o: Big = {}) => {
   if ((o.scale ?? 1) <= 0 || (o.op ?? 1) <= 0) return '';
   const b = `position:absolute;left:${o.x ?? 50}%;top:${o.y ?? 45}%;transform:translate(${o.align === 'left' ? '0' : '-50%'},-50%) rotate(${o.rot ?? -4}deg) skewX(${o.skew ?? -9}deg) scale(${o.scale ?? 1});opacity:${o.op ?? 1};white-space:nowrap;text-align:center;font:400 ${o.size ?? 16}vh/.98 Anton;text-transform:uppercase;letter-spacing:.01em`;
   return `<div style="${b};color:#fff;-webkit-text-stroke:.36em #fff;filter:drop-shadow(.05em .09em 0 rgba(6,8,20,.85))">${s}</div><div style="${b};color:${INK};-webkit-text-stroke:.2em ${INK}">${s}</div><div style="${b};background:${o.g ?? FIRE};-webkit-background-clip:text;background-clip:text;color:transparent">${s}</div>`;
 };
-const flash = (p: number, len = 8, c = '#fff') => (p < 0 || p >= len ? '' : `<div style="position:absolute;inset:0;background:${c};opacity:${(1 - p / len) * 0.85}"></div>`);
+export const flash = (p: number, len = 8, c = '#fff') => (p < 0 || p >= len ? '' : `<div style="position:absolute;inset:0;background:${c};opacity:${(1 - p / len) * 0.85}"></div>`);
 const fade = (p: number, n: number, k = 6) => (p < k ? 1 : p > n - k ? Math.max(0, (n - p) / k) : 1);
 const blink = (p: number, per = 30) => p % per < per * 0.62;
 const sub = (s: string, p: number, y = 88) => text(s, { y, size: 7.2, rot: 0, scale: Math.min(1, slam(p, 5)), op: p < 0 ? 0 : 1 });
-const scan = (op = 1) => `<div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.32) 0 .28vh,transparent .28vh .56vh);opacity:${op}"></div><div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,${0.75 * op}) 100%)"></div>`;
-const arcade = (s: string, o: { x?: number; y?: number; size?: number; color?: string; op?: number } = {}) => `<div style="position:absolute;left:${o.x ?? 50}%;top:${o.y ?? 50}%;transform:translate(-50%,-50%);font:700 ${o.size ?? 5}vh/1 'DejaVu Sans Mono',monospace;letter-spacing:.12em;color:${o.color ?? '#fff'};opacity:${o.op ?? 1};text-shadow:0 0 1.2vh ${o.color ?? '#fff'},.35vh .35vh 0 #000;white-space:nowrap">${s}</div>`;
+export const scan = (op = 1) => `<div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.32) 0 .28vh,transparent .28vh .56vh);opacity:${op}"></div><div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,${0.75 * op}) 100%)"></div>`;
+export const arcade = (s: string, o: { x?: number; y?: number; size?: number; color?: string; op?: number } = {}) => `<div style="position:absolute;left:${o.x ?? 50}%;top:${o.y ?? 50}%;transform:translate(-50%,-50%);font:700 ${o.size ?? 5}vh/1 'DejaVu Sans Mono',monospace;letter-spacing:.12em;color:${o.color ?? '#fff'};opacity:${o.op ?? 1};text-shadow:0 0 1.2vh ${o.color ?? '#fff'},.35vh .35vh 0 #000;white-space:nowrap">${s}</div>`;
 /** the name plate of a fighter, low on one side */
-const plate = (name: string, title: string, p: number, right = false, color = RED) => {
+export const plate = (name: string, title: string, p: number, right = false, color = RED) => {
   const k = ease(p / 10), x = right ? 100 - 4 - (1 - k) * 40 : 4 - (1 - k) * 40;
   return `<div style="position:absolute;${right ? `right:${4 + (1 - k) * -40}%;text-align:right` : `left:${x}%`};top:70%;transform:skewX(-10deg);opacity:${k}"><div style="display:inline-block;background:${color};border:.5vh solid ${INK};box-shadow:0 0 0 .45vh #fff,1.2vh 1.2vh 0 .45vh rgba(6,8,20,.7);padding:.6vh 3vh;font:400 10vh/1.05 Anton;color:#fff;text-transform:uppercase">${name}</div><div style="margin-top:2.2vh;font:800 4.4vh/1 'Barlow Condensed';color:#fff;text-transform:uppercase;letter-spacing:.06em;-webkit-text-stroke:.12em ${INK};paint-order:stroke fill">${title}</div></div>`;
 };
@@ -61,8 +61,8 @@ const line = (s: string, p: number) => text(s, { y: 94.5, size: 6.2, rot: 0, sca
 const storyAt = (n0: number) => (p: number) => story(p + Math.round((B(n0) - B(12)) * 60));
 
 // ------------------------------------------------------------------------------------------------ people and pictures
-const face = (l: Live, f: Face, p = {}) => { l.scene.views[1].override = { visible: false }; actor(l.scene.views[0], { x: 0, z: 0, facing: 1, face: f, pose: pose({ twist: -58, hturn: 42, ...p }) }); };
-const hideAll = (l: Live) => [...l.scene.views, ...l.extras].forEach((v) => { v.override = { visible: false }; });
+export const face = (l: Live, f: Face, p = {}) => { l.scene.views[1].override = { visible: false }; actor(l.scene.views[0], { x: 0, z: 0, facing: 1, face: f, pose: pose({ twist: -58, hturn: 42, ...p }) }); };
+export const hideAll = (l: Live) => [...l.scene.views, ...l.extras].forEach((v) => { v.override = { visible: false }; });
 const orbit = (o: Cam, d: Cam) => (l: Live): Cam => { const t = l.f / l.n; return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v as number) + ((d as Record<string, number>)[k] ?? 0) * t])) as Cam; };
 const ROSTER = ['paul', 'sloppy', 'klaus', 'karen', 'chad', 'harry', 'bernd', 'frostine', 'dennis', 'nils', 'steve', 'guenther', 'bunny', 'santa', 'sun', 'ruprecht'];
 const NAME: Record<string, [string, string]> = {
@@ -76,13 +76,13 @@ const you = () => plain({ armR: 'chainsaw', back: 'scarf' });
 const bigOf = (v: FighterView) => { const d = v.def as FighterDef & { tall?: number }; return Math.max(1, (d.tall ?? 1.8) / 1.8) * v.scale; };
 /** the whole stage goes away for a portrait; the lights stay */
 let savedBg: THREE.Color | THREE.Texture | null = null;
-function studio(l: Live, color: number, on: boolean): void {
+export function studio(l: Live, color: number, on: boolean): void {
   const st = l.scene.stage, sc = l.scene.scene;
   if (on) { savedBg = sc.background as THREE.Color | null; st.group.children.forEach((c) => { if (!(c as THREE.Light).isLight) c.visible = false; }); sc.background = new THREE.Color(color); }
   else { st.group.children.forEach((c) => { c.visible = true; }); sc.background = savedBg; }
 }
 /** green screen: the colour of the corner goes transparent, green fringes go grey */
-function keyOut(c: HTMLCanvasElement): HTMLCanvasElement {
+export function keyOut(c: HTMLCanvasElement): HTMLCanvasElement {
   const g = c.getContext('2d')!, img = g.getImageData(0, 0, c.width, c.height), d = img.data, kr = d[0], kg = d[1], kb = d[2];
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], gg = d[i + 1], b = d[i + 2], dist = Math.hypot(r - kr, gg - kg, b - kb), a = Math.min(1, Math.max(0, (dist - 60) / 110));
@@ -92,7 +92,7 @@ function keyOut(c: HTMLCanvasElement): HTMLCanvasElement {
   g.putImageData(img, 0, 0); return c;
 }
 /** a portrait of one fighter: head (k ~ 1) or more of the body (k ~ 2.5) */
-function portrait(l: Live, v: FighterView, o: { w: number; h: number; facing: 1 | -1; face: Face; k?: number; yaw?: number; down?: number; pose?: Partial<Pose>; clip?: string; t?: number; key?: boolean }): HTMLCanvasElement {
+export function portrait(l: Live, v: FighterView, o: { w: number; h: number; facing: 1 | -1; face: Face; k?: number; yaw?: number; down?: number; pose?: Partial<Pose>; clip?: string; t?: number; key?: boolean }): HTMLCanvasElement {
   [...l.scene.views, ...l.extras].forEach((x) => { x.override = { visible: false }; });
   actor(v, { x: 0, z: 0, facing: o.facing, face: o.face, pose: pose({ twist: -40 * o.facing, ...o.pose }), clip: o.clip, t: o.t });
   v.update(l.w.f[1], l.w, 1 / 60, 0, false); v.update(l.w.f[1], l.w, 1 / 60, 0, false);
@@ -100,8 +100,8 @@ function portrait(l: Live, v: FighterView, o: { w: number; h: number; facing: 1 
   const c = l.shoot(o.w, o.h, { x: h.x * (1 - (k - 1) * 0.2) + o.facing * 0.05, y: mix(h.y, h.y * 0.55, Math.min(1, (k - 1) / 1.6)) - (o.down ?? 0) * big, dist: 1.6 * big * k, yaw: (o.yaw ?? 24) * o.facing, pitch: 3, roll: 0, fov: 28 });
   return o.key ? keyOut(c) : c;
 }
-const canvasStyle = (c: HTMLCanvasElement, css: string) => { c.style.cssText = css; return c; };
-const div = (css: string, html = '') => { const d = document.createElement('div'); d.style.cssText = css; d.innerHTML = html; return d; };
+export const canvasStyle = (c: HTMLCanvasElement, css: string) => { c.style.cssText = css; return c; };
+export const div = (css: string, html = '') => { const d = document.createElement('div'); d.style.cssText = css; d.innerHTML = html; return d; };
 
 // ------------------------------------------------------------------------------------------------ the screens
 /** player select: everybody in a grid, the cursor hops on the beat and ends on the only playable character */

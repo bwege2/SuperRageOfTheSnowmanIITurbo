@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Renders the promotional films picture by picture (1920x1080, 60 per second), needs the dev server:
-//   node tools/promo.mjs pylon|rage|arcade|arcade30 --stills 1.5,3,7.2 [--cols 4]     a contact sheet with these seconds: .work/promo/<film>.png
-//   node tools/promo.mjs pylon|rage|arcade|arcade30 --shots                           one picture from the middle of every shot
-//   node tools/promo.mjs pylon|rage|arcade|arcade30                                   the whole film without sound (.work/promo/<film>.mkv) and its list of sounds
+//   node tools/promo.mjs pylon|rage|arcade|arcade30|sequel|sequel30 --stills 1.5,3,7.2 [--cols 4]     a contact sheet with these seconds: .work/promo/<film>.png
+//   node tools/promo.mjs pylon|rage|arcade|arcade30|sequel|sequel30 --shots                           one picture from the middle of every shot
+//   node tools/promo.mjs pylon|rage|arcade|arcade30|sequel|sequel30                                   the whole film without sound (.work/promo/<film>.mkv) and its list of sounds
 // Two browsers share the work, never more.
 import { chromium } from 'playwright-core'; import { spawn, execFileSync } from 'node:child_process'; import { writeFileSync, mkdirSync } from 'node:fs'; import { once } from 'node:events';
 const film = process.argv[2] ?? 'pylon', opt = (k) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? null : process.argv[i + 1] ?? ''; }, dir = '.work/promo'; mkdirSync(dir, { recursive: true });

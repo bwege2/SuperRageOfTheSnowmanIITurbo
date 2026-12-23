@@ -26,10 +26,12 @@ export interface Shot {
   /** scripts "0:RA;20:SP+D*10"; ticks count from the start of the script */
   a?: string; b?: string; rage?: number; hp?: [number?, number?]; seed?: number;
   /** which event has to happen `lead` frames after the cut */
-  beat?: { e: 'hit' | 'cineHit' | 'parry' | 'block' | 'ko' | 'proj' | 'state' | 'trait'; s?: string; counter?: number; n?: number; last?: boolean; lead: number };
+  beat?: { e: 'hit' | 'cineHit' | 'parry' | 'block' | 'ko' | 'proj' | 'state' | 'trait' | 'snow'; s?: string; counter?: number; n?: number; last?: boolean; lead: number };
   /** changes the fresh world before anything happens, e.g. the clock or the gauges */
   prep?: (w: World) => void;
   hud?: boolean;
+  /** names and titles under the health bars (default: You, and the name of the other one) */
+  names?: [[string, string?], [string, string?]];
   /** posed instead of fought */
   still?: boolean; extras?: { def: FighterDef; cone?: boolean }[]; cones?: boolean;
   cam?: (l: Live) => Cam | null;

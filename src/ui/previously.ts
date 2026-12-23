@@ -78,7 +78,7 @@ const black = (op: number) => (op <= 0 ? '' : `<div class="pv-fill" style="backg
 
 // ------------------------------------------------------------------------------------------------ the March props
 /** a crocus: grass-like leaves with a white stripe, a stem, six violet petals around orange stamens */
-function crocus(): { group: THREE.Group; petals: THREE.Object3D[]; dispose(): void } {
+export function crocus(): { group: THREE.Group; petals: THREE.Object3D[]; dispose(): void } {
   const g = new THREE.Group(), mats: THREE.Material[] = [], geos: THREE.BufferGeometry[] = [];
   const mat = (c: number, o: THREE.MeshStandardMaterialParameters = {}) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o }); mats.push(m); return m; };
   const geo = <G extends THREE.BufferGeometry>(x: G) => { geos.push(x); return x; };
