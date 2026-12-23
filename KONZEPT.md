@@ -165,7 +165,7 @@ Höchstens zwei Helfer arbeiten gleichzeitig, jeder an eigenen Dateien.
 | 7 | Nacht | Tipps für neue Spieler im Kampf, Lektion „Kritische Masse“ ✔; eigene Dialoge für jedes Paar aus Boss und Reisendem ✔ | Werbefilm-Trailer, auf den Takt gebaut, wartet auf die Musik ✔ |
 | 8 | Nacht | Zweiter Testlauf auf dem fertig gebauten Spiel ✔, Feinschliff (Handy-Texte, Ultrabreit, Enden) ✔ | Bonus-Stage „Privatjet zerlegen“ auf der Reise und im Training ✔ |
 | 9 | Nacht | Balancing des Kaders (Harald, frostine, Steve, Karen) ✔ | Geheimfigur Matsch: Herausforderer am Osterfeuer, danach freigespielt ✔ |
-| 10 | Morgen | Leistungstest aller neuen Inhalte | |
+| 10 | Morgen | Leistungstest aller neuen Inhalte | Korrekturlesen beider Sprachen ✔, Code-Review ✔, Trailer mit Bonus-Stage und Matsch-Andeutung ✔ |
 | – | Vormittag | Feinschliff, Bilder für die itch-Seite | |
 
 Schon dazwischen erledigt:

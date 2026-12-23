@@ -44,6 +44,8 @@ whoever dashes through it first gets it. Now the floor melts too.
 - **What every sequel has:** a cold open "Previously, on Rage of the Snowman", an attract mode, and a weather report
   instead of a commentator. There are also patch notes, a season pass that contains spring, and a switch called
   Remastered that changes nothing.
+- **A secret** (spoiler): a traveller who reaches the Easter bonfire without a single continue meets someone who has
+  been standing by the roadside since February. Beat him and he joins the select screen.
 
 **Film of part 1:** [docs/film/pylon.mp4](docs/film/pylon.mp4), 65 seconds about the game and about pylon, with sound.
 
@@ -61,7 +63,7 @@ tools/pack.sh    # the same as a ZIP for itch.io in release/
 ```
 
 While developing, addresses lead straight to a place in the game: `/?go=trip`, `/?go=previously`, `/?go=cpu`,
-`/?go=duel&a=bernd&b=karen&stage=6&weather=sleet`, `/?go=arena`, `/?go=shop`, `/?go=training`, with `&lang=de` and
+`/?go=duel&a=bernd&b=karen&stage=6&weather=sleet`, `/?go=bonus&who=karen`, `/?go=arena`, `/?go=shop`, `/?go=training`, with `&lang=de` and
 `&diff=0..2`. `src/dev/jump.ts` lists all of them. `/dev/anim.html`, `/dev/bosses.html` and `/dev/vfx.html` show
 animations, bosses and effects one by one.
 
