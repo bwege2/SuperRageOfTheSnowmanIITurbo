@@ -12,6 +12,7 @@
 import type * as THREE from 'three';
 import type { StageId } from '../assets/contracts.ts';
 import { audio } from '../audio/engine.ts';
+import type { SfxName } from '../audio/names.ts';
 import { CELLS, GAG } from '../game/roster.ts';
 import { save } from '../game/save.ts';
 import { newTrip, options, travel } from '../game/trip.ts';
@@ -29,10 +30,12 @@ import { actor, black, ease, foe, me, mix, pose, slam, text, type Cam, type Film
 import { BLU, CHROME, FIRE, GOLD, GRN, ICY, INK, PINK, PUR, RED, TOXIC, YEL, flash, hideAll, plate, scan, type Big } from './promo-arcade.ts';
 
 // ------------------------------------------------------------------------------------------------ the beat
-/** the tempo of the song: 138 is the eurodance title suggested in docs/SUNO_PROMPTS_3.md */
-export const BPM = 138;
+/** to try another song without changing the file: /dev/promo.html?film=sequel&bpm=150&offset=0.42 (tools/promo.mjs --query) */
+const q = new URLSearchParams(location.search), num = (k: string, v: number) => (q.has(k) ? Number(q.get(k)) : v);
+/** the tempo of the song: 138 is the eurodance title suggested in docs/SUNO_PROMPTS_3.md. Works from about 90 to 180 */
+export const BPM = num('bpm', 138);
 /** second of the first downbeat in the song file */
-export const OFFSET = 0;
+export const OFFSET = num('offset', 0);
 const SPB = 60 / BPM, FPB = 60 * SPB;
 /** beat n, in seconds of the film */
 const B = (n: number) => OFFSET + n * SPB;
@@ -43,7 +46,7 @@ const F = (k: number) => Math.round(k * FPB);
 /** the film is this many beats long */
 const END = 136;
 
-const sfx = (name: string, gain = 1, pitch = 1) => audio.sfx(name as never, { gain, pitch } as never);
+const sfx = (name: SfxName, gain = 1, pitch = 1) => audio.sfx(name, { gain, pitch });
 const both = (...f: ((p: number, n: number) => string)[]) => (p: number, n: number) => f.map((x) => x(p, n)).join('');
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const KIT: Record<KitId, [string, string]> = {
@@ -226,7 +229,7 @@ function selectGag(n0: number, n1: number): Shot {
 }
 
 // ------------------------------------------------------------------------------------------------ the map of the trip
-function tripMap(n0: number, n1: number, speed = 1.9): Shot {
+function tripMap(n0: number, n1: number, speed = 1.9 * (BPM / 138)): Shot {
   let frame: ((dt: number, now: number) => void) | undefined, box: HTMLElement;
   return {
     at: B(n0), to: B(n1), stage: 'suburb', still: true, who: [hero(), kitDef('bernd')],
@@ -262,7 +265,7 @@ function shots(): Shot[] {
   const add = (...x: Shot[]) => S.push(...x);
   // ---------------------------------------------------------------------------------------------- previously, on: the sun knocked out, on tape. (until March)
   add(fight(0, 4, {
-    who: [hero({ armR: 'glove' }), foe('sun')], stage: 'summit', heat: 0.8, hp: [undefined, 60], prep: (w) => { w.f[1].phase = 2; }, a: '20:RA', dist: 1.45, beat: { e: 'ko', lead: F(1) }, seed: 9,
+    who: [hero({ armR: 'glove' }), foe('sun')], stage: 'summit', heat: 0.8, hp: [undefined, 60], prep: (w) => { w.f[1].phase = 2; }, a: '40:RA', dist: 1.45, beat: { e: 'ko', lead: F(1) }, seed: 9,
     setup: (l) => tape(l, true), pose: (l) => { fxOf(l).chroma = 0.0032; if (l.f === 0) sfx('tape_play', 0.9); if (l.f === at(0, 2)) { sfx('stamp'); sfx('crowd_cheer', 0.6); } },
     cam: (l) => (l.f < at(0, 1.3) ? null : { x: 0.4, y: 1.45, dist: mix(4.4, 3.8, ease((l.f - at(0, 1.3)) / F(2.7))), yaw: 16, pitch: -2, fov: 32 }),
     over: (p) => vhsOver(p, 'DEC 24 2026', '23:59')
@@ -303,7 +306,7 @@ function shots(): Shot[] {
   add(card(32, 34, 'The Floor Is Melting', 'yard', { size: 13 }));
   add(fight(34, 37, { who: [hero({ armR: 'tree' }), kitDef('karen')], stage: 'yard', prep: thawed(0.04), a: '30:RA;84:LA;100:RA', b: '50:RA', dist: 1.5, beat: { e: 'hit', lead: 12 }, hud: true, names: [YOU, KIT.karen],
     pose: (l) => { l.w.thaw = mix(0.04, 1, ease(l.f / l.n)); },
-    cam: (l) => ({ x: 0, y: 0.95, dist: 5.4, yaw: mix(-14, 10, l.f / l.n), pitch: 9, fov: 40 }), over: () => bars(1) }));
+    cam: (l) => ({ x: 0, y: 0.95, dist: 5.4, yaw: mix(-14, 10, l.f / l.n), pitch: 9, fov: 40 }), over: both(() => bars(1), slamAt(34, 2, 'Now with Spring', { x: 50, y: 30, size: 11, rot: -5, g: TOXIC })) }));
   add({ at: B(37), to: B(40), stage: 'yard', still: true, who: [hero(), kitDef('karen')], setup: (l) => hideAll(l),
     pose: (l) => { for (const k of [0, 1, 2]) if (l.f === at(37, k)) { sfx('stamp'); sfx('impact_hit', 0.7, [0.8, 0.9, 1][k]); } },
     cam: () => ({ x: 0, y: 1.6, dist: 7, yaw: 0, pitch: 2, fov: 36 }),

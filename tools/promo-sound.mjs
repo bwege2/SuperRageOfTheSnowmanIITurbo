@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 // Music and the sounds of the game under a rendered film, then the finished file:   node tools/promo-sound.mjs pylon|rage|arcade|arcade30
+// The films of part 2 wait for their song:   SONG='<file in .work/musik>' [FROM=<second of the song at the first picture>] node tools/promo-sound.mjs sequel|sequel30
 // Songs are Suno files that stay out of the repository (.work/musik). Output: release/promo/<film>.mp4
 import { execFileSync } from 'node:child_process'; import { copyFileSync, readFileSync, mkdirSync } from 'node:fs';
 const film = process.argv[2] ?? 'pylon', dir = '.work/promo', SR = 48000, M = '.work/musik/';
 const read = (f, from = 0, len) => { const r = execFileSync('ffmpeg', ['-v', 'error', ...(from ? ['-ss', String(from)] : []), ...(len ? ['-t', String(len)] : []), '-i', f, '-ac', '2', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1e9 }); return new Float32Array(r.buffer.slice(r.byteOffset, r.byteOffset + r.length)); };
 // [file, from, length, where in the film]; pieces are cut on the beat and overlap a little. skip: seconds cut off the front of picture and sound
+// part 2: as long as the rendered picture; without SONG only the sounds of the game
+const seconds = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
+const part2 = () => { const len = seconds(`${dir}/${film}.mkv`); return { len, music: process.env.SONG ? [[process.env.SONG, Number(process.env.FROM ?? 0), len, 0]] : [], sfx: 0.3, fadeIn: 0.003 }; };
 const PLAN = {
+  sequel: film === 'sequel' ? part2() : null, sequel30: film === 'sequel30' ? part2() : null,
   pylon: { len: 66, music: [['Look at My Pylon.mp3', 64, 66, 0]], sfx: 0.34, skip: 1 },
   arcade: { len: 146, music: [['Rage My Little Snowman.mp3', 0, 143.2, 0]], sfx: 0.3 },
   // one unbroken piece from beat 284 to the end of the song; it starts on a kick, so it must not fade in
