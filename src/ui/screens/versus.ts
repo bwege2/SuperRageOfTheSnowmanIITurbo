@@ -82,7 +82,11 @@ export class Picker {
     const now = input.read(dev), hit = now & ~this.last; this.rep = now & 15 ? this.rep + dt : 0; let d = hit; if (this.rep > 0.35) { this.rep -= 0.09; d |= now & 15; } this.last = now;
     if (!d) return;
     const step = (n: number) => { if (this.ready) return; let k = this.row; do { k = (k + n + ROWS.length) % ROWS.length; } while (this.pick.who !== 'own' && k > 0 && k < 7); this.row = k; audio.sfx('ui_move'); this.draw(); };
-    if (d & IN.U) step(-1); else if (d & IN.D) step(1); else if (d & IN.L) this.press(-1); else if (d & IN.R) this.press(1); else if (d & (IN.LA | IN.SP)) this.press(0); else if (d & (IN.RA | IN.BA | IN.TH)) { if (this.ready) { this.ready = false; audio.sfx('ui_back'); this.draw(); } else if (this.onBack) { audio.sfx('ui_back'); this.onBack(); } }
+    if (d & IN.U) step(-1); else if (d & IN.D) step(1); else if (d & IN.L) this.press(-1); else if (d & IN.R) this.press(1);
+    // a long frame (a fighter model being built) can bring a step and the confirm in one poll: the confirm still counts, after
+    // the step. Not after left or right: on the fighter row that would turn the choice on by one more
+    if (d & (IN.LA | IN.SP)) { if (!(d & (IN.L | IN.R))) this.press(0); }
+    else if (!(d & 15) && d & (IN.RA | IN.BA | IN.TH)) { if (this.ready) { this.ready = false; audio.sfx('ui_back'); this.draw(); } else if (this.onBack) { audio.sfx('ui_back'); this.onBack(); } }
   }
 }
 const mem: { picks: [Pick, Pick]; stage: number; best: number; level: number; wx: number } = { picks: [{ who: 'own', load: { ...STARTER } }, { who: 'own', load: randomLoadout() }], stage: 0, best: 2, level: 2, wx: 0 };

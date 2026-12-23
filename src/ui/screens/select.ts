@@ -150,7 +150,8 @@ export class Grid {
     if (d & IN.TAUNT && !(this.cpu && c === 1)) { this.nextScheme(c); return; }
     if (this.done[c]) { if (d & (IN.RA | IN.BA | IN.TH)) this.undo(c); return; }
     if (d & IN.L) this.move(c, -1, 0); else if (d & IN.R) this.move(c, 1, 0); else if (d & IN.U) this.move(c, 0, -1); else if (d & IN.D) this.move(c, 0, 1);
-    else if (d & (IN.LA | IN.SP)) this.confirm(c); else if (d & (IN.RA | IN.BA | IN.TH)) this.hooks.back(c);
+    // a long frame (the fighter under the cursor being built) can bring a move and the confirm in one poll: both count, in that order
+    if (d & (IN.LA | IN.SP)) this.confirm(c); else if (!(d & 15) && d & (IN.RA | IN.BA | IN.TH)) this.hooks.back(c);
   }
 
   // ---------------------------------------------------------------------------------------------- the joke, once
