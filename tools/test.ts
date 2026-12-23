@@ -247,6 +247,14 @@ talkChecks(ok);
 saveChecks(ok);
 // --------------------------------------------------------------------------- Matsch, the secret evil twin
 matschChecks(ok);
+// --------------------------------------------------------------------------- the build: a dynamic import inside the .then of another
+// one makes the bundler hang the stylesheet of the outer module on the inner import (the bonus stage came without its look)
+{
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const nested = (readdirSync(new URL('../src', import.meta.url), { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.startsWith('dev'))
+    .flatMap((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').split('\n').map((l, i) => [f, i + 1, l] as const)).filter(([, , l]) => /import\([^)]*\)\s*\.then\([^\n]*\bimport\(/.test(l));
+  ok(!nested.length, `no dynamic import inside the .then of another one: ${nested.map(([f, n]) => `${f}:${n}`).join(', ')}`);
+}
 void buildDef;
 console.log(`${pass} checks passed, ${fails.length} failed`);
 for (const f of fails.slice(0, 60)) console.log('  ✗ ' + f);
