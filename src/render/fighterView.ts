@@ -34,15 +34,18 @@ const ALT_TURN = 0.42;
 const tint = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 }, metallic = (m: THREE.Material) => ((m as THREE.MeshStandardMaterial).metalness ?? 0) > 0.3;
 /** turns one colour for the alternate look (as the eye sees it); false for colours that stay: snow, coal, greys, the carrot.
  *  Wood and chocolate do not turn green, they become a lighter kind: birch twigs, white chocolate. Dark grey cloth
- *  (not metal) gets a slate blue, so that a caretaker in grey has an alternate coat too */
+ *  (not metal) gets a clear slate blue, a little lighter, so that a caretaker in grey or a dark robe has an alternate
+ *  coat too */
 const altTurn = (c: THREE.Color, metal: boolean): boolean => {
   c.getHSL(hsl, THREE.SRGBColorSpace);
-  if (hsl.s < 0.22 && hsl.l > 0.14 && hsl.l < 0.5 && !metal) { c.setHSL(0.6, 0.3, hsl.l, THREE.SRGBColorSpace); return true; }
+  if (hsl.s < 0.22 && hsl.l > 0.14 && hsl.l < 0.5 && !metal) { c.setHSL(0.6, 0.42, hsl.l + (0.5 - hsl.l) * 0.2, THREE.SRGBColorSpace); return true; }
   if (hsl.s < 0.22 || hsl.l < 0.08 || hsl.l > 0.93 || (Math.abs(hsl.h - 0.078) < 0.03 && hsl.s > 0.8)) return false;
   if (hsl.h > 0.02 && hsl.h < 0.13 && hsl.l < 0.45) c.setHSL(hsl.h, hsl.s * 0.7, hsl.l + (0.8 - hsl.l) * 0.6, THREE.SRGBColorSpace);
   else c.setHSL((hsl.h + ALT_TURN) % 1, hsl.s, hsl.l, THREE.SRGBColorSpace);
   return true;
 };
+/** pixels are read as 32-bit words in the byte order of the machine (every browser that matters is little-endian) */
+const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 /** the two would look the same: the same boss, the same costume, the same parts */
 export const mirrorLook = (a: FighterDef, b: FighterDef): boolean => (a.boss ?? null) === (b.boss ?? null) && (a.costume ?? null) === (b.costume ?? null) && JSON.stringify(a.loadout) === JSON.stringify(b.loadout);
 export class FighterView {
@@ -113,7 +116,7 @@ export class FighterView {
 
   equip(d: FighterDef): void {
     for (const f of this.detach) f();
-    this.drop(); this.detach = [];
+    this.unpaintMaps(); this.drop(); this.detach = [];
     const ctx = this.ctx, l = d.loadout;
     const put = (slot: 'armL' | 'armR' | 'head' | 'base' | 'back' | 'hat', p: PartModel | null) => { if (!p) return; this.parts[slot] = p; this.detach.push(attachPart(this.body, slot, p)); };
     if (d.boss) { put('armL', buildBossArm(ctx, d.boss, 'L')); put('armR', buildBossArm(ctx, d.boss, 'R')); }
@@ -128,14 +131,57 @@ export class FighterView {
 
   // ---------------------------------------------------------------------------------------------- alternate colours
   /** a mirror match: the right side wears its alternate colours, as in every fighting game. Only the picture changes:
-   *  every coloured material and vertex colour turns along the colour wheel; snow, coal, greys, prints and the carrot stay */
+   *  every coloured material, vertex colour and painted texture (a leopard top, a checked shirt, the colours of a
+   *  label) turns along the colour wheel; grey cloth turns slate blue; snow, coal, steel and the carrot stay */
   private alt = false; private orig = new WeakMap<THREE.Material, number>(); private origV = new WeakMap<THREE.BufferAttribute, ArrayLike<number>>();
+  /** painted textures: the original of every material that wears a turned copy, and the copies made for this view */
+  private origMap = new Map<THREE.MeshStandardMaterial, THREE.Texture>(); private altMaps = new Map<THREE.Texture, THREE.Texture | null>();
   setAlt(on: boolean): void { if (on !== this.alt) { this.alt = on; this.paint(); } }
+  /** the materials get their own textures back (before parts are freed, so that the originals are given back too) */
+  private unpaintMaps(): void {
+    for (const [m, t] of this.origMap) m.map = t;
+    this.origMap.clear(); for (const t of this.altMaps.values()) t?.dispose(); this.altMaps.clear();
+  }
+  /** a copy of a painted texture with every pixel turned like a colour; null if nothing in it turns or it is no picture */
+  private altMap(t: THREE.Texture, metal: boolean): THREE.Texture | null {
+    const had = this.altMaps.get(t); if (had !== undefined) return had;
+    const img = t.image as HTMLCanvasElement | HTMLImageElement | ImageBitmap | undefined;
+    const ok = LITTLE && !!img && (img instanceof HTMLCanvasElement || img instanceof HTMLImageElement || img instanceof ImageBitmap) && img.width > 0 && img.height > 0;
+    let out: THREE.Texture | null = null;
+    if (ok) {
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(img, 0, 0);
+      // one word per pixel (A B G R from the high byte down); drawn pictures are mostly flat fills, so the last pixel
+      // is asked first and the memo of colours second
+      const d = g.getImageData(0, 0, c.width, c.height), px = new Uint32Array(d.data.buffer), memo = new Map<number, number>();
+      let n = 0, lastP = -1, lastQ = 0;
+      for (let i = 0; i < px.length; i++) {
+        const p = px[i];
+        if (p === lastP) { px[i] = lastQ; continue; }
+        let q = memo.get(p);
+        if (q === undefined) {
+          q = p;
+          if (p >>> 24) {
+            tint.setRGB((p & 255) / 255, ((p >>> 8) & 255) / 255, ((p >>> 16) & 255) / 255, THREE.SRGBColorSpace);
+            if (altTurn(tint, metal)) { const h = tint.getHex(THREE.SRGBColorSpace); q = ((p & 0xff000000) | ((h & 255) << 16) | (h & 0xff00) | (h >>> 16)) >>> 0; n++; }
+          }
+          memo.set(p, q);
+        }
+        px[i] = q; lastP = p; lastQ = q;
+      }
+      if (n) { g.putImageData(d, 0, 0); out = t.clone(); out.source = new THREE.TextureSource(c); out.needsUpdate = true; }
+    }
+    this.altMaps.set(t, out);
+    return out;
+  }
   private paint(): void {
+    if (!this.alt) this.unpaintMaps();
     this.body.root.traverse((o) => {
       const mesh = o as THREE.Mesh, m = mesh.material, mats = Array.isArray(m) ? m : m ? [m] : [];
       for (const x of mats) {
-        const c = (x as THREE.MeshStandardMaterial).color; if (!c) continue;
+        const sm = x as THREE.MeshStandardMaterial;
+        if (this.alt && sm.map && !this.origMap.has(sm)) { const a = this.altMap(sm.map, !(mesh.isMesh && mesh.geometry.getAttribute('aPbr')) && metallic(x)); if (a) { this.origMap.set(sm, sm.map); sm.map = a; } }
+        const c = sm.color; if (!c) continue;
         const was = this.orig.get(x);
         if (!this.alt) { if (was !== undefined) { c.setHex(was); this.orig.delete(x); } continue; }
         if (was === undefined) { const keep = c.getHex(); if (altTurn(c, metallic(x))) this.orig.set(x, keep); }
@@ -147,8 +193,10 @@ export class FighterView {
       if (!this.alt) { if (was) { arr.set(was); col.needsUpdate = true; this.origV.delete(col); } return; }
       if (was) return;
       this.origV.set(col, arr.slice());
-      const metal = mats.some(metallic);
-      for (let i = 0; i < col.count; i++) { tint.fromBufferAttribute(col, i); if (altTurn(tint, metal)) col.setXYZ(i, tint.r, tint.g, tint.b); }
+      // the toy material of costumes and hats is metal 1 on the material and keeps the real value per vertex (aPbr.y):
+      // only that one says whether a grey is cloth (it turns slate blue) or steel (it stays)
+      const pbr = mesh.geometry.getAttribute('aPbr') as THREE.BufferAttribute | undefined, metal = !pbr && mats.some(metallic);
+      for (let i = 0; i < col.count; i++) { tint.fromBufferAttribute(col, i); if (altTurn(tint, pbr ? pbr.getY(i) > 0.3 : metal)) col.setXYZ(i, tint.r, tint.g, tint.b); }
       col.needsUpdate = true;
     });
   }
@@ -376,7 +424,7 @@ export class FighterView {
 
   dispose(): void {
     for (const f of this.detach) f();
-    this.drop(); this.body?.dispose(); this.giant?.dispose?.(); (this.shadow.material as THREE.Material).dispose(); this.shadow.geometry.dispose(); for (const t of [this.trailL, this.trailR]) { t.clear(); freeTree(t.object); }
+    this.unpaintMaps(); this.drop(); this.body?.dispose(); this.giant?.dispose?.(); (this.shadow.material as THREE.Material).dispose(); this.shadow.geometry.dispose(); for (const t of [this.trailL, this.trailR]) { t.clear(); freeTree(t.object); }
     this.group.removeFromParent();
   }
 }
