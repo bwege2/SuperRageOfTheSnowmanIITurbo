@@ -11,6 +11,7 @@ import { div, h, rich, span } from './dom.ts';
 import type { FightMode } from './fightMode.ts';
 import { devices, Human, schemeOf, touch } from './players.ts';
 import { slotInput } from './screens/moves.ts';
+import type { World } from '../sim/types.ts';
 import './hints.css';
 
 /** saves from before the hints have neither the list nor the switch: on, nothing seen */
@@ -32,7 +33,7 @@ export class HintCard {
     if (!hintsOn() || o.watch || o.intro === 'fixed' || o.intro === 'none' || !H.length || m.run.stepper || m.w.opts.training) return null;
     const c = new HintCard(m, H); m.el.append(c.el);
     const tick = m.run.onTick, ev = m.run.onEvent;
-    m.run.onTick = (w) => { tick?.(w); c.flow.tick(w, hintsOn()); };
+    m.run.onTick = (w) => { tick?.(w); c.flow.tick(w, hintsOn()); c.turned(w); };
     m.run.onEvent = (e, w) => { ev?.(e, w); c.flow.event(e, w); };
     // a change of language in the pause menu: the card follows the rest of the fight
     const relang = m.relang.bind(m); m.relang = () => { relang(); if (c.flow.cur) c.draw(c.flow.cur); };
@@ -55,11 +56,18 @@ export class HintCard {
 
   /** the buttons of the move in the scheme of that side, or nothing where the scheme has no direct way to press it */
   private keys(x: Hint, side: 0 | 1): DocumentFragment | null {
-    const k = x.slot ? slotInput(x.slot, this.scheme(side)) : x.keys ?? '';
+    let k = x.slot ? slotInput(x.slot, this.scheme(side)) : x.keys ?? '';
     if (!k || k === '–' || /auto/i.test(k) || (k.includes('{TAUNT}') && touch.on)) return null;
+    // {F} means towards the opponent: for whoever faces left right now (player 2 at the start) that is the left key
+    if (this.face(side) < 0) k = k.replace(/\{([FB])\}/g, (_, d: string) => (d === 'F' ? '{L}' : '{R}'));
     return rich(k, this.humans.length > 1 ? devices(side, true)[0] : undefined);
   }
+  private face(side: 0 | 1): number { return this.m.w.f[side]?.facing ?? 1; }
+  /** the side drawn on the card: when that fighter turns round while it is up, its arrows follow */
+  private drawn = 1;
+  turned(w: World): void { const a = this.flow.cur; if (a && (w.f[a.side]?.facing ?? 1) !== this.drawn) this.draw(a); }
   private draw(a: Ask): void {
+    this.drawn = this.face(a.side);
     const x: Hint = HINTS[a.id], k = this.keys(x, a.side);
     this.el.replaceChildren(span('hint-tag', t(tr('NEW IN II', 'NEU IN II')), this.humans.length > 1 ? h('small', null, `P${a.side + 1}`) : null),
       div('hint-b', div('hint-h', k ? span('hint-k', k) : x.tag ? span('hint-x', t(x.tag)) : null, h('b', null, t(x.name))), h('p', null, t(x.line))));
