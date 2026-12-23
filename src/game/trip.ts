@@ -93,6 +93,8 @@ export interface Trip {
   kos: number; time: number; continues: number; best: { combo: number; dmg: number };
   /** events that were already met */
   seen: string[];
+  /** the regular opponents of the places so far, so that nobody stands in the way twice (missing in saves from before) */
+  met?: string[];
   done: null | 'won' | 'spring' | 'quit';
 }
 
@@ -121,9 +123,9 @@ export const weight = (t: Trip): number => t.perks.length + t.bags;
 
 /** one regular opponent, an event, the boss. At the bonfire there is no time for events */
 function actStops(t: Trip, p: PlaceId): Stop[] {
-  const P = PLACES[p], used = new Set(t.legs.flatMap(() => [] as string[]));
-  for (const id of usedFoes(t)) used.add(id);
+  const P = PLACES[p], used = new Set([...(t.met ?? []), ...usedFoes(t)]);
   const pool = P.foes.filter((f) => !used.has(f)), foe = pool.length ? pick(t, pool.slice(0, 2)) : P.foes[0];
+  t.met = [...(t.met ?? []), foe];
   const out: Stop[] = [{ kind: 'fight', foe }];
   if (p !== 'easter') out.push({ kind: 'event', event: nextEvent(t) });
   out.push({ kind: 'boss', foe: P.boss });
