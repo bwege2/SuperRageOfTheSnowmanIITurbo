@@ -79,6 +79,6 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
       cone.rotation.y = -0.6 + Math.sin(time * 0.37) * 0.25 + gust * 0.9; cone.rotation.z = -0.25 + Math.sin(time * 2.1) * 0.06 - gust * 0.2; sockMesh.rotation.x = Math.sin(time * 5.3) * 0.08;
     },
     react(e) { if (e === 'heavy' || e === 'ko' || e === 'super') gust = Math.min(1, gust + (e === 'ko' ? 1 : 0.4)); },
-    dispose() { group.removeFromParent(); for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const x of texs) x.dispose(); (sky.mesh.material as THREE.Material).dispose(); sky.mesh.geometry.dispose(); },
+    dispose() { group.removeFromParent(); for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const x of texs) x.dispose(); (sky.mesh.material as THREE.Material).dispose(); sky.mesh.geometry.dispose(); (key.shadow.map ?? key).dispose(); },
   };
 }
