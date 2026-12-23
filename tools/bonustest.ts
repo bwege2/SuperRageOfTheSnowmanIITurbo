@@ -4,6 +4,7 @@
 //   node --experimental-strip-types tools/bonustest.ts [-v] prints what the computer manages with every fighter
 import { Cpu, STYLES } from '../src/game/ai.ts';
 import { BONUS_TIME, BONUS_WALL, bonusResult, holdJet, JET_HP, JET_X, jetDef, noFilms, PLAYER_MAX, score, STEPS, stepsAt } from '../src/game/bonus.ts';
+import { HintWatch } from '../src/game/hints.ts';
 import { kitStyle } from '../src/game/roster.ts';
 import { defaults } from '../src/game/save.ts';
 import { airfieldReward, choices, choose, newTrip, options, stopNow, travel, type Trip } from '../src/game/trip.ts';
@@ -51,6 +52,14 @@ export function bonusChecks(ok: Ok): void {
     ok(a.co2 < b.co2 && b.co2 <= c.co2 && c.co2 > 0, `and more CO₂ that will not fly (${a.co2} < ${b.co2} <= ${c.co2})`);
     ok(stepsAt(0) === 0 && stepsAt(1) === STEPS.length && stepsAt(0.5) > stepsAt(0.2), 'the jet breaks in steps');
     ok(score(0, false, 0).euros === 0 && score(0, false, 0).steps === 0, 'an untouched jet costs nothing');
+  }
+  { // the one-time hint of the bonus stage comes a moment after GO, and only there
+    const asked = (defs: [FighterDef, FighterDef]) => {
+      const w = createWorld(defs, { time: BONUS_TIME, wall: BONUS_WALL, intro: 1, noPiles: true }, 3), h = new HintWatch([0], () => false);
+      for (let i = 0; i < 90; i++) { step(w, 0, 0); holdJet(w); h.tick(w); }
+      return h.queue.map((a) => a.id);
+    };
+    ok(asked([who('own'), jetDef()]).includes('jet') && !asked([who('own'), who('own')]).includes('jet'), 'the bonus stage explains itself once, other fights do not');
   }
   { // a film would show the owner in the jet's place: the Rage level 3 of everybody hits without it, and harder
     const d = noFilms(who('own')), r3 = d.moves.rage3, orig = who('own').moves.rage3;
