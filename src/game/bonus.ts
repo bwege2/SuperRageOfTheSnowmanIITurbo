@@ -123,5 +123,5 @@ export function ownerLine(r: BonusResult, n: number): T {
     tr('Only scratches. My offset covers scratches.', 'Nur Kratzer. Das deckt meine Kompensation.'),
     tr('I will fly it to the garage. It is only 40 kilometres.', 'Den fliege ich in die Werkstatt. Sind nur 40 Kilometer.'),
   ]);
-  return pick([tr('Thank you for not touching it. It is sustainable.', 'Danke, dass du ihn nicht anfasst. Der ist nachhaltig.')]);
+  return pick([tr('Thank you for not touching it. It is sustainable.', 'Danke, dass du ihn nicht angefasst hast. Der ist nachhaltig.')]);
 }

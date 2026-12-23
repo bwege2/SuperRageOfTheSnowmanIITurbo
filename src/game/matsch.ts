@@ -49,7 +49,7 @@ export const MATSCH_TAUNTS: T[] = [
 ];
 /** the kind of fighter, and what the select screen says about him */
 export const MATSCH_KIND = tr('Evil twin', 'Böser Zwilling');
-export const MATSCH_PLAYS = tr('Everything you can do, only greyer. Road salt in every snowball: a hit stings for four seconds. Lighter than you, slush is.', 'Alles, was du kannst, nur grauer. Streusalz in jedem Schneeball: Ein Treffer brennt vier Sekunden nach. Leichter als du, ist halt Matsch.');
+export const MATSCH_PLAYS = tr('Everything you can do, only greyer. Road salt in every snowball: a hit stings for four seconds. Lighter than you, slush is.', 'Alles, was du kannst, nur grauer. Streusalz in jedem Schneeball: Ein Treffer brennt vier Sekunden nach. Leichter als du. Ist halt Matsch.');
 /** Matsch against Matsch in a duel: the one on the right says it as the round is called */
 export const MATSCH_MIRROR = tr('Same slush, other scarf. A palette swap. Classic.', 'Gleicher Matsch, anderer Schal. Ein Farbtausch. Klassiker.');
 
@@ -71,7 +71,7 @@ export const MATSCH_TALK: Record<string, (t: Trip) => Line[]> = {
     F('Bernd. This parking ticket is from you. The twelfth of February.', 'Bernd. Dieser Strafzettel ist von dir. Zwölfter Februar.'),
     M('Six weeks on the pavement. The fine stands.', 'Sechs Wochen auf dem Gehweg. Das Bußgeld bleibt.'),
     F('I did not park there. The snowplough pushed me there.', 'Ich habe da nicht geparkt. Der Schneepflug hat mich da hingeschoben.'),
-    M('Then you may object. Form 31-S. In writing.', 'Dann legen Sie Widerspruch ein. Formular 31-S. Schriftlich.'),
+    M('Then you may object. Form 31-S. In writing.', 'Dann legen Sie Einspruch ein. Formular 31-S. Schriftlich.'),
     F('My hands are slush, Bernd. Everything I write runs.', 'Meine Hände sind Matsch, Bernd. Alles, was ich schreibe, verläuft.'),
   ),
   karen: say(
@@ -79,13 +79,13 @@ export const MATSCH_TALK: Record<string, (t: Trip) => Line[]> = {
     M('YOUR puddle? You splashed my new boots! Who is in charge of this road?', 'IHRE Pfütze? Sie haben meine neuen Stiefel vollgespritzt! Wer ist für diese Straße zuständig?'),
     F('The council. They come in April. Maybe.', 'Die Stadt. Die kommt im April. Vielleicht.'),
     M('Then this road gets one star. ONE.', 'Dann kriegt diese Straße einen Stern. EINEN.'),
-    F('It has had one star since 1974. Look at me.', 'Die hat seit 1974 einen Stern. Sieh mich an.'),
+    F('It has had one star since 1974. Look at me.', 'Die hat seit 1974 einen Stern. Sehen Sie mich an.'),
   ),
   harry: say(
-    F('Harry. Remember me? I bought your coin in January.', 'Harry. Kennst du mich noch? Ich habe im Januar deine Münze gekauft.'),
+    F('Harry. Remember me? I bought your coin in January.', 'Harry. Kennst du mich noch? Ich habe im Januar deinen Coin gekauft.'),
     M('Then you are rich! Paper gains are gains!', 'Dann bist du reich! Buchgewinne sind Gewinne!'),
     F('I sold in February. Now I live by the road.', 'Ich habe im Februar verkauft. Jetzt wohne ich am Straßenrand.'),
-    M('Classic. Paper hands.', 'Klassiker. Nicht gehalten.'),
+    M('Classic. Paper hands.', 'Klassiker. Papierhände.'),
     F('I held. Then I melted. Same chart, Harry.', 'Ich habe gehalten. Dann bin ich geschmolzen. Gleicher Kurs, Harry.'),
   ),
   frostine: say(
