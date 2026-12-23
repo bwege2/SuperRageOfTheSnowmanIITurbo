@@ -454,10 +454,14 @@ function calendar(p: number, pageAt: (p: number) => number, FLIP: number, PAGES:
 }
 function flipTime(i: number, pageAt: (p: number) => number, FLIP: number): number { let lo = 0, hi = FLIP; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (pageAt(m) > i) hi = m; else lo = m; } return hi; }
 
+/** the logo gives its clip paths new ids on every call: built once, or the words of the title card would differ in every
+ *  frame and the browser would parse and paint the whole logo again each time (every other frame took twice as long) */
+let logo = '';
 /** SUPER / RAGE OF THE SNOWMAN / II / TURBO, slammed in one after the other */
 function title(p: number): string {
+  logo ||= logoSvg();
   const st = (d: number) => { const q = p - d; return q < 0 ? 'opacity:0' : `animation:none;opacity:1;scale:${Math.min(1.25, slam(q, 0.13)).toFixed(3)}`; };
-  return `<div class="pv-title"><div class="logo" style="${st(0.05)}">${logoSvg()}<b class="seq seq-super" style="${st(0.4)}">Super</b><b class="seq seq-ii" style="${st(0.62)}">II</b><b class="seq seq-turbo" style="${st(0.84)}">Turbo</b>${save.settings.remastered ? `<b class="seq seq-rm" style="${st(1.1)}">Remastered</b>` : ''}</div></div>${flash(p - 0.05, 0.12, '#fff', 0.7)}`;
+  return `<div class="pv-title"><div class="logo" style="${st(0.05)}">${logo}<b class="seq seq-super" style="${st(0.4)}">Super</b><b class="seq seq-ii" style="${st(0.62)}">II</b><b class="seq seq-turbo" style="${st(0.84)}">Turbo</b>${save.settings.remastered ? `<b class="seq seq-rm" style="${st(1.1)}">Remastered</b>` : ''}</div></div>${flash(p - 0.05, 0.12, '#fff', 0.7)}`;
 }
 
 // ------------------------------------------------------------------------------------------------ the screen
