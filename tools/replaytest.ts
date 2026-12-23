@@ -48,6 +48,13 @@ export async function replayChecks(ok: Ok): Promise<void> {
   let odd = 0; for (const who of ['__proto__', 'constructor', 'toString']) { try { await fromText(await toText({ ...r, picks: [r.picks[0], { who, load: { ...STARTER } }] })); } catch { odd++; } }
   ok(odd === 3 && ['__proto__', 'constructor', 'hasOwnProperty'].every((id) => opponent(id) === undefined), `replays that pick "__proto__" or "constructor" are refused (${odd} of 3), and nobody has that name`);
 
+  // Sloppy's random parts: the same pick gives the same Sloppy (online both computers build him, a replay builds him again)
+  const sl = newReplay({ mode: 'cpu', picks: [{ who: 'own', load: { ...STARTER } }, { who: 'sloppy', load: { ...STARTER, armR: 'fish' } }], names: ['P1', 'Sloppy'], schemes: ['classic', null], stage: STAGE, best: 1 });
+  cpuRound(sl, 2024, [0.8, 0.8]); cpuRound(sl, 77, [0.6, 0.9]);
+  const looks = new Set([0, 1, 2].map(() => JSON.stringify(pickDef(sl.picks[1], 'P2').loadout))), other = JSON.stringify(pickDef({ who: 'sloppy', load: { ...STARTER, hat: 'duck' } }, 'P2').loadout);
+  ok(looks.size === 1 && [0, 1].every((k) => simulate(sl, k).ok), `a duel against Sloppy plays back to the same hash (${looks.size} look for one pick)`);
+  ok(!looks.has(other), 'and another pick still draws other parts for him');
+
   // ------------------------------------------------------------------ an online fight: the tape of a rollback session
   let seed = 99; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   const o = newReplay({ mode: 'online', picks: [{ who: 'bernd', load: { ...STARTER } }, { who: 'frostine', load: { ...STARTER } }], names: ['A', 'B'], schemes: ['classic', 'snowman'], stage: STAGE, best: 1 });
