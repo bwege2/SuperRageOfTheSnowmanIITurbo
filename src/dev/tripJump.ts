@@ -1,8 +1,9 @@
 // Jumps into the trip north: /?go=trip&view=choose&who=karen&legs=train,plane&co2=2.4&seed=3
 // views: pick (the select screen) | intro | choose | fight | challenger (a second player presses a button after &delay= ms) | event (&event=indulgence) | boss | rival | quote | continue | spring | quit | ending
 // &legs=plane,train,foot,detour travels that far first (every stop of a place counts as done), &day=, &co2=, &offset=, &coal=, &perks=a,b, &pick=plane flies off by itself
+// view=rival&foe=santa: any rival, the bosses with their boss dialogue; &tag=road overrides the stop tag, &buses=3 counts as three rail replacement buses so far
 import { save } from '../game/save.ts';
-import { newTrip, options, travel, type EventId, type Travel } from '../game/trip.ts';
+import { newTrip, options, PLACES, travel, type EventId, type StopTag, type Travel } from '../game/trip.ts';
 import { app } from '../ui/app.ts';
 import { wait } from '../ui/dom.ts';
 import { menuScreen } from '../ui/screens/menu.ts';
@@ -20,6 +21,7 @@ export async function tripJump(q: URLSearchParams): Promise<void> {
   const num = (k: string, f: (v: number) => void) => { if (q.has(k)) f(Number(q.get(k))); };
   num('day', (v) => { tp.day = v; }); num('co2', (v) => { tp.co2 = v; }); num('offset', (v) => { tp.offset = v; }); num('coal', (v) => { tp.coal = v; }); num('mass', (v) => { tp.mass = v; });
   if (q.has('perks')) tp.perks = q.get('perks')!.split(',');
+  for (let i = 0; i < Number(q.get('buses') ?? 0); i++) tp.legs.push({ from: 'suburb', to: 'ski', by: 'train', day: tp.day, days: 3, co2: 0.06, news: [{ id: 'sev', text: { en: '', de: '' } }] });
   const j = new Journey(tp); Object.assign(globalThis, { __trip: tp });
   const at = (k: string) => { const i = tp.stops.findIndex((s) => s.kind === k); if (i >= 0) tp.at = i; };
   switch (view) {
@@ -33,7 +35,11 @@ export async function tripJump(q: URLSearchParams): Promise<void> {
     case 'challenger': await j.next(); await wait(Number(q.get('delay') ?? 4000)); (await import('../ui/challenger.ts')).challenge.force = true; break;
     case 'event': at('event'); if (q.has('event')) tp.stops[tp.at].event = q.get('event') as EventId; await j.next(); break;
     case 'boss': at('boss'); await j.next(); break;
-    case 'rival': tp.stops.splice(tp.at, 0, { kind: 'fight', foe: q.get('foe') ?? 'karen', stage: 'suburb', tag: 'sev' }); await j.next(); break;
+    case 'rival': {
+      const foe = q.get('foe') ?? 'karen', boss = Object.values(PLACES).some((p) => p.boss === foe) && !q.has('tag');
+      const tag = (q.get('tag') ?? ({ steve: 'diversion', klaus: 'blockade' } as Record<string, StopTag>)[foe] ?? 'sev') as StopTag;
+      tp.stops.splice(tp.at, 0, boss ? { kind: 'boss', foe } : { kind: 'fight', foe, stage: tag === 'diversion' ? 'market' : 'suburb', tag }); await j.next(); break;
+    }
     case 'quote': await app.go(() => quoteScreen(tp.who, null, () => {})); break;
     case 'continue': await app.go(() => continueScreen(tp, q.get('foe') ?? 'janitor', null, () => {}, () => {})); break;
     case 'spring': tp.done = 'spring'; await j.next(); break;

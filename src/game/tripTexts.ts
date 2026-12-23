@@ -2,6 +2,7 @@
 // every victory, and an ending for every character that reaches the Easter bonfire.
 import { tr, type T } from './lang.ts';
 import type { Trip } from './trip.ts';
+import { TALK } from './tripTalk.ts';
 
 /** who can travel: the own snowman and the roster with its own systems */
 export const TRAVELLERS = ['own', 'bernd', 'karen', 'harry', 'frostine', 'klaus', 'steve', 'bunny'];
@@ -10,7 +11,7 @@ export interface Line { me: boolean; text: T }
 const F = (en: string, de: string): Line => ({ me: false, text: tr(en, de) });
 const M = (en: string, de: string): Line => ({ me: true, text: tr(en, de) });
 
-/** two things every roster character says to anybody; the own snowman answers each rival in particular */
+/** two things a roster character says to anybody, for a rival without a dialogue of its own in tripTalk.ts */
 const REPLY: Record<string, [T, T]> = {
   bernd: [tr('I am here in an official capacity.', 'Ich bin dienstlich hier.'), tr('Your objection has been noted. And rejected.', 'Ihr Einspruch ist vermerkt. Und abgelehnt.')],
   karen: [tr('I want to speak to whoever is in charge of this weather.', 'Ich will den Verantwortlichen für dieses Wetter sprechen.'), tr('That is simply not acceptable.', 'Das ist einfach nicht akzeptabel.')],
@@ -21,7 +22,7 @@ const REPLY: Record<string, [T, T]> = {
   bunny: [tr('Eleven months I wait. This is my month.', 'Elf Monate warte ich. Das ist mein Monat.'), tr('Nobody stops spring. I am spring.', 'Niemand hält den Frühling auf. Ich bin der Frühling.')],
 };
 type Talk = (t: Trip) => Line[];
-/** foe, me, foe, me, foe; the two answers of a roster character replace the snowman's */
+/** foe, me, foe, me, foe: the dialogues of the own snowman; the two answers of a roster character replace his only where tripTalk.ts has no pair */
 const talk = (lines: Line[]): Talk => (trip) => {
   const r = REPLY[trip.who]; if (!r) return lines;
   let k = 0; return lines.map((l) => (l.me ? { me: true, text: r[k++ % 2] } : l));
@@ -108,7 +109,8 @@ export const MIRROR: Line[] = [
   F('Hey. That is my face.', 'He. Das ist mein Gesicht.'), M('I had it first.', 'Ich hatte es zuerst.'),
   F('Every fighting game needs a mirror match.', 'Jedes Prügelspiel braucht ein Spiegelmatch.'), M('Then let us get it over with.', 'Dann bringen wir es hinter uns.'),
 ];
-export const dialogue = (foe: string, trip: Trip): Line[] => (foe === trip.who ? MIRROR : RIVALS[foe]?.(trip) ?? []);
+/** what is said before a rival fight: the own snowman's lines, a dialogue of the two of them for a roster traveller, the mirror match */
+export const dialogue = (foe: string, trip: Trip): Line[] => (foe === trip.who ? MIRROR : TALK[foe]?.[trip.who]?.(trip) ?? RIVALS[foe]?.(trip) ?? []);
 
 /** what the player's character says after a win, like the arcade cabinets of 1991 */
 export const WIN_QUOTES: Record<string, T[]> = {
