@@ -92,6 +92,7 @@ export class FightScene {
   /** Everything that can appear later (projectiles, snow, effects) is built and drawn once behind the curtain:
    *  the first rocket of a fight must not cost half a second. */
   private spare: THREE.Group | null = null;
+  private lateMats = [new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.85, depthWrite: false }), new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.28, transparent: true, opacity: 0.42, flatShading: true, depthWrite: false })];
   private async warm(defs: [FighterDef, FighterDef]): Promise<void> {
     const g = (this.spare = new THREE.Group()), cam = this.camera;
     defs.forEach((d, i) => {
@@ -102,6 +103,10 @@ export class FightScene {
       g.add(new THREE.Mesh(this.pileGeo, this.pileMat[i]), new THREE.Mesh(chunk, this.pileMat[i]));
     });
     for (const m of this.climate.allMats()) g.add(new THREE.Mesh(this.climate.yellowGeo, m));
+    // puddles, glue and gold foil are see-through (a shader of their own, the flat foil another one), powder glitters:
+    // all of them appear in the middle of a fight, and building their shaders there stopped the picture for 50-80 ms
+    for (const m of this.lateMats) g.add(new THREE.Mesh(chunk, m));
+    g.add(this.climate.glitterPoints());
     g.traverse((o) => { o.frustumCulled = false; o.castShadow = true; }); g.position.set(0, 1, -0.5); g.scale.setScalar(0.02); this.scene.add(g);
     for (const v of this.views) v.group.visible = true;
     cam.update(-1.2, 0, 1.2, 0, 0, 0); this.vfx.update(0, cam.cam);

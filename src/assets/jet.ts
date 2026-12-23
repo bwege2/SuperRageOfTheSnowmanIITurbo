@@ -29,6 +29,9 @@ export interface JetModel {
   /** a blow at a point of the world: the jet shakes, a dent appears where it was hit */
   hit(x: number, y: number, str: number, dir: number): void;
   update(dt: number, time: number): void;
+  /** the smoke stays hidden until the jet breaks, and its shader was built when the engine first burnt (50 ms without a
+   *  picture): call once it stands in the scene, the puffs are drawn invisibly behind the curtain until the first update */
+  warm(): void;
   /** world positions for effects: the engine on our side, the door, the wing, the tail fin, the nose, the middle */
   at(what: 'engine' | 'door' | 'wing' | 'tail' | 'nose' | 'mid'): THREE.Vector3;
   dispose(): void;
@@ -162,7 +165,7 @@ export function buildJet(): JetModel {
   const loose: Loose[] = [];
   const shards: Loose[] = []; for (let i = 0; i < 36; i++) { const m = new THREE.Mesh(shardGeo[i % 3], shardMat[i % 4]); m.castShadow = true; m.visible = false; fx.add(m); shards.push({ o: m, v: new THREE.Vector3(), w: new THREE.Vector3(), floor: 0.03, rest: true }); }
   let shardAt = 0, puffAt = 0, smoke = 0, fire = 0, emit = 0;
-  const v3 = new THREE.Vector3();
+  const v3 = new THREE.Vector3(), off = new THREE.Vector3();
   /** a part leaves the jet: it keeps its place in the world and flies from there */
   const free = (o: THREE.Object3D, v: [number, number, number], w: [number, number, number], floor: number) => {
     o.updateWorldMatrix(true, false); const m = o.matrixWorld.clone(); o.removeFromParent(); world.add(o);
@@ -237,9 +240,9 @@ export function buildJet(): JetModel {
       // smoke from the engine on our side, fire later
       if (dt > 0 && (smoke || fire)) {
         const e = fallen ? at('engine').setY(0.7) : at('engine');
-        if (smoke && Math.random() < dt * 14 * smoke) puff(v3.copy(e).add(new THREE.Vector3(0.3, 0.1, 0)), false, 1.2 + Math.random() * 0.8);
-        if (fire && Math.random() < dt * 18 * fire) puff(v3.copy(e).add(new THREE.Vector3(0.1 + Math.random() * 0.3, 0, 0.2)), true, 0.7 + Math.random() * 0.4);
-        if (fallen && Math.random() < dt * 8) puff(at('mid').add(new THREE.Vector3(Math.random() * 1.5 - 0.5, -0.4, 0)), false, 1.6);
+        if (smoke && Math.random() < dt * 14 * smoke) puff(v3.copy(e).add(off.set(0.3, 0.1, 0)), false, 1.2 + Math.random() * 0.8);
+        if (fire && Math.random() < dt * 18 * fire) puff(v3.copy(e).add(off.set(0.1 + Math.random() * 0.3, 0, 0.2)), true, 0.7 + Math.random() * 0.4);
+        if (fallen && Math.random() < dt * 8) puff(at('mid').add(off.set(Math.random() * 1.5 - 0.5, -0.4, 0)), false, 1.6);
       }
       for (const q of puffs) {
         if (q.age >= q.life) { q.s.visible = false; continue; }
@@ -248,6 +251,7 @@ export function buildJet(): JetModel {
       }
     },
     at,
+    warm() { group.parent?.add(world); for (const q of puffs) q.s.visible = true; },
     dispose() { world.removeFromParent(); group.removeFromParent(); for (const x of geos) x.dispose(); for (const m of mats) m.dispose(); for (const x of texs) x.dispose(); },
   };
   return model;

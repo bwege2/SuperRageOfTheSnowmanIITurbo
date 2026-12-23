@@ -88,6 +88,8 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
       onPause: (fm) => app.push(pauseScreen(fm, { quit: o.quit, onQuit: () => o.done(null), defs: fm.o.defs })),
       prepare: (fm) => {
         fm.el.classList.add('bonus'); fm.scene.scene.add(jet.group); fm.scene.views[1].override = { visible: false }; holdJet(fm.w);
+        // the smoke of the breaking jet: its shader now, not when the engine first burns
+        jet.warm();
         // the stage starts after its own intro; the jet is put back after every tick, and its wreck is not a knock-out
         fm.run.stepper = (w) => { if (!started) return false; step(w, human.next(w), 0); holdJet(w); wreck(w); return true; };
         const draw = fm.run.frame.bind(fm.run); fm.run.frame = (dt) => { ui(dt); draw(dt); jet.update(fm.paused ? 0 : dt, clock); };

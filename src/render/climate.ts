@@ -48,6 +48,8 @@ export class ClimateView {
   }
   /** shape of a pile */
   geo(kind: SnowKind, heap: THREE.BufferGeometry): THREE.BufferGeometry { return kind === 'yellow' ? this.yellowGeo : kind === 'pack' ? this.packGeo : kind === 'fake' ? this.fakeGeo : heap; }
+  /** the glitter alone, to build its shader before the fight */
+  glitterPoints(): THREE.Points { const p = new THREE.Points(this.glitterGeo, this.glitter); p.frustumCulled = false; return p; }
   /** extras on a pile: glitter on powder */
   decorate(kind: SnowKind, mesh: THREE.Mesh): void { if (kind === 'powder') { const p = new THREE.Points(this.glitterGeo, this.glitter); p.frustumCulled = false; mesh.add(p); } }
 
