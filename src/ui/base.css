@@ -117,6 +117,6 @@ small { font-size:.72em; opacity:.8; } em { font-style:italic; }
 .vs-who { display:inline-block; margin:0 calc(var(--u)*.6) 0 calc(var(--u)*.4); padding:0 calc(var(--u)*.6); font-family:var(--head); font-weight:400; color:#fff; -webkit-text-stroke:0; transform:skewX(-8deg); }
 .vs-who.p1 { background:var(--p1); } .vs-who.p2 { background:var(--p2); }
 /* patch notes and other long panels: a blinking arrow at the bottom while there is more below */
-.xt-more { position:absolute; left:50%; bottom:calc(var(--u)*1.2); transform:translateX(-50%) skewX(-8deg); padding:calc(var(--u)*.3) calc(var(--u)*2); background:var(--yel); color:var(--coal); font-family:var(--head); font-size:calc(var(--u)*2.4); letter-spacing:.04em; box-shadow:0 0 calc(var(--u)*2.4) calc(var(--u)*1.4) rgba(11,15,34,.9); opacity:0; pointer-events:none; transition:opacity .2s; cursor:pointer; }
+.xt-more { position:absolute; left:50%; bottom:calc(var(--u)*1.2); transform:translateX(-50%) skewX(-8deg); padding:calc(var(--u)*.3) calc(var(--u)*2); background:var(--yel); color:var(--coal); font-family:var(--head); font-size:max(calc(var(--u)*2.4), 11px); letter-spacing:.04em; box-shadow:0 0 calc(var(--u)*2.4) calc(var(--u)*1.4) rgba(11,15,34,.9); opacity:0; pointer-events:none; transition:opacity .2s; cursor:pointer; }
 .xt-more.on { opacity:1; pointer-events:auto; animation:xt-bob 1s ease-in-out infinite alternate; }
 @keyframes xt-bob { to { transform:translateX(-50%) translateY(calc(var(--u)*-.6)) skewX(-8deg); } }

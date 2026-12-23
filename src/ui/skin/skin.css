@@ -443,7 +443,7 @@ html.calm .hp-crack, html.calm .frost-melt, html.calm .bind.listen, html.calm .t
 .xt-ver h3 { font-family:var(--head); font-weight:400; font-size:calc(var(--u)*3.6); color:#fff; letter-spacing:.02em; margin-bottom:calc(var(--u)*.8); }
 .xt-v { display:inline-block; background:var(--rage); color:#fff; padding:0 calc(var(--u)*1); margin-right:calc(var(--u)*.6); transform:skewX(-8deg); }
 .xt-ver ul { list-style:none; display:flex; flex-direction:column; gap:calc(var(--u)*.7); }
-.xt-ver li { font-size:calc(var(--u)*2.45); line-height:1.25; padding-left:calc(var(--u)*2.6); position:relative; }
+.xt-ver li { font-size:max(calc(var(--u)*2.45), 11px); line-height:1.25; padding-left:calc(var(--u)*2.6); position:relative; }
 .xt-ver li::before { content:"❄"; position:absolute; left:0; color:var(--ice); }
 .xt-ver.known h3 { color:var(--yel); } .xt-ver.known li::before { content:"!"; color:var(--yel); font-weight:800; left:calc(var(--u)*.6); }
 .xt-claim { display:flex; flex-direction:column; gap:calc(var(--u)*.4); }

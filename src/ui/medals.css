@@ -4,3 +4,8 @@
 .medal-tabs .tab.on:not(.is-focus) { color:var(--ink, var(--coal)); }
 .medal-tabs .tab small { margin-left:.5em; font-size:.72em; opacity:.7; }
 .medal-grid { align-content:start; }
+/* on a phone (--u about 3.9 px) the small lines would be 7 px: never below 11 px; a desktop window is far above that */
+.medals .medal-tabs .tab { font-size:max(calc(var(--u)*2.4), 12px); }
+.medals .medal-tabs .tab small { font-size:max(.72em, 11px); }
+.medals .medal-t b { font-size:max(calc(var(--u)*2.6), 12px); }
+.medals .medal-t small { font-size:max(calc(var(--u)*2), 11px); }
