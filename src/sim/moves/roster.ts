@@ -164,7 +164,7 @@ function steve(): FighterDef {
   const salt = move('spD', 'steve.brine', 'Salt the Earth', { f: [18, 1, 24], part: 'body', clip: 'steve.sp', cancel: SP, proj: [[18, brine]], cues: [{ f: 12, sfx: 'salt_spray' }], info: 'Salt water on the floor: it melts whoever stands in it, and every snow pile of the other one' });
   const plug = move('spB', 'steve.plug', 'Pull the Plug', { f: [6, 5, 30], part: 'body', clip: 'steve.rage', inv: [[1, 18, 'all']], reload: 0, hit: { box: [-0.7, 0, 1.45, 2.3], dmg: 250, str: 4, push: [1.6, 1.6], launch: [0.09, 0.1], kd: 'soft', jug: [1, 1, 99], word: 'ALT+F4!', sfx: 'hit_electric', fx: 'hit_electric' }, cues: [{ f: 1, sfx: 'modem' }], info: 'Once per round, even in the middle of a combo against him: back and special' });
   const report = drop('report', 'report', 1.5, { dmg: 1700, str: 4, launch: [0.03, 0.15], kd: 'hard', stun: [40, 30], sfx: 'stamp', word: 'REPORTED!', stop: 18 }, { y: 4.2, vy: -0.13, life: 44, track: 10 });
-  return boss('steve', 'Salty Steve', 11000, {
+  return boss('steve', 'Salty Steve', 10500, {
     // his own salt only stays on the floor when he means it (down and special)
     spN: { ...b.spN!, info: 'Three shakers of salt in an arc' }, 'spN+': { ...b['spN+']!, info: 'Four, bigger' },
     spF: lag, 'spF+': spike,

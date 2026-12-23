@@ -600,7 +600,7 @@ Mass 9000, walks 3.5 m/s, jump 0.2
 
 ### Salty Steve
 
-Mass 11000, walks 2.8 m/s, jump 0.205
+Mass 10500, walks 2.8 m/s, jump 0.205
 
 | Input | Move | clip id | Startup | Active | Recovery | Damage | Level | Hit / block | Hit box (m) | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
