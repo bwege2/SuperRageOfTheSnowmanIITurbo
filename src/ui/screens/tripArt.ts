@@ -1,7 +1,7 @@
 // Drawn backdrops of the trip north: one for every event card and one for the ending of every traveller. Flat colours,
 // bold outlines, slanted panels, all SVG made here (no pictures). Words in {English|Deutsch} are translated by tripScreens.
 // Every scene is 1600 × 900 and cut to the screen (slice): what matters sits between y 90 and 810, and on the side of
-// the screen that the cards and texts leave free.
+// the screen that the cards and texts leave free. Phones darken the outer 80 or so at both sides: words stay inside x 80–1520.
 import type { EventId, StopTag } from '../../game/trip.ts';
 
 const INK = '#15161c';
@@ -30,7 +30,7 @@ ${[0, 1, 2, 3].map((i) => { const y0 = 590 + i * i * 22 + i * 30, y1 = y0 + 14 +
 <rect x="170" y="140" width="28" height="760" fill="#2b2b3a" ${o(7)}/><path d="M184 150 Q260 90 330 120" fill="none" ${o(14)}/><path d="M184 150 Q260 90 330 120" fill="none" stroke="#2b2b3a" stroke-width="7"/>
 <circle class="ta-glow" cx="335" cy="140" r="70" fill="#ffe9a0" opacity=".25"/><path d="M305 120 h60 l-10 26 h-40 Z" fill="#ffe9a0" ${o(6)}/>
 <g class="ta-flicker" transform="translate(0 60) rotate(4 1420 110)"><rect x="1270" y="40" width="300" height="140" rx="16" fill="${INK}" stroke="#ff2a3d" stroke-width="12"/><text x="1420" y="108" text-anchor="middle" font-family="Anton" font-size="62" fill="#ffe100" textLength="250" lengthAdjust="spacingAndGlyphs">{OPEN 24/7|OFFEN 24/7}</text><text x="1420" y="158" text-anchor="middle" font-family="Anton" font-size="30" fill="#8fd6ff">{CASH ONLY|NUR BAR}</text></g>
-${band(-40, 92, 900, 110, '#7a3f1d', '{LAST SHOP BEFORE THE NORTH|LETZTER LADEN VOR DEM NORDEN}', '#ffe100', -3)}
+${band(20, 92, 900, 110, '#7a3f1d', '{LAST SHOP BEFORE THE NORTH|LETZTER LADEN VOR DEM NORDEN}', '#ffe100', -3, 58)}
 ${[[1520, 800, 0], [1400, 830, 1], [1490, 700, 2], [90, 820, 3], [200, 860, 4]].map(([x, y, i]) => `<g transform="rotate(${(i % 2 ? 6 : -5)} ${x} ${y})"><path d="M${x - 70} ${y + 70} Q${x - 80} ${y - 40} ${x - 40} ${y - 70} L${x + 40} ${y - 70} Q${x + 80} ${y - 40} ${x + 70} ${y + 70} Z" fill="#6b5640" ${o(7)}/><path d="M${x - 40} ${y - 70} q40 -26 80 0" fill="none" ${o(6)}/><text x="${x}" y="${y + 20}" text-anchor="middle" font-family="Anton" font-size="34" fill="#fff">{COAL|KOHLE}</text></g>`).join('')}
 <g transform="rotate(8 1500 640)"><rect x="1430" y="600" width="140" height="80" fill="#ffe100" ${o(6)}/><text x="1500" y="658" text-anchor="middle" font-family="Anton" font-size="46" fill="#ff2a3d">+30 %</text></g>`);
 
@@ -40,7 +40,7 @@ const indulgence = svg(`<rect width="1600" height="900" fill="#1f6b31"/>${burst(
 <ellipse cx="130" cy="668" rx="110" ry="22" fill="#4f9a38" ${o(6)}/><path d="M130 666 V580" ${o(9)} fill="none"/><path d="M130 666 V580" stroke="#7a3f1d" stroke-width="4"/>
 <circle cx="130" cy="568" r="30" fill="#4be07a" ${o(7)}/><circle cx="106" cy="586" r="18" fill="#4be07a" ${o(6)}/>
 <g transform="rotate(-6 130 460)"><rect x="40" y="420" width="180" height="64" fill="#fffdf6" ${o(6)}/><text x="130" y="464" text-anchor="middle" font-family="Anton" font-size="36" fill="#2a8a3e">{THE TREE|DER BAUM}</text></g>
-${band(820, 70, 820, 130, INK, '{100 % CLIMATE NEUTRAL*|100 % KLIMANEUTRAL*}', '#4be07a', -5)}
+${band(770, 70, 780, 130, INK, '{100 % CLIMATE NEUTRAL*|100 % KLIMANEUTRAL*}', '#4be07a', -5, 70)}
 <text x="1560" y="870" text-anchor="end" font-family="Anton" font-size="34" fill="#fffdf6" opacity=".9">{*on paper|*auf dem Papier}</text>
 ${[[90, 160, -14], [1480, 330, 12], [1240, 470, -8], [330, 820, 10], [700, 120, 6], [1430, 620, -12]].map(([x, y, r], i) => bob(i, `<g transform="rotate(${r} ${x} ${y})"><rect x="${x - 60}" y="${y - 40}" width="120" height="80" fill="#fffdf6" ${o(5)}/><path d="M${x - 44} ${y - 18} h70 M${x - 44} ${y} h56 M${x - 44} ${y + 18} h40" stroke="#9aa" stroke-width="5"/><circle cx="${x + 34}" cy="${y + 16}" r="14" fill="#ffd23a" ${o(4)}/></g>`)).join('')}`);
 
@@ -76,7 +76,7 @@ ${[[220, 150, 1], [760, 90, 1.3], [1240, 170, 0.9]].map(([x, y, s], i) => `<g cl
 <path d="M-40 900 L1180 555 L1240 555 L560 900 Z" fill="#4a4a5a" ${o(8)}/>${[0, 1, 2, 3, 4].map((i) => { const t = i / 5, x = 1210 - t * t * 1000, y = 555 + t * t * 345, w = 8 + t * 40; return `<path d="M${x} ${y} l${-w} ${w * 0.35}" stroke="#fff" stroke-width="${4 + t * 10}"/>`; }).join('')}
 <path d="M-40 760 L1150 545" ${o(8)}/><path d="M-40 760 L1150 545" stroke="#c8ccd8" stroke-width="4"/>${[0, 1, 2, 3, 4, 5, 6].map((i) => { const x = i * 170, y = 760 - (i * 170 + 40) * 0.18; return `<path d="M${x} ${y} v40" ${o(6)}/>`; }).join('')}
 ${[620, 680, 740].map((y, i) => `<path class="ta-wave" style="--i:${i}" d="M${200 + i * 60} ${y + 40} L${600 + i * 40} ${y - 50}" stroke="#fff" stroke-width="6" opacity=".7" stroke-linecap="round"/>`).join('')}
-<g transform="translate(1490 0) scale(.86)"><path d="M0 1000 V360" ${o(12)}/><path d="M0 1000 V360" stroke="#9aa" stroke-width="5"/><g transform="rotate(-3)"><rect x="-150" y="230" width="300" height="170" rx="14" fill="#2f6fd0" stroke="#fff" stroke-width="8"/><rect x="-150" y="230" width="300" height="170" rx="14" fill="none" ${o(5)}/>
+<g transform="translate(1380 0) scale(.86)"><path d="M0 1000 V360" ${o(12)}/><path d="M0 1000 V360" stroke="#9aa" stroke-width="5"/><g transform="rotate(-3)"><rect x="-150" y="230" width="300" height="170" rx="14" fill="#2f6fd0" stroke="#fff" stroke-width="8"/><rect x="-150" y="230" width="300" height="170" rx="14" fill="none" ${o(5)}/>
 <text x="0" y="300" text-anchor="middle" font-family="Anton" font-size="56" fill="#fff">{NORTH|NORDEN}</text><text x="0" y="370" text-anchor="middle" font-family="Anton" font-size="52" fill="#ffe100">1 200 km</text></g>
 <g transform="translate(-60 -330) rotate(4)"><path d="M-170 430 H120 L170 480 L120 530 H-170 Z" fill="#ffe100" ${o(7)}/><text x="-20" y="496" text-anchor="middle" font-family="Anton" font-size="38" fill="${INK}" textLength="250" lengthAdjust="spacingAndGlyphs">{EASTER BONFIRE|OSTERFEUER}</text></g></g>`);
 
@@ -95,7 +95,7 @@ const airfield = svg(`<rect width="1600" height="900" fill="#9fd0f4"/>${burst(11
 ${[[260, 140, 1.1], [820, 80, 0.8]].map(([x, y, s], i) => `<g class="ta-drift" style="--i:${i}"><path transform="translate(${x} ${y}) scale(${s})" d="M-120 30 Q-120 -10 -80 -10 Q-70 -50 -20 -44 Q10 -80 60 -50 Q120 -50 120 0 Q140 30 100 30 Z" fill="#fff" ${o(7)}/></g>`).join('')}
 <path d="M0 560 H1600 V900 H0 Z" fill="#6f7580" ${o(8)}/><path d="M0 600 Q800 580 1600 640" fill="none" stroke="#f2c230" stroke-width="18"/><path d="M0 760 H1600" stroke="#f2c230" stroke-width="12" stroke-dasharray="60 40"/>
 <g transform="translate(1000 560)"><path d="M-330 0 V-170 Q0 -330 330 -170 V0 Z" fill="#b8c2cf" ${o(9)}/><rect x="-260" y="-150" width="520" height="150" fill="#22252e" ${o(7)}/>${[-200, -120, -40, 40, 120, 200].map((x) => `<path d="M${x} -150 V0" stroke="#3a3f4c" stroke-width="10"/>`).join('')}
-<rect x="-210" y="-232" width="420" height="52" fill="#1c2a4a" ${o(6)}/><text x="0" y="-194" text-anchor="middle" font-family="Anton" font-size="38" fill="#f2c230" textLength="380" lengthAdjust="spacingAndGlyphs">{EXECUTIVE HANGAR|EXECUTIVE HANGAR}</text></g>
+<path d="M-150 -278 V-232 M150 -278 V-232" ${o(9)}/><rect x="-210" y="-330" width="420" height="52" fill="#1c2a4a" ${o(6)}/><text x="0" y="-292" text-anchor="middle" font-family="Anton" font-size="38" fill="#f2c230" textLength="380" lengthAdjust="spacingAndGlyphs">{EXECUTIVE HANGAR|EXECUTIVE HANGAR}</text></g>
 <g transform="translate(220 560)"><path d="M0 0 V-330" ${o(10)}/><g class="ta-bob" style="--i:2"><path d="M0 -320 L210 -300 L210 -250 L0 -250 Z" fill="#ff6a1a" ${o(7)}/>${[50, 130].map((x) => `<path d="M${x} -315 L${x + 40} -312 L${x + 40} -251 L${x} -251 Z" fill="#fff"/>`).join('')}<path d="M0 -320 L210 -300 L210 -250 L0 -250 Z" fill="none" ${o(7)}/></g></g>
 <path d="M560 900 L700 640 L780 640 L760 900 Z" fill="#c0182a" ${o(7)}/>${[[690, 660], [800, 660], [600, 860], [800, 860]].map(([x, y]) => `<path d="M${x} ${y} v-90" stroke="#d6a72c" stroke-width="12" stroke-linecap="round"/><circle cx="${x}" cy="${y - 92}" r="12" fill="#d6a72c" ${o(4)}/>`).join('')}
 ${band(1180, 700, 340, 90, INK, 'VIP', '#d6a72c', -3)}`);
