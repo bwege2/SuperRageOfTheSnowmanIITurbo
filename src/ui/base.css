@@ -11,6 +11,10 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; text
 .ui { position:fixed; font-family:var(--txt); font-weight:600; font-size:calc(var(--u)*2.6); line-height:1.2; color:var(--frost); }
 .layer, .scr { position:absolute; inset:0; }
 .scr { animation:scr-in .22s ease-out; } .scr.is-under { visibility:hidden; } .scr.fight.is-under { visibility:visible; }
+/* a window wider than the box (2.05:1 and up, --ox = the strip on each side): every screen reaches the edges of the
+   window with transparent borders, so that its background fills the strips too, while everything in it keeps to the box
+   (the padding box, which is what children measure from). The gradients are laid over the whole width */
+.ui .layer > .scr { left:calc(-1 * var(--ox, 0px)); right:calc(-1 * var(--ox, 0px)); border:0 solid transparent; border-width:0 var(--ox, 0px); background-origin:border-box; }
 @keyframes scr-in { from { opacity:0; } }
 h1, h2, h3, p { margin:0; font-weight:inherit; } h1, h2 { font-family:var(--head); font-weight:400; text-transform:uppercase; letter-spacing:.01em; }
 h1 { font-size:calc(var(--u)*9); line-height:1; } h2 { font-size:calc(var(--u)*5); line-height:1.1; }

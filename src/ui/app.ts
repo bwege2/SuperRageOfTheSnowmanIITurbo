@@ -54,7 +54,7 @@ class App {
   size(): void {
     const w = Math.max(1, innerWidth), hh = Math.max(1, innerHeight), H = Math.min(hh, w / (16 / 9)), W = Math.min(w, H * 2.05);
     this.aspect = w / hh; this.pipeline.resize(w, hh); this.mode?.resize(this.aspect);
-    this.ui.style.cssText = `width:${W}px;height:${H}px;left:${(w - W) / 2}px;top:${(hh - H) / 2}px;--u:${H / 100}px`;
+    this.ui.style.cssText = `width:${W}px;height:${H}px;left:${(w - W) / 2}px;top:${(hh - H) / 2}px;--u:${H / 100}px;--ox:${(w - W) / 2}px`; this.ui.classList.toggle('wide', w - W > 1);
     this.wipeEl.style.setProperty('--u', `${H / 100}px`);
   }
   /** volume, shake, picture quality */
