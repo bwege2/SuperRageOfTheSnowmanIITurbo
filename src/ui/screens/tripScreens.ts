@@ -126,8 +126,9 @@ export function eventScreen(trip: Trip, e: EventId, done: () => void, pause: () 
 }
 
 // ------------------------------------------------------------------------------------------------ the rival dialogue
-export function dialogueScreen(trip: Trip, foe: string, boss: boolean, tag: string | null, done: () => void): Screen {
-  const lines = dialogue(foe, trip), o = opponent(foe), meName = nameOf(trip.who).toUpperCase(), foeName = t(o.name).toUpperCase();
+/** `again`: the same foe right after a continue: only his last line, then the fight */
+export function dialogueScreen(trip: Trip, foe: string, boss: boolean, tag: string | null, done: () => void, again = false): Screen {
+  const all = dialogue(foe, trip), last = all.filter((l) => !l.me).slice(-1), lines = again && last.length ? last : all, o = opponent(foe), meName = nameOf(trip.who).toUpperCase(), foeName = t(o.name).toUpperCase();
   const L = div('tdl-pic l', h('img')), R = div('tdl-pic r', h('img'));
   (L.firstChild as HTMLImageElement).src = portraitUrl(trip.who); (R.firstChild as HTMLImageElement).src = portraitUrl(foe);
   const box = div('tdl-box');

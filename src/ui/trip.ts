@@ -44,6 +44,8 @@ export class Journey {
   /** back into the trip that is under way */
   static resume(): void { if (save.trip) void new Journey(save.trip).next(); }
   private keep(): void { save.trip = this.trip; persist(); }
+  /** the rival or boss whose whole dialogue has been heard and who has not been beaten yet */
+  private met: string | null = null;
 
   /** whatever comes next: the next stop of this place, the map, or the end */
   async next(): Promise<void> {
@@ -54,7 +56,9 @@ export class Journey {
     if (!s) return app.go(() => this.map('choose'));
     if (s.kind === 'event') return app.go(() => { app.setMode(null); void audio.music(s.event === 'shop' ? 'ruprecht' : 'shop', 0.4); return eventScreen(t0, s.event!, () => { this.keep(); void this.next(); }, () => this.pause()); });
     const plan = fightPlan(t0);
-    if (plan.boss || plan.rival) return app.go(() => { app.setMode(null); void audio.music(plan.boss ? 'boss' : 'market', 0.3); return dialogueScreen(t0, plan.foe, plan.boss, s.tag ? t(TAGS[s.tag]) : null, () => void this.fight(plan)); });
+    // a foe met just before (a continue, a challenger in between) only says the last word again
+    const again = this.met === plan.foe;
+    if (plan.boss || plan.rival) return app.go(() => { app.setMode(null); void audio.music(plan.boss ? 'boss' : 'market', 0.3); return dialogueScreen(t0, plan.foe, plan.boss, s.tag ? t(TAGS[s.tag]) : null, () => { this.met = plan.foe; void this.fight(plan); }, again); });
     return this.fight(plan);
   }
 
@@ -108,6 +112,7 @@ export class Journey {
     const tr0 = this.trip, win = w.winner === 0;
     award({ w, me: 0, foe: plan.foe, boss: plan.boss, won: win, mode: 'arena', trip: tr0 });
     if (!win) { this.lose(plan, w, m.photo); return; }
+    this.met = null;
     const list = rewards(tr0, w), got = list.reduce((a, x) => a + x.coal, 0);
     if (!save.beaten.includes(plan.foe)) {
       const before = unlocked(plan.foe, save.beaten); save.beaten.push(plan.foe);
