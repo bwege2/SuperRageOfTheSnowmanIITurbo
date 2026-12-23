@@ -27,10 +27,11 @@ export class HintCard {
   readonly el = div('hint');
   private m: FightMode; private humans: (0 | 1)[]; private flow: HintFlow;
 
-  /** a card for this fight, or nothing if the fight is not one for hints */
+  /** a card for this fight, or nothing if the fight is not one for hints. It is there with the switch off as well: the
+   *  switch in the pause menu takes effect at once, both ways (the flow asks it every tick) */
   static attach(m: FightMode): HintCard | null {
     const o = m.o, H = o.humans ?? [0];
-    if (!hintsOn() || o.watch || o.intro === 'fixed' || o.intro === 'none' || !H.length || m.run.stepper || m.w.opts.training) return null;
+    if (o.watch || o.intro === 'fixed' || o.intro === 'none' || !H.length || m.run.stepper || m.w.opts.training) return null;
     const c = new HintCard(m, H); m.el.append(c.el);
     const tick = m.run.onTick, ev = m.run.onEvent;
     m.run.onTick = (w) => { tick?.(w); c.flow.tick(w, hintsOn()); c.turned(w); };
