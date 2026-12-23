@@ -54,3 +54,5 @@
 .sel-slush.ok1 .sel-slush-in, .sel-slush.ok2 .sel-slush-in { animation:sel-ok .5s ease-out; }
 .sel-slush[data-tag]:not([data-tag=""])::after { content:attr(data-tag); position:absolute; top:calc(var(--u)*-2.2); left:calc(var(--u)*-1.6); font-family:var(--head); font-size:calc(var(--u)*2.1); line-height:1; padding:.14em .38em 0; background:var(--p1); color:var(--coal); border:calc(var(--u)*.25) solid var(--coal); transform:rotate(-6deg); }
 .sel-slush.c2:not(.c1)[data-tag]::after { background:var(--p2); }
+/* room above the clipped gradient for the dots of Ä, Ö and Ü (see trip.css) */
+.msh-band b { padding-top:.25em; margin-top:-.25em; }

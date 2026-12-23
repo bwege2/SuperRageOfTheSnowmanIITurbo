@@ -321,3 +321,6 @@
   .tm-choose .tm-card-k, .tm-choose .tm-card-l { font-size:max(calc(var(--u)*1.8), 10px); }
   .tm-choose .tm-card-k b { font-size:max(calc(var(--u)*2.7), 12px); }
 }
+/* text painted with a clipped gradient only shows inside its own box: the dots of a capital Ä, Ö or Ü reach
+   above a line height of 1 in the headline font, so the box gets room above without moving anything */
+.tm-head b, .tm-place b, .tdl-vs, .tsp-t h1, .tpk-head h1, .tch-band b { padding-top:.25em; margin-top:-.25em; }

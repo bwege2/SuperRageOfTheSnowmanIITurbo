@@ -44,3 +44,5 @@ html:not(.is-touch) .bonus .hint { top:calc(var(--u)*22.2); }
 /* the owner has come: the bars go, only his speech bubble stays (the fight mode fades the whole HUD when it is over) */
 .bonus.bn-owner .hud.done { opacity:1; }
 .bonus.bn-owner .hud > :not(.bubble) { opacity:0; transition:opacity .3s; }
+/* room above the clipped gradient for the dots of Ä, Ö and Ü (see trip.css) */
+.bn-title b { padding-top:.25em; margin-top:-.25em; }
