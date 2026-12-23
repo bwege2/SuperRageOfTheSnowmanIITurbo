@@ -20,6 +20,7 @@ import { medalChecks } from './medaltest.ts';
 import { hintChecks } from './hinttest.ts';
 import { talkChecks } from './talktest.ts';
 import { saveChecks } from './savetest.ts';
+import { matschChecks } from './matschtest.ts';
 
 let pass = 0; const fails: string[] = [];
 const ok = (c: unknown, name: string) => { if (c) pass++; else fails.push(name); };
@@ -244,6 +245,8 @@ hintChecks(ok);
 talkChecks(ok);
 // --------------------------------------------------------------------------- loading old saves
 saveChecks(ok);
+// --------------------------------------------------------------------------- Matsch, the secret evil twin
+matschChecks(ok);
 void buildDef;
 console.log(`${pass} checks passed, ${fails.length} failed`);
 for (const f of fails.slice(0, 60)) console.log('  ✗ ' + f);
