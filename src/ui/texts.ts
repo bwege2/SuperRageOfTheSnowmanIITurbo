@@ -51,13 +51,15 @@ export const NEWS: T[] = [
   tr('Study: 9 out of 10 snowmen do not survive the survey', 'Studie: 9 von 10 Schneemännern überleben die Umfrage nicht'),
   tr('Railway company surprised by winter for the 41st year in a row', 'Bahn zum 41. Mal in Folge vom Winter überrascht'),
   tr('Expert warns of experts', 'Experte warnt vor Experten'),
-  tr('Local shop now sells chainsaws to children\'s drawings', 'Werkzeughandel verkauft Kettensägen jetzt auch an Schneemänner'),
+  tr('Hardware store now also sells chainsaws to snowmen', 'Werkzeughandel verkauft Kettensägen jetzt auch an Schneemänner'),
   tr('Climate summit a full success: next summit agreed', 'Klimagipfel ein voller Erfolg: nächster Gipfel vereinbart'),
   tr('Man still has Christmas lights up from 2019, neighbours call it "art" now', 'Mann hat Lichterkette von 2019 noch hängen, Nachbarn nennen es jetzt Kunst'),
   tr('Easter Bunny applies for a second job, rejected as "too seasonal"', 'Osterhase bewirbt sich auf Nebenjob, Absage: »zu saisonal«'),
   tr('Elves on strike, management asks where the door is', 'Wichtel streiken, Geschäftsführung fragt, wo hier die Tür ist'),
   tr('Mulled wine now officially a vegetable', 'Glühwein offiziell als Obst anerkannt'),
   tr('Snowball fight settled out of court', 'Schneeballschlacht endet mit außergerichtlicher Einigung'),
+  tr('Private jet "100 % offset" found in pieces at airfield, insurer: snowballs not covered', 'Privatjet „100 % kompensiert“ in Einzelteilen am Flugplatz gefunden, Versicherung: Schneebälle nicht abgedeckt'),
+  tr('Puddle at the roadside reported missing, then reported back', 'Pfütze am Straßenrand als vermisst gemeldet, dann wieder zurückgemeldet'),
 ];
 
 /** what is written on your tombstone, %s = name of the opponent */
