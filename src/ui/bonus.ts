@@ -42,15 +42,15 @@ const W = {
   wrecked: tr('WRECKED!', 'SCHROTT!'), perfect: tr('PERFECT', 'MAKELLOS'), dmg: tr('DAMAGE', 'SCHADEN'),
 };
 /** comic words and sounds of every step */
-const BREAK: Record<StepId, { word: string; at: 'engine' | 'door' | 'wing' | 'tail' | 'nose' | 'mid'; sfx: Parameters<typeof audio.sfx>[0][]; vfx?: VfxKind; boom?: number }> = {
-  dents: { word: 'KLONK!', at: 'nose', sfx: ['hit_bat', 'armor'] },
-  cracks: { word: 'KNACKS!', at: 'mid', sfx: ['guard_break'], vfx: 'guard_break' },
-  door: { word: 'RUMMS!', at: 'door', sfx: ['throw_slam', 'whoosh_heavy'], vfx: 'wall_splat', boom: 0.5 },
-  windows: { word: 'KLIRR!', at: 'mid', sfx: ['guard_break', 'crowd_gasp'], vfx: 'block_heavy', boom: 0.35 },
-  wing: { word: 'KRAWUMM!', at: 'wing', sfx: ['explosion', 'whoosh_huge'], vfx: 'explosion', boom: 0.7 },
-  smoke: { word: 'PFFFT!', at: 'engine', sfx: ['burnout', 'record_scratch'], vfx: 'burnout', boom: 0.3 },
-  tail: { word: 'KRACH!', at: 'tail', sfx: ['explosion', 'wall_splat'], vfx: 'explosion', boom: 0.8 },
-  wreck: { word: 'BUMM!', at: 'mid', sfx: ['explosion', 'ko_boom'], vfx: 'explosion', boom: 1 },
+const BREAK: Record<StepId, { word: T; at: 'engine' | 'door' | 'wing' | 'tail' | 'nose' | 'mid'; sfx: Parameters<typeof audio.sfx>[0][]; vfx?: VfxKind; boom?: number }> = {
+  dents: { word: tr('CLONK!', 'KLONK!'), at: 'nose', sfx: ['hit_bat', 'armor'] },
+  cracks: { word: tr('CRACK!', 'KNACKS!'), at: 'mid', sfx: ['guard_break'], vfx: 'guard_break' },
+  door: { word: tr('WHAM!', 'RUMMS!'), at: 'door', sfx: ['throw_slam', 'whoosh_heavy'], vfx: 'wall_splat', boom: 0.5 },
+  windows: { word: tr('SMASH!', 'KLIRR!'), at: 'mid', sfx: ['guard_break', 'crowd_gasp'], vfx: 'block_heavy', boom: 0.35 },
+  wing: { word: tr('KABOOM!', 'KRAWUMM!'), at: 'wing', sfx: ['explosion', 'whoosh_huge'], vfx: 'explosion', boom: 0.7 },
+  smoke: { word: tr('PFFFT!', 'PFFFT!'), at: 'engine', sfx: ['burnout', 'record_scratch'], vfx: 'burnout', boom: 0.3 },
+  tail: { word: tr('CRASH!', 'KRACH!'), at: 'tail', sfx: ['explosion', 'wall_splat'], vfx: 'explosion', boom: 0.8 },
+  wreck: { word: tr('BOOM!', 'BUMM!'), at: 'mid', sfx: ['explosion', 'ko_boom'], vfx: 'explosion', boom: 1 },
 };
 const smooth = (v: number) => { const x = Math.min(1, Math.max(0, v)); return x * x * (3 - 2 * x); };
 
@@ -111,7 +111,7 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
         const st = STEPS[s], b = BREAK[st.id], p = jet.at(b.at);
         for (const x of b.sfx) audio.sfx(x, { x: p.x });
         if (b.vfx) m.scene.vfx.spawn(b.vfx, { x: p.x, y: p.y, z: p.z, dir: 1, scale: 1 + (b.boom ?? 0) });
-        m.scene.vfx.word(b.word, { x: Math.min(4.4, p.x), y: Math.min(3.2, p.y + 0.8), z: Math.max(0.6, p.z), dir: 1, scale: 1 + (b.boom ?? 0) * 0.4 });
+        m.scene.vfx.word(t(b.word), { x: Math.min(4.4, p.x), y: Math.min(3.2, p.y + 0.8), z: Math.max(0.6, p.z), dir: 1, scale: 1 + (b.boom ?? 0) * 0.4 });
         if (b.boom) { m.scene.camera.shake(0.3 + b.boom * 0.5); m.scene.camera.zoom(b.boom * 0.6); m.scene.flash(b.boom * 0.4); }
         (pips.children[s] as HTMLElement).classList.add('on');
         if (st.id !== 'wreck') { call.replaceChildren(span('', t(st.name))); call.classList.remove('on'); void call.offsetWidth; call.classList.add('on'); }
