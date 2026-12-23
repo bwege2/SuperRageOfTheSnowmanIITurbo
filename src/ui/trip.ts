@@ -13,7 +13,7 @@ import type { World } from '../sim/types.ts';
 import { perkIcons } from './arena.ts';
 import { app } from './app.ts';
 import { FightMode } from './fightMode.ts';
-import { award } from './medals.ts';
+import { award, awardHeld } from './medals.ts';
 import { Human } from './players.ts';
 import { ownPortrait } from './ownPortrait.ts';
 import { challengerBanner, challengerDuel, challengerPressed } from './challenger.ts';
@@ -131,14 +131,15 @@ export class Journey {
 
   /** at the Easter bonfire: the ending of the character */
   private async finish(): Promise<void> {
-    const tr0 = this.trip, coal = settle(save, tr0); persist(); award({ trip: tr0 });
+    // the trophies of the arrival wait for the ending's stats and sit under them, off the drawn scene
+    const tr0 = this.trip, coal = settle(save, tr0); persist(); const medals = awardHeld({ trip: tr0 });
     void audio.music('victory', 0.3);
     await app.go(async () => {
       // every traveller gets a drawn scene of his own ending (tripScreens), no 3D stage behind it; the own snowman is
       // photographed with the parts he really wears, behind the wipe
       app.setMode(null);
       const pic = tr0.who === 'own' ? await ownPortrait(save.loadout) : null;
-      return endingScreen(tr0, coal, () => void app.go(() => menuScreen()), pic);
+      return endingScreen(tr0, coal, () => void app.go(() => menuScreen()), pic, medals);
     });
   }
   /** spring came first, or the player gave up */

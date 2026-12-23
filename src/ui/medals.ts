@@ -24,7 +24,21 @@ const seenBy = (m: Moment): Set<string> | undefined => {
   const me = String(m.me ?? 0); return new Set([...s].filter((k) => k.endsWith(me)).map((k) => k.slice(0, -1)));
 };
 
-export function award(m: Moment): void { const got = checkMedals({ seen: seenBy(m), ...m }); if (got.length) document.querySelectorAll('.purse b').forEach((b) => { b.textContent = String(save.coal); }); got.forEach((x, i) => setTimeout(() => app.toast(x.icon, t(x.name), `${t(x.text)} · +${x.coal} ${t(tr('coal', 'Kohle'))}`), i * 900)); }
+const toastOf = (x: Medal, host?: HTMLElement, life?: number) => app.toast(x.icon, t(x.name), `${t(x.text)} · +${x.coal} ${t(tr('coal', 'Kohle'))}`, host, life);
+/** the trophies of a moment are won (and paid) at once; their toasts may wait (awardHeld) */
+const earn = (m: Moment): Medal[] => { const got = checkMedals({ seen: seenBy(m), ...m }); if (got.length) document.querySelectorAll('.purse b').forEach((b) => { b.textContent = String(save.coal); }); return got; };
+export function award(m: Moment): void { earn(m).forEach((x, i) => setTimeout(() => toastOf(x), i * 900)); }
+
+/** Trophies for a screen with a place of its own for them (the trip endings, under the stats): won now, shown later with
+ *  `show(host)`, one after another so that they never reach the drawing. Toasts still waiting when the screen is left go
+ *  to the usual corner with `flush()`. */
+export function awardHeld(m: Moment): { show(host: HTMLElement): void; flush(): void } {
+  const left = earn(m), timers: number[] = [], EACH = 3400;
+  return {
+    show: (host) => left.forEach((x, i) => timers.push(window.setTimeout(() => { left.splice(left.indexOf(x), 1); toastOf(x, host, EACH); }, i * EACH))),
+    flush: () => { timers.forEach(clearTimeout); left.splice(0).forEach((x, i) => setTimeout(() => toastOf(x), i * 900)); },
+  };
+}
 
 app.onSecret = () => award({ event: 'code' });
 

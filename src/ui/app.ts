@@ -172,8 +172,9 @@ class App {
     this.busy = false; this.settle(fight); this.wipeEl.classList.remove('is-slow', 'in'); this.wipeEl.classList.add('out');
     setTimeout(() => { if (!this.busy) this.wipeEl.className = 'wipe'; }, 600);
   }
-  toast(ic: string, title: string, text: string): void {
-    const e = div('toast', h('i', { class: 'ic', html: icon(ic) }), div('toast-t', h('b', null, title), h('span', null, text))); this.toasts.append(e); audio.sfx('ui_unlock'); setTimeout(() => e.remove(), 5200);
+  /** `host`: a place of the screen's own for it (the trip endings put trophies under their stats), `life` in ms */
+  toast(ic: string, title: string, text: string, host?: HTMLElement, life = 5200): void {
+    const e = div('toast', h('i', { class: 'ic', html: icon(ic) }), div('toast-t', h('b', null, title), h('span', null, text))); (host ?? this.toasts).append(e); audio.sfx('ui_unlock'); setTimeout(() => e.remove(), life);
   }
   ask(title: Child, text: Child, buttons: [string, () => void][]): void {
     const s: Screen = { el: div('scr modal', div('panel dialog', h('h2', null, title), h('p', null, text), div('row', ...buttons.map(([l, f], i) => h('button', { class: `btn${i ? '' : ' is-first'}`, click: () => { audio.sfx('ui_select'); this.close(s); f(); } }, l))))), back: () => { this.close(s); buttons[buttons.length - 1][1](); } };

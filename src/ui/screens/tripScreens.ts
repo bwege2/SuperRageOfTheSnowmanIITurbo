@@ -11,7 +11,7 @@ import { dialogue, ENDINGS, SPRING, TRAVELLERS, WIN_QUOTES } from '../../game/tr
 import { app, type Screen } from '../app.ts';
 import { div, h, span, type Child } from '../dom.ts';
 import { icon } from '../icon.ts';
-import { award } from '../medals.ts';
+import { award, type awardHeld } from '../medals.ts';
 import { touch } from '../players.ts';
 import { dateOf } from './map.ts';
 import { endingArt, endingColour, EVENT_ART, STOP_ART } from './tripArt.ts';
@@ -210,17 +210,20 @@ export function springScreen(trip: Trip, coal: number, again: () => void, menu: 
 }
 
 // ------------------------------------------------------------------------------------------------ the ending
-/** `pic`: a picture of the traveller to use instead of the one of the select screen (the own snowman with his real parts) */
-export function endingScreen(trip: Trip, coal: number, menu: () => void, pic?: string | null): Screen {
+/** `pic`: a picture of the traveller to use instead of the one of the select screen (the own snowman with his real parts),
+ *  `medals`: the trophies of the arrival, shown under the stats once these are in */
+export function endingScreen(trip: Trip, coal: number, menu: () => void, pic?: string | null, medals?: ReturnType<typeof awardHeld>): Screen {
+  const slot = div('tend-toasts'); let wait = 0;
   const e = ENDINGS[trip.who] ?? ENDINGS.own, row = (a: T, b: string) => [span('', t(a)), h('b', null, b)];
   // every traveller in a scene of his own ending (the portrait of the select screen stands in it)
   const s: Screen = {
     el: h('div', { class: `scr tend tend-${trip.who}`, style: `--tc:${endingColour(trip.who)}` }, h('div', { class: 'tend-bg', html: loc(endingArt(trip.who, pic ?? portraitUrl(trip.who))) }),
       div('tend-t', span('tend-tag', `${t(tr('ENDING', 'ENDE'))} · ${whoName(trip.who).toUpperCase()}`), h('h1', null, t(e.title)), h('p', null, t(e.text)),
-      div('stats', ...row(tr('Arrived on', 'Angekommen am'), dateOf(trip.day)), ...row(tr('Days left over', 'Tage übrig'), t(tr(`${daysLeft(trip)} of ${BUDGET} · ${daysLeft(trip) * DAY_BONUS} coal`, `${daysLeft(trip)} von ${BUDGET} · ${daysLeft(trip) * DAY_BONUS} Kohle`))), ...row(tr('Fights won', 'Kämpfe gewonnen'), String(trip.kos)), ...row(tr('Continues', 'Fortsetzungen'), String(trip.continues)),
-        ...row(tr('CO₂ really / on paper', 'CO₂ wirklich / auf dem Papier'), `${trip.co2.toFixed(1)} / ${co2Paper(trip).toFixed(1)} t`), ...row(tr('Coal', 'Kohle'), `+${coal}`))),
+      div('tend-sum', div('stats', ...row(tr('Arrived on', 'Angekommen am'), dateOf(trip.day)), ...row(tr('Days left over', 'Tage übrig'), t(tr(`${daysLeft(trip)} of ${BUDGET} · ${daysLeft(trip) * DAY_BONUS} coal`, `${daysLeft(trip)} von ${BUDGET} · ${daysLeft(trip) * DAY_BONUS} Kohle`))), ...row(tr('Fights won', 'Kämpfe gewonnen'), String(trip.kos)), ...row(tr('Continues', 'Fortsetzungen'), String(trip.continues)),
+        ...row(tr('CO₂ really / on paper', 'CO₂ wirklich / auf dem Papier'), `${trip.co2.toFixed(1)} / ${co2Paper(trip).toFixed(1)} t`), ...row(tr('Coal', 'Kohle'), `+${coal}`)), slot)),
       div('row', h('button', { class: 'btn big is-first', click: () => { audio.sfx('ui_start'); menu(); } }, t(tr('Menu', 'Menü')))), div('tend-fin', 'FIN')),
-    back: menu, shown: () => audio.announce('you_win', 0.2),
+    back: menu, shown: () => { audio.announce('you_win', 0.2); if (medals) wait = window.setTimeout(() => medals.show(slot), 2200); },
+    closed: () => { clearTimeout(wait); medals?.flush(); },
   };
   return s;
 }
