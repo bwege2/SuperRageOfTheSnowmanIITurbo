@@ -6,7 +6,7 @@ import type { GameEvent, World } from '../sim/types.ts';
 import { cloneWorld } from '../sim/world.ts';
 
 /** raise this whenever the simulation or the messages change: two versions would drift apart (replays carry it, too) */
-export const NET_VERSION = 3;
+export const NET_VERSION = 4;
 /** own buttons act this many ticks later on both sides: hides most of the latency inside one country */
 export const DELAY = 2;
 /** never run further ahead of the opponent's last known buttons than this */
