@@ -13,7 +13,7 @@ Everything that has to be typed into the project page of part 2. Nothing here is
      touch controls (orientation landscape).
    - *SharedArrayBuffer support* stays off, the game does not need it.
    - Pricing: free, donations as you like
-   - Cover image 630 × 500 and five screenshots: `docs/page/` (take them again for part 2, see `docs/page/README.md`)
+   - Cover image 630 × 500 and six screenshots: `docs/page/` (see `docs/page/README.md`)
    - Genre **Fighting**, tags below
    - AI disclosure (asked on the form): **yes**, for graphics, sound, text and code. Text below.
    - Link part 1 in the description (already in `description.html`) and, if wanted, part 1's page to part 2.
