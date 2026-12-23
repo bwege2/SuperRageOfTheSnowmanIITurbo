@@ -7,7 +7,7 @@ import type {
 import { placeholderBody } from '../dev/placeholder.ts';
 
 type Mod = Record<string, unknown>;
-const files = import.meta.glob<Mod>(['./snowman.ts', './hats.ts', './parts/index.ts', './projectiles.ts', './bosses/index.ts', './vfx/index.ts', './stages/{yard,market,factory,summit,basement,training,shop,suburb,ski,glacier,easter,skihall,depot}.ts']);
+const files = import.meta.glob<Mod>(['./snowman.ts', './hats.ts', './parts/index.ts', './projectiles.ts', './bosses/index.ts', './vfx/index.ts', './stages/{yard,market,factory,summit,basement,training,shop,suburb,ski,glacier,easter,skihall,depot,airfield}.ts']);
 const got: Record<string, Mod> = {};
 export async function load(path: string): Promise<Mod> {
   if (got[path]) return got[path];

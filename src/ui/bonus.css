@@ -1,0 +1,41 @@
+/* The bonus stage "Private Jet": the jet's side of the HUD has no gauges of its own, the damage in euros sits under the
+   clock, one pip for every part that can come off, call-outs, the big title, the tally. Sizes in --u like everything else. */
+.bonus .side.p2 .frost, .bonus .side.p2 .rage, .bonus .side.p2 .hp-kg, .bonus .side.p2 .perks { display:none; }
+.bonus .side.p2 .portrait svg { width:100%; height:100%; display:block; }
+
+.bn-box { position:absolute; left:50%; top:calc(var(--u)*14.6); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*.6); pointer-events:none; }
+.bn-dmg { display:flex; align-items:baseline; gap:calc(var(--u)*1); background:var(--coal); padding:calc(var(--u)*.35) calc(var(--u)*1.6); transform:skewX(-12deg); border:calc(var(--u)*.3) solid var(--gold); }
+.bn-dmg-l { font-weight:800; font-size:calc(var(--u)*1.7); letter-spacing:.12em; color:var(--gold); }
+.bn-dmg-v { font-family:var(--head); font-size:calc(var(--u)*3.6); line-height:1; color:#fff; font-variant-numeric:tabular-nums; min-width:7.5em; text-align:right; }
+.bn-pips { display:flex; gap:calc(var(--u)*.5); }
+.bn-pips i { width:calc(var(--u)*2.2); height:calc(var(--u)*1); background:rgba(21,22,28,.7); border:calc(var(--u)*.2) solid #fff6; transform:skewX(-12deg); }
+.bn-pips i.on { background:var(--rage); border-color:var(--yel); animation:bn-pip .35s cubic-bezier(.2,1.8,.4,1); }
+@keyframes bn-pip { from { transform:skewX(-12deg) scale(2.2); } }
+
+.bn-call { position:absolute; left:50%; top:29%; transform:translateX(-50%); pointer-events:none; opacity:0; }
+.bn-call span { display:block; font-family:var(--head); font-size:calc(var(--u)*7.4); line-height:1; color:var(--yel); white-space:nowrap; transform:skewX(-10deg) rotate(-4deg); text-shadow:0 calc(var(--u)*.6) 0 var(--coal), calc(var(--u)*.4) 0 0 var(--coal), calc(var(--u)*-.4) 0 0 var(--coal), 0 0 calc(var(--u)*3) #000a; }
+.bn-call.on { animation:bn-call 1.25s ease-out forwards; }
+@keyframes bn-call { 0% { opacity:0; transform:translateX(-50%) scale(2.4); } 12% { opacity:1; transform:translateX(-50%) scale(1); } 75% { opacity:1; transform:translateX(-50%) scale(1.04); } 100% { opacity:0; transform:translateX(-50%) translateY(calc(var(--u)*-3)) scale(1.1); } }
+
+.bn-title { position:absolute; left:0; right:0; top:22%; display:flex; flex-direction:column; align-items:center; pointer-events:none; animation:bn-title .45s cubic-bezier(.2,1.5,.4,1) both; }
+.bn-title b { font-family:var(--head); font-weight:400; font-size:calc(var(--u)*15); line-height:1; letter-spacing:.01em; transform:skewX(-10deg) rotate(-3deg); color:transparent; background:linear-gradient(180deg,#fffbd6 0%,#ffe100 36%,#ff8a1e 54%,#e01b1b 100%); -webkit-background-clip:text; background-clip:text;
+  filter:drop-shadow(calc(var(--u)*.5) calc(var(--u)*.5) 0 var(--coal)) drop-shadow(calc(var(--u)*-.3) calc(var(--u)*-.3) 0 var(--coal)) drop-shadow(0 0 calc(var(--u)*3) #000a); white-space:nowrap; }
+.bn-sub { margin-top:calc(var(--u)*1.2); font-weight:800; font-size:calc(var(--u)*3.4); background:var(--coal); padding:.1em .8em; transform:skewX(-12deg); letter-spacing:.06em; text-transform:uppercase; animation:bn-sub .3s .7s both; }
+.bn-title.out { opacity:0; transform:scale(1.3); transition:opacity .3s, transform .3s; }
+@keyframes bn-title { from { opacity:0; transform:scale(2.6); } }
+@keyframes bn-sub { from { opacity:0; transform:skewX(-12deg) translateY(calc(var(--u)*2)); } }
+
+.bn-tally { display:grid; place-items:center; background:radial-gradient(circle at 50% 45%, rgba(5,8,22,.55), rgba(5,8,22,.85)); }
+.bn-tally .panel { min-width:calc(var(--u)*64); padding:calc(var(--u)*3) calc(var(--u)*4); background:rgba(13,17,38,.94); border:calc(var(--u)*.4) solid var(--gold); transform:skewX(-4deg); animation:bn-panel .35s cubic-bezier(.2,1.4,.4,1); }
+.bn-tally h2 { font-size:calc(var(--u)*7); color:var(--yel); text-align:center; margin-bottom:calc(var(--u)*1.6); text-shadow:0 calc(var(--u)*.5) 0 var(--coal); }
+.bn-row { display:flex; justify-content:space-between; gap:calc(var(--u)*4); font-size:calc(var(--u)*2.8); padding:calc(var(--u)*.45) 0; border-bottom:1px solid #ffffff1f; animation:bn-row .3s both; }
+.bn-row:nth-child(2) { animation-delay:.1s; } .bn-row:nth-child(3) { animation-delay:.2s; } .bn-row:nth-child(4) { animation-delay:.3s; } .bn-row:nth-child(5) { animation-delay:.4s; } .bn-row:nth-child(6) { animation-delay:.5s; } .bn-row:nth-child(7) { animation-delay:.65s; } .bn-row:nth-child(8) { animation-delay:.8s; } .bn-row:nth-child(9) { animation-delay:.95s; }
+.bn-row b { font-family:var(--head); font-weight:400; font-variant-numeric:tabular-nums; }
+.bn-row.sum { font-size:calc(var(--u)*3.4); color:var(--gold); border-bottom:calc(var(--u)*.3) solid var(--gold); }
+.bn-row.pay b { color:var(--good); } .bn-row.pay.first { margin-top:calc(var(--u)*1); }
+.bn-rec { text-align:center; margin-top:calc(var(--u)*1.2); font-family:var(--head); font-size:calc(var(--u)*4.4); color:var(--rage); animation:blink .5s steps(2,jump-none) infinite; }
+.bn-tally .row { display:flex; justify-content:center; gap:calc(var(--u)*2); margin-top:calc(var(--u)*2.4); }
+@keyframes bn-panel { from { opacity:0; transform:skewX(-4deg) scale(.7); } }
+@keyframes bn-row { from { opacity:0; transform:translateX(calc(var(--u)*-4)); } }
+/* on a touch screen the pause button hangs below the clock: the damage moves aside, under the jet's name */
+.is-touch .bn-box { left:auto; right:3%; transform:none; top:calc(var(--u)*16); align-items:flex-end; }

@@ -1,5 +1,6 @@
 // Direct jumps to a screen: /?go=menu|shop|arena|tutorial|training|versus|cpu|perk|result|options|controls|moves|title&lang=de&coal=500
 // The move list of a roster character: /?go=moves&who=bunny&tab=1
+// The bonus stage: /?go=bonus&who=karen
 // A fight between two: /?go=duel&a=chad&b=karen&stage=6&thaw=0.6 (thaw of the floor 0..1, for stages that can thaw)
 import { audio } from '../audio/engine.ts';
 import { patchNotesScreen, seasonPassScreen } from '../ui/screens/extras.ts';
@@ -70,6 +71,8 @@ export async function jump(go: string, q: URLSearchParams): Promise<void> {
     case 'online': await app.go(() => onlineScreen()); break;
     // the trip north (M4): /?go=trip&view=choose&legs=train&co2=2, see src/dev/tripJump.ts
     case 'trip': await (await import('./tripJump.ts')).tripJump(q); break;
+    // the bonus stage on its own: /?go=bonus&who=karen (own = the own snowman), &cpu=0.9 lets the computer smash it and wait on the tally
+    case 'bonus': await (await import('../ui/bonus.ts')).bonusAlone(q.get('who') ?? 'own', () => void app.go(() => menuScreen()), q.has('cpu') ? Number(q.get('cpu')) : undefined); break;
     // the cold open of the trip: /?go=previously&t=12.5 stops at second 12.5 of it (for screenshots), &lang=de
     case 'previously': {
       const [{ previously }, { Journey }, { newTrip }] = await Promise.all([import('../ui/previously.ts'), import('../ui/trip.ts'), import('../game/trip.ts')]);

@@ -16,6 +16,7 @@ export const USEFUL: T[] = [
   tr('On the trip a plane takes one day, the train three, walking five. A continue costs three. Spring does not negotiate.', 'Auf der Reise dauert der Flug einen Tag, der Zug drei, zu Fuß fünf. Ein Continue kostet drei. Der Frühling verhandelt nicht.'),
   tr('Every flight of the trip warms all later fights: the floor starts thawed and thaws faster, and above 1.5 tonnes of CO₂ the air melts you too.', 'Jeder Flug der Reise wärmt alle späteren Kämpfe: Der Boden ist angetaut und taut schneller, ab 1,5 Tonnen CO₂ schmilzt dich auch die Luft.'),
   tr('Taunt on the select screen switches the controls: Classic, Modern, or Snowman with one button.', 'Verspotten auf der Auswahl wechselt die Steuerung: Klassisch, Modern oder Schneemann mit einer Taste.'),
+  tr('Bonus stage: the jet does not hit back, so go all in. Every part that comes off pays coal, a wreck before the bell takes 0.6 t of CO₂ off the trip.', 'Bonusrunde: Der Jet schlägt nicht zurück, also alles rein. Jedes Teil, das abfällt, bringt Kohle, ein Wrack vor dem Gong nimmt der Reise 0,6 t CO₂ ab.'),
 ];
 export const SEQUEL: T[] = [
   tr('New in part 2: the number 2. And everything else.', 'Neu in Teil 2: die Zahl 2. Und alles andere.'),
@@ -29,6 +30,7 @@ export const SEQUEL: T[] = [
   tr('The Remastered option still changes nothing. It has been remastered, too.', 'Die Option Remastered ändert immer noch nichts. Sie wurde auch remastered.'),
   tr('In part 2 the snow runs out. The studio calls it stakes. The snowman calls it March.', 'In Teil 2 geht der Schnee aus. Das Studio nennt es Spannung. Der Schneemann nennt es März.'),
   tr('The Easter Bunny is the final boss now. The Christmas lobby has filed a complaint.', 'Der Osterhase ist jetzt Endboss. Die Weihnachtslobby hat Beschwerde eingelegt.'),
+  tr('The private jet on the airfield is carbon neutral. On paper. The paper does not survive the bonus stage either.', 'Der Privatjet auf dem Flugplatz ist klimaneutral. Auf dem Papier. Das Papier übersteht die Bonusrunde auch nicht.'),
 ];
 export const TIPS2: T[] = [...USEFUL, ...SEQUEL];
 /** a tip of part 2; useful = only the ones that teach something */

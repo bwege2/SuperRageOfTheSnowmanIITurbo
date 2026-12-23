@@ -12,7 +12,7 @@ import { TRAVELLERS } from './tripTexts.ts';
  *  `seen`: what happened during the fight that its end no longer shows (see watch() in ui/medals.ts) */
 export interface Moment {
   w?: World; me?: 0 | 1; foe?: string; boss?: boolean; won?: boolean; mode?: 'arena' | 'versus' | 'online' | 'tutorial';
-  event?: 'giveup' | 'loop' | 'bought' | 'code' | 'school' | 'coldopen' | 'pass' | 'remaster' | 'coins' | 'replay';
+  event?: 'giveup' | 'loop' | 'bought' | 'code' | 'school' | 'coldopen' | 'pass' | 'remaster' | 'coins' | 'replay' | 'jet';
   trip?: Trip; seen?: ReadonlySet<string>;
 }
 export interface Medal { id: string; name: T; text: T; icon: string; coal: number; secret?: boolean; part?: 2; test(m: Moment, s: Save): boolean }
@@ -74,6 +74,7 @@ export const MEDALS: Medal[] = [
   { id: 'remaster', part: 2, name: tr('Placebo', 'Placebo'), text: tr('Turn on Remastered', 'Remastered einschalten'), icon: 'gear', coal: 10, test: (m, s) => m.event === 'remaster' || s.settings.remastered },
   { id: 'coins', part: 2, name: tr('Pay to Win', 'Pay to Win'), text: tr('Put three coins into the cabinet of 1991', 'Drei Münzen in den Automaten von 1991 werfen'), icon: 'coin', coal: 3, test: (m) => m.event === 'coins' },
   { id: 'replay', part: 2, name: tr('Director\'s Cut', 'Director\'s Cut'), text: tr('Keep a replay for good', 'Ein Replay für immer behalten'), icon: 'arrow', coal: 15, test: (m) => m.event === 'replay' },
+  { id: 'jet', part: 2, name: tr('One Jet Fewer', 'Ein Jet weniger'), text: tr('Wreck the private jet of the bonus stage before the time is up', 'Den Privatjet der Bonusrunde vor Ablauf der Zeit verschrotten'), icon: 'rocket', coal: 40, test: (m) => m.event === 'jet' },
 ];
 /** returns the medals that were just won; the coal is already in the purse */
 export function checkMedals(m: Moment): Medal[] {
