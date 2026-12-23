@@ -193,7 +193,7 @@ function bunny(): FighterDef {
     spD: eggs, 'spD+': { ...eggs, id: 'bunny.eggs+', slot: 'spD+', name: 'Egg Hunt Deluxe', cost: { frost: 2000 }, cues: [{ f: 1, sfx: 'ex', vfx: 'ex', y: 1 }, ...eggs.cues!], info: 'The same, but two of the three explode' },
     spB: foil,
     rage3: rage3('bunny.rage3', 'Easter Is Cancelled', { total: 80, part: 'armR', clip: 'u.throw', proj: [[12, bomb]], cues: [{ f: 8, voice: 'laugh' }], info: 'Level 3. A hollow chocolate bomb falls where you stand. Move' }),
-  }, 1.22);
+  }, 1.17);
 }
 
 // ------------------------------------------------------------------------------------------------ all of them
