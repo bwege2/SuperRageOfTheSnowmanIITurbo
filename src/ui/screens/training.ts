@@ -11,9 +11,14 @@ import { moveScreen } from './moves.ts';
 import { euro } from '../../game/bonus.ts';
 import { travellerScreen } from './tripScreens.ts';
 
+/** back to the main menu after the bonus stage */
+async function toMenu(): Promise<void> { const mn = await import('./menu.ts'); await app.go(() => mn.menuScreen()); }
+/** the bonus stage with its stylesheet. Not inside a .then of another dynamic import: the bundler then hung the
+ *  stylesheet on the inner import, and the built game showed the stage without its counter, title and tally styled */
+async function smash(who: string): Promise<void> { const b = await import('../bonus.ts'); await b.bonusAlone(who, () => void toMenu()); }
 /** who smashes the jet: everybody who can travel north, then the bonus stage, and back here */
 function bonusPick(): void {
-  const s = travellerScreen((who) => { app.close(s); void import('../bonus.ts').then((b) => b.bonusAlone(who, () => void import('./menu.ts').then((mn) => app.go(() => mn.menuScreen())))); }, () => { audio.sfx('ui_back'); app.close(s); },
+  const s = travellerScreen((who) => { app.close(s); void smash(who); }, () => { audio.sfx('ui_back'); app.close(s); },
     [tr('WHO SMASHES THE JET?', 'WER ZERLEGT DEN JET?'), tr('Thirty seconds. Every dent counts, the owner is in the lounge.', 'Dreißig Sekunden. Jede Delle zählt, der Besitzer ist in der Lounge.')]);
   app.push(s);
 }
