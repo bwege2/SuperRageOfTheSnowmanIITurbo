@@ -61,7 +61,7 @@ Tasten wie in Teil 1: `LA RA BA SP(+Richtung) TH IM PA RG`.
 | **Sunny** | Bühnenkontrolle | heizt die Bühne auf, alle schmelzen, er selbst am wenigsten |
 | **Knecht Ruprecht** | Händler | kauft mitten im Kampf mit Kohle Items aus dem Katalog |
 | **Der Kunstschnee-Mann** | der Pflicht-Klon | jedes Prügelspiel braucht den Klon der Hauptfigur: gleiche Moves, reich, aus dem Skigebiet, Feuer-Uppercut, bei dem er selbst schmilzt |
-| **Matsch** (geheim) | der böse Zwilling | grauer Streusalz-Schnee vom Straßenrand, gleiche Moves wie der Schneemann, nur dreckiger |
+| **Matsch** (geheim, ✔ gebaut) | der böse Zwilling | grauer Streusalz-Schnee vom Straßenrand, gleiche Moves wie der Schneemann, nur dreckiger |
 
 ### Neue Gegner auf der Reise (nicht spielbar)
 
@@ -164,7 +164,8 @@ Höchstens zwei Helfer arbeiten gleichzeitig, jeder an eigenen Dateien.
 | 6 | Nacht | Trophäen für Teil 2, Vogelgezwitscher und VHS-Geräusche, Bild für den Schienenersatzverkehr ✔ | Zweite Korrekturrunde: Reisekarte, Sprachwechsel im Kampf, Laptop-Tasten für Spieler 2, Farben im Spiegelduell ✔ |
 | 7 | Nacht | Tipps für neue Spieler im Kampf, Lektion „Kritische Masse“ ✔; eigene Dialoge für jedes Paar aus Boss und Reisendem ✔ | Werbefilm-Trailer, auf den Takt gebaut, wartet auf die Musik ✔ |
 | 8 | Nacht | Zweiter Testlauf auf dem fertig gebauten Spiel ✔, Feinschliff (Handy-Texte, Ultrabreit, Enden) ✔ | Bonus-Stage „Privatjet zerlegen“ auf der Reise und im Training ✔ |
-| 9 | Morgen | Balancing des Kaders | |
+| 9 | Nacht | Balancing des Kaders (Harald, frostine, Steve, Karen) ✔ | Geheimfigur Matsch: Herausforderer am Osterfeuer, danach freigespielt ✔ |
+| 10 | Morgen | Leistungstest aller neuen Inhalte | |
 | – | Vormittag | Feinschliff, Bilder für die itch-Seite | |
 
 Schon dazwischen erledigt:
