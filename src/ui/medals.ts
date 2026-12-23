@@ -43,6 +43,8 @@ export function medalScreen(): Screen {
   const show = (i: number) => {
     if (i !== page) audio.sfx('ui_move');
     page = i; tabs.forEach((b, k) => b.classList.toggle('on', k === i));
+    // the arrows switch pages without moving the focus: it follows, or the first tab stays lit next to the chosen one
+    if (app.focus.cur && tabs.includes(app.focus.cur)) app.focus.set(tabs[i], true);
     grid.replaceChildren(...MEDALS.filter(PAGES[i][1]).map(card)); grid.scrollTop = 0;
   };
   show(0);
