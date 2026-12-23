@@ -88,7 +88,9 @@ class TouchPad {
   private down(e: PointerEvent): void {
     e.preventDefault(); audio.unlock(); input.lastUsed = 'touch';
     const f = this.fight;
-    if (e.target instanceof Element && e.target.closest('.t-pause')) { if (f?.started) f.o.onPause?.(f); return; }
+    // once the fight is decided the pause button is a tap like any other, as Start and Escape are on keys and pads:
+    // a pause menu there could leave before the result (the tally of the bonus stage, the trip's win) was booked
+    if (e.target instanceof Element && e.target.closest('.t-pause')) { if (f?.started && (f.w.phase === 'ko' || f.w.phase === 'over')) app.nav('ok'); else if (f?.started) f.o.onPause?.(f); return; }
     try { this.el.setPointerCapture(e.pointerId); } catch { /* old browsers */ }
     // before the fight and after it a tap is a tap: skip the entrance, skip the last words
     if (f && (!f.started || f.w.phase !== 'fight')) { app.nav('ok'); }
