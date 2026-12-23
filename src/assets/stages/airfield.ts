@@ -43,7 +43,8 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
   { const roof = new THREE.CylinderGeometry(6.5, 6.5, 9, 28, 1, true, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2); roof.scale(1, 0.45, 1); add(roof, M(0x9aa6b4, { roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide }), hx, 4.2, hz);
     add(new THREE.BoxGeometry(13, 4.2, 9), shell, hx, 2.1, hz); add(new THREE.PlaneGeometry(10.4, 3.9), dark, hx, 1.95, hz + 4.51, group, false);
     for (let i = 0; i < 8; i++) add(new THREE.BoxGeometry(0.12, 3.9, 0.12), M(0x7d8794, { metalness: 0.5 }), hx - 5.2 + i * 1.5, 1.95, hz + 4.56);
-    add(new THREE.PlaneGeometry(9, 1.4), M(0xffffff, { map: hangarSign, emissive: 0xffffff, emissiveMap: hangarSign, emissiveIntensity: 0.35 }), hx, 4.75, hz + 4.55, group, false); }
+    // a banner across the doors, low enough to stay below the bars of the HUD
+    add(new THREE.PlaneGeometry(8.4, 1.3), M(0xffffff, { map: hangarSign, emissive: 0xffffff, emissiveMap: hangarSign, emissiveIntensity: 0.35 }), hx, 3.0, hz + 4.62, group, false); }
   // ---------------------------------------------------------------------------------------- the tower
   { const tx = 9.5, tz = -14; add(new THREE.CylinderGeometry(0.9, 1.15, 7, 16), M(0xe8e4dc), tx, 3.5, tz); add(new THREE.CylinderGeometry(1.9, 1.5, 1.6, 12), M(0x3a5a7a, { roughness: 0.15, metalness: 0.6, emissive: 0x2a4a6a, emissiveIntensity: 0.3 }), tx, 7.8, tz); add(new THREE.CylinderGeometry(2.1, 2.1, 0.25, 12), M(0xe8e4dc), tx, 8.7, tz); add(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6), M(0x888888), tx, 9.5, tz); add(new THREE.SphereGeometry(0.12, 8, 6), M(0xff2020, { emissive: 0xff2020, emissiveIntensity: 3 }), tx, 10.2, tz, group, false); }
   // ---------------------------------------------------------------------------------------- the windsock: orange and white, pointing at the hangar

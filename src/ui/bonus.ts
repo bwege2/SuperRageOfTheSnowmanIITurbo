@@ -61,7 +61,9 @@ const JET_ICON = '<svg viewBox="0 0 200 160"><rect width="200" height="160" fill
 export async function bonusStage(o: BonusOpts): Promise<void> {
   await app.go(async () => {
     const jet = buildJet(), human: { next(w: World): number } = o.cpu ? new Cpu(0, o.cpu, STYLES.balanced, o.seed ?? 1) : new Human(), defs: [FighterDef, FighterDef] = [noFilms(o.def), jetDef()];
-    let clock = 0, started = false, steps = 0, koAt = -1, wrecked = false, tallied = false, said = false, shown = 0, cx = 1.1, runIn = 0;
+    let clock = 0, started = false, steps = 0, koAt = -1, wrecked = false, tallied = false, said = false, shown = 0, cx = 1.1, runIn = 0, final: BonusResult | null = null, saidAt = 0;
+    /** the score; frozen when the owner comes, because from then on the jet's mass is his (the view shows a snowman of full size) */
+    const res = (w: World) => final ?? bonusResult(w);
     const dmgEl = span('bn-dmg-v', euro(0, save.settings.lang === 'de')), pips = div('bn-pips', ...STEPS.map(() => h('i'))), call = div('bn-call');
     const title = div('bn-title', h('b', null, t(W.title)), span('bn-sub', t(W.sub)));
     const box = div('bn-box', div('bn-dmg', span('bn-dmg-l', t(W.dmg)), dmgEl), pips);
@@ -93,7 +95,7 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
     m.hud.sides[1].portrait.innerHTML = JET_ICON; m.hud.extra.append(box, call, title);
     audio.sfx('jet_flyby', { gain: 0.7 }); setTimeout(() => audio.sfx('stamp'), 250);
     // a key while the owner talks: straight to the tally
-    const nav0 = m.screen.nav!; m.screen.nav = (n) => { if (koAt >= 0 && clock - koAt > 3.4 && !tallied) { tally(); return true; } return nav0(n); };
+    const nav0 = m.screen.nav!; m.screen.nav = (n) => { if (said && clock - saidAt > 0.8 && !tallied) { tally(); return true; } return nav0(n); };
 
     /** the wreck is the end, but it is not a knock-out: our own banner instead of K.O. */
     function wreck(w: World): void {
@@ -121,7 +123,7 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
       clock += dt; const w = m.w, de = save.settings.lang === 'de';
       if (!started && clock >= 2.1) { started = true; title.classList.add('out'); m.hud.announce(t(W.go), 'go', 700); audio.announce('fight'); audio.sfx('round_start'); audio.sfx('airhorn', { gain: 0.4 }); }
       // the damage in euros counts up
-      const want = bonusResult(w).euros; if (shown < want) { shown = Math.min(want, shown + Math.max(25_000, (want - shown) * dt * 9)); dmgEl.textContent = euro(shown, de); }
+      const want = res(w).euros; if (shown < want) { shown = Math.min(want, shown + Math.max(25_000, (want - shown) * dt * 9)); dmgEl.textContent = euro(shown, de); }
       // the camera stands still, follows the player a little, and goes over to the owner at the end
       const end = koAt >= 0 ? smooth((clock - koAt - 1.6) / 1.6) : 0, px = w.f[0].x, mix = (a: number, b: number) => a + (b - a) * end;
       cx += (1.85 + (px + 1.4) * 0.12 - cx) * Math.min(1, dt * 3);
@@ -129,21 +131,23 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
       // the owner comes running out of the lounge on the left
       const v = m.scene.views[1];
       if (koAt >= 0 && clock - koAt > 1.9) {
+        if (!final) { final = bonusResult(w); m.el.classList.add('bn-owner'); w.f[1].hp = w.defs[1].maxHp; }
         runIn = Math.min(1, runIn + dt / 1.5); const x = -6.4 + smooth(runIn) * 4.3, z = -1.1;
         v.override = runIn < 1 ? { visible: true, x, z, facing: 1, clip: 'walkF', t: (clock * 1.8) % 1, face: 'shock' } : { visible: true, x, z, facing: 1, face: wrecked ? 'shock' : 'angry', clip: 'idle', t: (clock * 0.6) % 1 };
-        if (runIn >= 1 && !said) { said = true; m.hud.say(1, t(ownerLine(bonusResult(w), w.frame)), 4.2); audio.voice('huge', 'talk'); if (wrecked) audio.sfx('sad_trombone', { gain: 0.5, delay: 0.6 }); }
+        // he speaks once the fight is over for the HUD (it hushes every bubble then)
+        if (runIn >= 1 && !said && m.hud.el.classList.contains('done')) { said = true; saidAt = clock; m.hud.say(1, t(ownerLine(res(w), w.frame)), 4.2); audio.voice('huge', 'talk'); if (wrecked) audio.sfx('sad_trombone', { gain: 0.5, delay: 0.6 }); }
       }
-      if (koAt >= 0 && !tallied && clock - koAt > 7.2) tally();
+      if (said && !tallied && clock - saidAt > 4.4) tally();
     }
     function tally(): void {
       if (tallied) return; tallied = true; m.hud.hush();
-      const r = bonusResult(m.w), rw = o.reward(r), de = save.settings.lang === 'de';
+      const r = res(m.w), rw = o.reward(r), de = save.settings.lang === 'de';
       const row = (l: T, v: string, cls = '') => div(`bn-row ${cls}`, span('', t(l)), h('b', null, v));
       const go = h('button', { class: 'btn big is-first', click: () => close(false) }, t(o.again ? tr('Again', 'Noch mal') : tr('Go on', 'Weiter')));
       const back = o.again ? h('button', { class: 'btn', click: () => close(true, true) }, t(tr('Back', 'Zurück'))) : null;
       const s: Screen = {
         el: div('scr bn-tally', div('panel', h('h2', null, t(r.perfect ? W.perfect : W.title)),
-          row(W.dmg, euro(r.euros - r.left * 250_000, de)), row(tr('Parts broken', 'Teile ab'), `${r.steps}/${STEPS.length}`),
+          row(tr('Damage', 'Schaden'), euro(r.euros - r.left * 250_000, de)), row(tr('Parts broken', 'Teile ab'), `${r.steps}/${STEPS.length}`),
           r.perfect ? row(tr('Time bonus', 'Zeitbonus'), `${r.left} s · ${euro(r.left * 250_000, de)}`) : null, row(tr('Best combo', 'Beste Combo'), String(r.maxCombo)),
           row(tr('Total', 'Gesamt'), euro(r.euros, de), 'sum'), ...rw.lines.map(([l, v], i) => row(l, v, `pay${i ? '' : ' first'}`)), rw.record ? div('bn-rec', t(tr('NEW RECORD!', 'NEUER REKORD!'))) : null,
           div('row', go, back))),

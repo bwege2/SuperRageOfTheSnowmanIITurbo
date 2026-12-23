@@ -39,3 +39,6 @@
 @keyframes bn-row { from { opacity:0; transform:translateX(calc(var(--u)*-4)); } }
 /* on a touch screen the pause button hangs below the clock: the damage moves aside, under the jet's name */
 .is-touch .bn-box { left:auto; right:3%; transform:none; top:calc(var(--u)*16); align-items:flex-end; }
+/* the owner has come: the bars go, only his speech bubble stays (the fight mode fades the whole HUD when it is over) */
+.bonus.bn-owner .hud.done { opacity:1; }
+.bonus.bn-owner .hud > :not(.bubble) { opacity:0; transition:opacity .3s; }
