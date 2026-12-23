@@ -2,6 +2,7 @@
 import type { Loadout } from '../sim/types.ts';
 import { STYLES, type Style } from './ai.ts';
 import { tr, type T } from './lang.ts';
+import { MATSCH, MATSCH_KIND, MATSCH_PLAYS } from './matsch.ts';
 
 /** the first look at the select screen: "18 fighters!", seventeen of them are you in another hat */
 export const GAG: Partial<Loadout>[] = [
@@ -16,6 +17,7 @@ export const KIND: Record<string, T> = {
   frostine: tr('Trapper', 'Fallenstellerin'), dennis: tr('Hit and run', 'Zuschlagen, wegrennen'), nils: tr('Counter', 'Konter'),
   steve: tr('Teleporter', 'Teleporter'), guenther: tr('Drunken master', 'Betrunkener Meister'), bunny: tr('Rushdown', 'Rushdown'),
   santa: tr('Big body', 'Schwerer Brocken'), sun: tr('Stage control', 'Bühnenkontrolle'), ruprecht: tr('Shopkeeper', 'Händler'),
+  matsch: MATSCH_KIND,
 };
 /** a picture rendered by tools/portraits.mjs */
 export const portraitUrl = (id: string): string => `./portraits/${id}.webp`;
@@ -25,7 +27,9 @@ export const CELLS = ['own', 'paul', 'sloppy', 'klaus', 'karen', 'chad', 'harry'
 /** bosses that can be picked from the start; the others have to be beaten in the arena first */
 export const START_BOSSES = ['steve', 'bunny'];
 export const BOSS_IDS = ['steve', 'guenther', 'bunny', 'santa', 'sun', 'ruprecht'];
-export const unlocked = (id: string, beaten: readonly string[]): boolean => !BOSS_IDS.includes(id) || START_BOSSES.includes(id) || beaten.includes(id);
+/** the secret fighters: not on the grid of eighteen; once beaten on the trip, Matsch waits under the ? (ui/screens/select.ts) */
+export const SECRET = [MATSCH] as const;
+export const unlocked = (id: string, beaten: readonly string[]): boolean => ((SECRET as readonly string[]).includes(id) || BOSS_IDS.includes(id) ? START_BOSSES.includes(id) || beaten.includes(id) : true);
 
 /** the own system of each playable character of the start roster (see src/sim/kits.ts): name and one line */
 export const SYSTEM: Record<string, { name: T; text: T }> = {
@@ -46,6 +50,7 @@ export const PLAYS: Record<string, T> = {
   klaus: tr('Glues himself down and becomes a wall. Jump on him before he notices.', 'Klebt sich fest und wird zur Mauer. Spring ihm drauf, bevor er es merkt.'),
   steve: tr('Teleports through lag, salts your snow and rage-quits your combo. Gets worse when he loses.', 'Teleportiert per Lag, versalzt deinen Schnee und ragequittet deine Combo. Wird schlimmer, wenn er verliert.'),
   bunny: tr('Steals your nose, lays eggs, gets stronger all season. Folds in two hits.', 'Klaut dir die Nase, legt Eier, wird die ganze Saison stärker. Knickt nach zwei Treffern ein.'),
+  matsch: MATSCH_PLAYS,
 };
 /** how the computer plays them in versus: as fighters with a system, not as the gimmicks of the arena */
 const KIT_STYLE: Record<string, Style> = {

@@ -8,6 +8,7 @@ import type { FighterDef, Loadout, Mods, Move, Slot, Trait } from '../sim/types.
 import { STYLES, type Style } from './ai.ts';
 import { tr, type T } from './lang.ts';
 import { TRIP_FOES, TRIP_TAUNTS } from './tripFoes.ts';
+import { MATSCH_FOE, MATSCH_TAUNTS } from './matsch.ts';
 
 export interface Opponent {
   id: CostumeId | BossId; boss: boolean; name: T; title: T;
@@ -93,6 +94,8 @@ export const FOES: Record<CostumeId, Opponent> = {
     win: [tr('Let it go. Especially your body.', 'Lass los. Vor allem deinen Körper.')], lose: [tr('What a beautiful lesson. I hate you.', 'Was für eine schöne Lektion. Ich hasse dich.'), tr('My aura! That was new!', 'Meine Aura! Die war neu!')],
   },
   ...TRIP_FOES,
+  // the secret evil twin, hidden until he is beaten on the trip (game/matsch.ts)
+  matsch: MATSCH_FOE,
 };
 
 export const BOSSES: Record<BossId, Opponent> = {
@@ -197,4 +200,5 @@ export const TAUNTS: Partial<Record<CostumeId | BossId, T[]>> = {
   sun: [tr('I am not even at noon yet.', 'Bei mir ist noch nicht mal Mittag.'), tr('Sunscreen? Cute.', 'Sonnencreme? Süß.')],
   ruprecht: [tr('You break it, you bought it.', 'Anfassen heißt kaufen.'), tr('Any naughty children here? Ah. One.', 'Gibt\'s hier auch unartige Kinder? Ah. Eins.')],
   ...TRIP_TAUNTS,
+  matsch: MATSCH_TAUNTS,
 };

@@ -4,6 +4,7 @@ import { buildDef } from '../../sim/loadout.ts';
 import { pickOne, t, tr } from '../../game/lang.ts';
 import { save } from '../../game/save.ts';
 import { foeDef, FOES } from '../../game/opponents.ts';
+import { SECRET } from '../../game/roster.ts';
 import { touch } from '../players.ts';
 import { app, type Screen } from '../app.ts';
 import { div, h, span, type Child } from '../dom.ts';
@@ -32,7 +33,8 @@ export const logo = (): HTMLElement => h('div', { class: 'logo', html: (Object.v
 const ticker = () => { const items = NEWS.slice().sort(() => Math.random() - 0.5).map((n) => t(n)).join('   ❄   '); return div('ticker', h('b', null, t(tr('SNOW NEWS', 'SCHNEE-TV'))), div('tick', span('', items), span('', items))); };
 
 async function backdrop(): Promise<Show> {
-  const you = buildDef('you', 'You', save.loadout), foe = pickOne(Object.values(FOES));
+  // the secret fighter stays out of sight until he is beaten
+  const you = buildDef('you', 'You', save.loadout), foe = pickOne(Object.values(FOES).filter((o) => !(SECRET as readonly string[]).includes(o.id) || save.beaten.includes(o.id)));
   const s = await Show.create('yard', [you, foeDef(foe)]);
   s.actor(0, { x: 1.5, z: 0.5, facing: -1 }); s.actor(1, { x: -2.6, z: -2.2, facing: 1, visible: true, state: 'idle' });
   s.shot({ x: 0.2, y: 1.05, dist: 5.2, yaw: 14, pitch: 3, fov: 34 }, 3, true);

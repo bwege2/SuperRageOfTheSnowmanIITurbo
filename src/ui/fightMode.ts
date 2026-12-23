@@ -4,7 +4,7 @@ import { audio } from '../audio/engine.ts';
 import type { AnnouncerLine, MusicName, VoiceSet } from '../audio/names.ts';
 import type { StageId } from '../assets/contracts.ts';
 import { FightRunner, type Source } from '../game/fight.ts';
-import { pickOne, t, tr, type Txt } from '../game/lang.ts';
+import { pickOne, t, tr, txt, type Txt } from '../game/lang.ts';
 import type { Opponent } from '../game/opponents.ts';
 import { TAUNTS } from '../game/opponents.ts';
 import { INSULTS } from '../net/insults.ts';
@@ -29,6 +29,8 @@ export interface FightSetup {
   /** entrance: opponent introduces himself / short / nothing at all / exactly opts.intro ticks (online) */
   intro: 'story' | 'short' | 'none' | 'fixed';
   foe?: Opponent;
+  /** one line said as the round is called (the mirror match of the secret fighter): side, text */
+  quip?: [0 | 1, Txt];
   boss?: boolean; rounds?: number; round?: number; tag?: Txt; time?: boolean;
   onEvent?(e: GameEvent, w: World, m: FightMode): void;
   onTick?(w: World, m: FightMode): void;
@@ -134,7 +136,7 @@ export class FightMode implements Mode {
   private entrance(dt: number): void {
     if (this.started) return; this.it += dt; const o = this.o, C = this.scene.camera, f = this.w.f, I = this.it, h = this.hud, at = (n: number, s: number, fn: () => void) => { if (this.stepNo === n && I >= s) { this.stepNo++; fn(); } };
     const go = (s: number) => {
-      at(10, s, () => { h.clearCenter(); h.hush(); C.look(null, 5); this.roundCall(); });
+      at(10, s, () => { h.clearCenter(); h.hush(); C.look(null, 5); this.roundCall(); if (o.quip) h.say(o.quip[0], txt(o.quip[1]), 2.6); });
       at(11, s + 1.15, () => { h.announce(t(LINES.fight), 'go', 700); audio.announce('fight'); this.begin(); });
     };
     if (o.intro === 'fixed') {

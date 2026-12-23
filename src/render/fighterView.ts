@@ -313,7 +313,8 @@ export class FighterView {
     else if (f.shockT > 0 && f.state === 'hit') { fx.flashColor.value.setHex(0xbfe8ff); fx.flashAmount.value = f.shockT % 6 < 3 ? 0.65 : 0; }
     else if (f.armor > 0 && f.state === 'attack') { fx.flashColor.value.setHex(0x62d8ff); fx.flashAmount.value = Math.max(fx.flashAmount.value, 0.1 + 0.08 * Math.sin(time * 40)); }
     else if (f.perfect > 0 && w.freeze > 0) { fx.flashColor.value.setHex(0x9adfff); fx.flashAmount.value = Math.max(fx.flashAmount.value, 0.25); }
-    if (f.poison > 0) { fx.flashColor.value.setHex(0xe8e21a); fx.flashAmount.value = Math.max(fx.flashAmount.value, 0.14); }
+    // poisoned snow is yellow; the road salt in Matsch's slush leaves a grey-brown mark instead
+    if (f.poison > 0) { const salt = w.defs[1 - f.id]?.costume === 'matsch'; fx.flashColor.value.setHex(salt ? 0x5e5246 : 0xe8e21a); fx.flashAmount.value = Math.max(fx.flashAmount.value, salt ? 0.3 : 0.14); }
 
     // Harald has it
     const lost = f.noseless > 0;

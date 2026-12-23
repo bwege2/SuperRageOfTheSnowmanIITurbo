@@ -18,7 +18,9 @@ export type HatId =
 export type CostumeId =
   | 'paul' | 'sloppy' | 'klaus' | 'karen' | 'chad' | 'harry' | 'bernd' | 'frostine' | 'dennis' | 'nils'
   // met on the trip north (part 2), not playable
-  | 'janitor' | 'apres' | 'icecream' | 'tourist' | 'heater';
+  | 'janitor' | 'apres' | 'icecream' | 'tourist' | 'heater'
+  // the secret evil twin: grey slush from the roadside, met on the trip, unlocked when beaten (src/game/matsch.ts)
+  | 'matsch';
 export type BossId = 'steve' | 'guenther' | 'bunny' | 'santa' | 'sun' | 'ruprecht';
 export type StageId = 'yard' | 'market' | 'factory' | 'summit' | 'basement' | 'training' | 'shop' | 'suburb' | 'ski' | 'glacier' | 'easter' | 'skihall' | 'depot'
   // the bonus stage (src/game/bonus.ts)
@@ -29,7 +31,9 @@ export type ProjectileId =
   // the playable roster of part 2
   | 'plane' | 'star' | 'ringlight' | 'banner' | 'carpet' | 'fan' | 'buddy' | 'manager' | 'hollow' | 'report'
   // the opponents of the trip north
-  | 'note' | 'scoop';
+  | 'note' | 'scoop'
+  // Matsch, the secret evil twin: a snowball of grey road-salt slush
+  | 'slush';
 
 /** Uniforms shared by all materials of one character. Game code animates them. */
 export interface FxUniforms {

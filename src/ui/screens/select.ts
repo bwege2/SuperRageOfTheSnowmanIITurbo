@@ -1,18 +1,27 @@
 // The select screen of the duels: eighteen places, two cursors, a card for each side.
 // The first time it promises eighteen fighters and shows seventeen snowmen in different hats. Then the glass breaks.
+// Once Matsch is beaten on the trip, he waits in a puddle under the ?: a nineteenth place that does not change the grid.
 import { audio } from '../../audio/engine.ts';
 import { input, type Device } from '../../game/input.ts';
 import { t, tr, type T } from '../../game/lang.ts';
 import { opponent } from '../../game/opponents.ts';
 import { CELLS, GAG, KIND, PLAYS, portraitUrl, unlocked } from '../../game/roster.ts';
+import { MATSCH } from '../../game/matsch.ts';
 import { isKit } from '../../sim/moves/roster.ts';
 import { persist, save } from '../../game/save.ts';
 import { IN } from '../../sim/types.ts';
 import { cap, div, h, span, wait } from '../dom.ts';
 import { cycleScheme, schemeLabel, schemeOf, schemeTag } from '../schemeUi.ts';
 import { touch } from '../players.ts';
+import '../matsch.css';
 
 const COLS = 6;
+/** every place of the grid: the eighteen cells, then the secret one (index SLUSH), which sits inside the ? cell */
+const ALL: readonly string[] = [...CELLS, MATSCH];
+const SLUSH = CELLS.length, RANDOM = CELLS.indexOf('random');
+const slushOpen = (): boolean => unlocked(MATSCH, save.beaten);
+/** the place of a fighter on the grid (0 for anybody who has none) */
+export const cellOf = (id: string): number => Math.max(0, ALL.indexOf(id));
 type Col = 0 | 1;
 export interface GridHooks {
   /** the cursor of a side rests on another fighter */
@@ -27,9 +36,10 @@ export interface GridHooks {
   clicker(): Col;
 }
 
-const CARD: Record<'own' | 'random' | 'locked', [T, T, T]> = {
+const CARD: Record<'own' | 'random' | 'slush' | 'locked', [T, T, T]> = {
   own: [tr('Build your own', 'Selbst gebaut'), tr('Your snowman, your parts', 'Dein Schneemann, deine Teile'), tr('Ten weapons, five heads, six bottoms. Your fault.', 'Zehn Waffen, fünf Köpfe, sechs Unterteile. Deine Schuld.')],
   random: [tr('Surprise', 'Überraschung'), tr('Fate decides', 'Das Schicksal entscheidet'), tr('Fate is drunk.', 'Das Schicksal ist betrunken.')],
+  slush: [tr('Surprise', 'Überraschung'), tr('Fate decides', 'Das Schicksal entscheidet'), tr('Fate is drunk. And something grey drips underneath.', 'Das Schicksal ist betrunken. Und darunter tropft was Graues.')],
   locked: [tr('???', '???'), tr('Not yet', 'Noch nicht'), tr('Beat them in the arena first.', 'Erst in der Arena besiegen.')],
 };
 
@@ -44,7 +54,7 @@ export class Grid {
 
   constructor(start: [string, string], cpu: boolean, mode: string, hooks: GridHooks) {
     this.hooks = hooks; this.cpu = cpu;
-    this.cur = start.map((id) => Math.max(0, CELLS.indexOf(id as (typeof CELLS)[number]))) as [number, number];
+    this.cur = start.map((id) => cellOf(id)) as [number, number];
     this.head = h('h2', { class: 'sel-head' }, t(tr('CHOOSE YOUR FIGHTER', 'WÄHLE DEINEN KÄMPFER')));
     this.box = div('sel-grid');
     this.cards = [div('sel-card p1'), div('sel-card p2')];
@@ -66,7 +76,17 @@ export class Grid {
       }
       return e;
     });
-    this.box.replaceChildren(...this.cells);
+    // the secret: a puddle with Matsch in it, inside the ? cell, a place of its own for cursor, mouse and finger
+    if (!gag && slushOpen()) {
+      const img = h('img') as HTMLImageElement; img.src = portraitUrl(MATSCH);
+      const e = h('div', { class: 'sel-slush' }, div('sel-slush-in', img)), rnd = this.cells[RANDOM];
+      const take = (ev: Event, click: boolean) => { ev.stopPropagation(); if (this.busy) return; const c = this.hooks.clicker(); if (this.done[c]) return; this.cur[c] = SLUSH; this.moved(c); if (click) this.confirm(c); };
+      e.addEventListener('mouseenter', (ev) => take(ev, false)); e.addEventListener('click', (ev) => take(ev, true));
+      // back out of the puddle onto the ? around it (its own mouseenter does not fire again)
+      e.addEventListener('mouseleave', () => { if (this.busy) return; const c = this.hooks.clicker(); if (this.done[c] || this.cur[c] !== SLUSH) return; this.cur[c] = RANDOM; this.moved(c); });
+      rnd.classList.add('has-slush'); rnd.append(e); this.cells.push(e);
+    }
+    this.box.replaceChildren(...this.cells.slice(0, CELLS.length));
   }
   draw(): void {
     this.cells.forEach((e, k) => {
@@ -77,10 +97,10 @@ export class Grid {
     for (const c of [0, 1] as const) this.card(c);
   }
   private card(c: Col): void {
-    const id = CELLS[this.cur[c]], el = this.cards[c];
+    const id = ALL[this.cur[c]], el = this.cards[c];
     if (this.busy) { el.replaceChildren(); return; }
     const locked = !unlocked(id, save.beaten), o = id === 'own' || id === 'random' || locked ? null : opponent(id);
-    const [name, title, line] = o ? [o.name, o.title, (isKit(id) ? PLAYS[id] : undefined) ?? o.hint ?? o.intro[0]] : CARD[locked ? 'locked' : (id as 'own' | 'random')];
+    const [name, title, line] = o ? [o.name, o.title, (isKit(id) || id === MATSCH ? PLAYS[id] : undefined) ?? o.hint ?? o.intro[0]] : CARD[locked ? 'locked' : id === 'random' && slushOpen() ? 'slush' : (id as 'own' | 'random')];
     const kind = locked ? '' : t(KIND[id] ?? tr('Chance', 'Zufall'));
     el.replaceChildren(...[
       div('sel-who', c ? (this.cpu ? 'CPU' : t(tr('PLAYER 2', 'SPIELER 2'))) : t(tr('PLAYER 1', 'SPIELER 1'))),
@@ -103,14 +123,17 @@ export class Grid {
 
   private moved(c: Col): void {
     audio.sfx('ui_move'); this.draw();
-    const id = CELLS[this.cur[c]]; if (id !== 'random' && unlocked(id, save.beaten)) this.hooks.hover(c, id);
+    const id = ALL[this.cur[c]]; if (id !== 'random' && unlocked(id, save.beaten)) this.hooks.hover(c, id);
   }
   private move(c: Col, dx: number, dy: number): void {
+    // the puddle hangs under the ? cell: down from ? goes into it, up (or left) leaves it, right and down wrap like the row
+    if (this.cur[c] === SLUSH) { this.cur[c] = dy > 0 ? RANDOM % COLS : dx > 0 ? RANDOM - (RANDOM % COLS) : RANDOM; this.moved(c); return; }
+    if (this.cur[c] === RANDOM && dy > 0 && slushOpen()) { this.cur[c] = SLUSH; this.moved(c); return; }
     const n = CELLS.length, rows = Math.ceil(n / COLS); let x = this.cur[c] % COLS, y = Math.floor(this.cur[c] / COLS);
     x = (x + dx + COLS) % COLS; y = (y + dy + rows) % rows; this.cur[c] = Math.min(n - 1, y * COLS + x); this.moved(c);
   }
   confirm(c: Col): void {
-    let id: string = CELLS[this.cur[c]];
+    let id: string = ALL[this.cur[c]];
     if (!unlocked(id, save.beaten)) { audio.sfx('ui_deny'); this.cells[this.cur[c]].classList.remove('no'); void this.cells[this.cur[c]].offsetWidth; this.cells[this.cur[c]].classList.add('no'); return; }
     if (id === 'random') { const open = CELLS.filter((x) => x !== 'random' && unlocked(x, save.beaten)); id = open[Math.floor(Math.random() * open.length)]; this.cur[c] = CELLS.indexOf(id as (typeof CELLS)[number]); audio.sfx('ui_perk'); }
     else audio.sfx('ui_select');

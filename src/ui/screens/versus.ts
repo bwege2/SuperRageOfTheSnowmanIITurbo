@@ -21,8 +21,9 @@ import { menuScreen } from './menu.ts';
 import { pauseScreen } from './pause.ts';
 import { onlineScreen } from './online.ts';
 import { award } from '../medals.ts';
-import { CELLS, kitStyle, unlocked } from '../../game/roster.ts';
-import { Grid } from './select.ts';
+import { CELLS, kitStyle, SECRET, unlocked } from '../../game/roster.ts';
+import { cellOf, Grid } from './select.ts';
+import { MATSCH, MATSCH_MIRROR } from '../../game/matsch.ts';
 import { CLIMATES, climateLabel, climateOpts } from '../../game/climate.ts';
 import { pickDef, type Pick } from '../../game/picks.ts';
 import { addRound, newReplay, simulate, type Replay } from '../../game/replay.ts';
@@ -39,7 +40,7 @@ const rnd = <X>(a: readonly X[]): X => a[Math.floor(Math.random() * a.length)];
 export const randomLoadout = (): Loadout => ({ armL: rnd(ARMS), armR: rnd(ARMS), head: rnd(HEADS), base: rnd(BASES), back: rnd(BACKS), hat: rnd(HATS) });
 
 export { pickDef, type Pick } from '../../game/picks.ts';
-export const roster = (): string[] => CELLS.filter((id) => id !== 'random' && unlocked(id, save.beaten));
+export const roster = (): string[] => [...CELLS, ...SECRET].filter((id) => id !== 'random' && unlocked(id, save.beaten));
 /** two people at one keyboard: the OK and back keys of both, player 2 with the second set */
 const keysOf2 = (): Child[] => {
   const two: Device = { kind: 'keys', map: save.settings.keys2 }, back = t(tr(' = back', ' = zurück'));
@@ -121,7 +122,7 @@ export async function versusSetup(cpu: boolean): Promise<Screen> {
   const pair = new Pair(mem.picks); await pair.build(); void audio.music('title');
   /** a side on the grid, or with its own snowman in the list of parts, or done */
   const inGrid = [true, true];
-  const changed = (c: 0 | 1) => { pair.touch(); if (!inGrid[c]) { G.cur[c] = Math.max(0, CELLS.indexOf(mem.picks[c].who as (typeof CELLS)[number])); G.draw(); } };
+  const changed = (c: 0 | 1) => { pair.touch(); if (!inGrid[c]) { G.cur[c] = cellOf(mem.picks[c].who); G.draw(); } };
   const P = [new Picker(0, mem.picks[0], () => changed(0), t(tr('PLAYER 1', 'SPIELER 1'))), new Picker(1, mem.picks[1], () => changed(1), cpu ? t(tr('COMPUTER', 'COMPUTER')) : t(tr('PLAYER 2', 'SPIELER 2')))] as const;
   const G: Grid = new Grid([mem.picks[0].who, mem.picks[1].who], cpu, cpu ? t(tr('Against the computer', 'Gegen den Computer')) : t(tr('Sofa duel', 'Sofa-Duell')), {
     hover: (c, id) => { if (mem.picks[c].who === id) return; mem.picks[c].who = id; P[c].draw(); pair.touch(); },
@@ -173,7 +174,7 @@ export async function duel(d: Duel): Promise<void> {
   await app.go(async () => {
     const defs: [FighterDef, FighterDef] = [pickDef(d.picks[0], 'P1'), pickDef(d.picks[1], 'P2')], st = STAGES[d.stage], o1 = d.picks[1].who, round = d.wins[0] + d.wins[1] + 1, info = (i: 0 | 1) => ({ name: pickNameT(d.picks[i], i), title: d.picks[i].who === 'own' ? '' : opponent(d.picks[i].who).title, wins: d.wins[i] }), voice = (i: 0 | 1) => (d.picks[i].who === 'own' ? 'snowman' : opponent(d.picks[i].who).voice);
     const m = await FightMode.create({
-      defs, info: [info(0), info(1)], stage: st[0], music: st[2], voices: [voice(0), voice(1)], intro: 'short', humans: d.cpu < 0 ? [0, 1] : [0], opts: climateOpts(CLIMATES[d.wx ?? 0] ?? 'forecast', st[0]), rounds: d.best, round: d.best > 1 ? round : 0,
+      defs, info: [info(0), info(1)], stage: st[0], music: st[2], voices: [voice(0), voice(1)], intro: 'short', quip: d.picks[0].who === MATSCH && o1 === MATSCH ? [1, MATSCH_MIRROR] : undefined, humans: d.cpu < 0 ? [0, 1] : [0], opts: climateOpts(CLIMATES[d.wx ?? 0] ?? 'forecast', st[0]), rounds: d.best, round: d.best > 1 ? round : 0,
       sources: () => [new Human(0, d.cpu < 0), d.cpu < 0 ? new Human(1, true) : new Cpu(1, d.cpu, o1 === 'own' ? STYLES.balanced : kitStyle(o1) ?? opponent(o1).style, Date.now() & 0xffff)],
       seed, prepare: (fm) => { fm.run.tape = [[], []]; },
       onEnd: (w, fm) => { if (fm.run.tape) { addRound(rec, seed, w, fm.run.tape[0], fm.run.tape[1]); if (import.meta.env.DEV && !simulate(rec, rec.rounds.length - 1).ok) console.warn('replay: the recorded round does not play back to the same world'); } roundOver(d, w); }, onPause: (fm) => app.push(pauseScreen(fm, { quit: tr('Back to the setup', 'Zurück zur Auswahl'), onQuit: () => void app.go(() => versusSetup(d.cpu >= 0)), defs, restart: () => void duel({ ...d, wins: [0, 0] }) })),
