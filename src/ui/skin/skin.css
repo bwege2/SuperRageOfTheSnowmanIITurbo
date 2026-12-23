@@ -577,3 +577,19 @@ html.is-touch, html.is-touch body { touch-action:pan-x pan-y; -webkit-text-size-
 .main .menu-small { gap:calc(var(--u)*.9); } .main .menu-small .btn { flex:1 1 auto; min-width:0; padding-left:calc(var(--u)*.9); padding-right:calc(var(--u)*.9); font-size:calc(var(--u)*2.05); }
 /* the badge of the trip entry sits like a sticker on its top left corner: the slanted right end would cut it off */
 .entry .trip-badge { left:calc(var(--u)*.2); right:auto; top:calc(var(--u)*.2); transform:rotate(-9deg); font-size:calc(var(--u)*1.55); z-index:2; }
+/* a phone held sideways (a low window, --u about 3.9 px on 844x390): the small lines of the menus would be 6 to 8 px, so
+   they get a readable minimum; a desktop window never matches, so its layout stays as it is */
+@media (max-height: 520px) {
+  .ftab { font-size:max(calc(var(--u)*1.85), 10px); } .ftab small { font-size:max(calc(var(--u)*1.5), 9px); }
+  .mv-list.mini .mv { font-size:max(calc(var(--u)*1.85), 9.5px); grid-template-columns:max-content 1fr 2.2em 3em; } .flyer-detail { gap:calc(var(--u)*.5); }
+  .mv-in .key.tcap, .rule p .key.tcap { font-size:max(.8em, 9.5px); }
+  .mv.head { font-size:max(calc(var(--u)*1.9), 9.5px); } .mv-l { font-size:max(.82em, 9.5px); } .mv-parts { font-size:max(calc(var(--u)*2.2), 10px); }
+  .vs-setup.has-grid .vs-opt .pl { font-size:max(calc(var(--u)*1.5), 9.5px); }
+  .sel-who, .sel-kind { font-size:max(calc(var(--u)*1.9), 9px); } .sel-line, .sel-mode, .sel-scheme { font-size:max(calc(var(--u)*2.05), 9.5px); } .sel-scheme-l { font-size:max(.8em, 9px); }
+  .opt-l small, .scheme-jokes, .bind-r.head { font-size:max(.72em, 10px); }
+  .entry small { font-size:max(calc(var(--u)*2), 10px); line-height:1.1; } .main .menu-small .btn { font-size:max(calc(var(--u)*2.05), 10px); }
+  .main .logo { max-width:calc(var(--u)*46); } .main .menu { gap:calc(var(--u)*.6); }
+  .entry .trip-badge { font-size:max(calc(var(--u)*1.55), 9px); }
+  .xt-r { font-size:max(calc(var(--u)*2.1), 10px); } .xt-tier { width:max(calc(var(--u)*15), 70px); }
+  .xt .panel h2 small { font-size:max(.45em, 11px); } .xt-price small { font-size:max(calc(var(--u)*2.3), 11px); }
+}
