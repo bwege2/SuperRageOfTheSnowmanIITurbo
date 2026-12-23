@@ -36,7 +36,9 @@ export async function tripJump(q: URLSearchParams): Promise<void> {
     case 'event': at('event'); if (q.has('event')) tp.stops[tp.at].event = q.get('event') as EventId; await j.next(); break;
     case 'boss': at('boss'); await j.next(); break;
     case 'rival': {
-      const foe = q.get('foe') ?? 'karen', boss = Object.values(PLACES).some((p) => p.boss === foe) && !q.has('tag');
+      const foe = q.get('foe') ?? 'karen', home = Object.values(PLACES).find((p) => p.boss === foe), boss = !!home && !q.has('tag');
+      // a boss waits at his own place: the plate and the stage say where
+      if (boss && home.id !== tp.places[tp.place]) { tp.places.push(home.id); tp.place = tp.places.length - 1; }
       const tag = (q.get('tag') ?? ({ steve: 'diversion', klaus: 'blockade' } as Record<string, StopTag>)[foe] ?? 'sev') as StopTag;
       tp.stops.splice(tp.at, 0, boss ? { kind: 'boss', foe } : { kind: 'fight', foe, stage: tag === 'diversion' ? 'market' : 'suburb', tag }); await j.next(); break;
     }
