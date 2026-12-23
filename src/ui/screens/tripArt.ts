@@ -90,7 +90,17 @@ ${[[30, 300, 150, 110, '#ff8a1e'], [190, 290, 130, 130, '#2f8fe8'], [40, 520, 12
 <g transform="translate(400 800)"><rect x="-50" y="-110" width="100" height="120" rx="16" fill="#c8f0ff" opacity=".8" ${o(7)}/><rect x="-56" y="-130" width="112" height="26" rx="6" fill="#ff8a1e" ${o(6)}/><path d="M-10 -80 L30 -20 L-10 -30 Z" fill="#ff8a1e" ${o(5)}/><text x="0" y="40" text-anchor="middle" font-family="Anton" font-size="30" fill="${INK}">{NOSE?|NASE?}</text></g>
 <path d="M0 860 H1600" ${o(8)}/>`);
 
-export const EVENT_ART: Record<EventId, string> = { shop, indulgence, icecream, heatwave, hitchhiker, suitcase };
+/** the airfield of the bonus stage: a sunny apron, a hangar for the rich, a windsock, a red carpet to nowhere */
+const airfield = svg(`<rect width="1600" height="900" fill="#9fd0f4"/>${burst(1180, 120, 24, '#b4dcf8', '#9fd0f4')}
+${[[260, 140, 1.1], [820, 80, 0.8]].map(([x, y, s], i) => `<g class="ta-drift" style="--i:${i}"><path transform="translate(${x} ${y}) scale(${s})" d="M-120 30 Q-120 -10 -80 -10 Q-70 -50 -20 -44 Q10 -80 60 -50 Q120 -50 120 0 Q140 30 100 30 Z" fill="#fff" ${o(7)}/></g>`).join('')}
+<path d="M0 560 H1600 V900 H0 Z" fill="#6f7580" ${o(8)}/><path d="M0 600 Q800 580 1600 640" fill="none" stroke="#f2c230" stroke-width="18"/><path d="M0 760 H1600" stroke="#f2c230" stroke-width="12" stroke-dasharray="60 40"/>
+<g transform="translate(1000 560)"><path d="M-330 0 V-170 Q0 -330 330 -170 V0 Z" fill="#b8c2cf" ${o(9)}/><rect x="-260" y="-150" width="520" height="150" fill="#22252e" ${o(7)}/>${[-200, -120, -40, 40, 120, 200].map((x) => `<path d="M${x} -150 V0" stroke="#3a3f4c" stroke-width="10"/>`).join('')}
+<rect x="-210" y="-232" width="420" height="52" fill="#1c2a4a" ${o(6)}/><text x="0" y="-194" text-anchor="middle" font-family="Anton" font-size="38" fill="#f2c230" textLength="380" lengthAdjust="spacingAndGlyphs">{EXECUTIVE HANGAR|EXECUTIVE HANGAR}</text></g>
+<g transform="translate(220 560)"><path d="M0 0 V-330" ${o(10)}/><g class="ta-bob" style="--i:2"><path d="M0 -320 L210 -300 L210 -250 L0 -250 Z" fill="#ff6a1a" ${o(7)}/>${[50, 130].map((x) => `<path d="M${x} -315 L${x + 40} -312 L${x + 40} -251 L${x} -251 Z" fill="#fff"/>`).join('')}<path d="M0 -320 L210 -300 L210 -250 L0 -250 Z" fill="none" ${o(7)}/></g></g>
+<path d="M560 900 L700 640 L780 640 L760 900 Z" fill="#c0182a" ${o(7)}/>${[[690, 660], [800, 660], [600, 860], [800, 860]].map(([x, y]) => `<path d="M${x} ${y} v-90" stroke="#d6a72c" stroke-width="12" stroke-linecap="round"/><circle cx="${x}" cy="${y - 92}" r="12" fill="#d6a72c" ${o(4)}/>`).join('')}
+${band(1180, 700, 340, 90, INK, 'VIP', '#d6a72c', -3)}`);
+
+export const EVENT_ART: Record<EventId, string> = { shop, indulgence, icecream, heatwave, hitchhiker, suitcase, airfield };
 
 // ------------------------------------------------------------------------------------------------ rival dialogues
 // The dialogue stands its two portraits left and right: the scene shows above their heads, between them under the VS

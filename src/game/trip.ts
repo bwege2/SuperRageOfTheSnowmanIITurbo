@@ -56,7 +56,7 @@ export const FOOT_COAL = 40, BAG_FREE = 6, BAG_FEE = 6;
 
 // ------------------------------------------------------------------------------------------------ state
 
-export type EventId = 'shop' | 'indulgence' | 'icecream' | 'heatwave' | 'hitchhiker' | 'suitcase';
+export type EventId = 'shop' | 'indulgence' | 'icecream' | 'heatwave' | 'hitchhiker' | 'suitcase' | 'airfield';
 export type StopTag = 'road' | 'blockade' | 'sev' | 'diversion' | 'icecream';
 export interface Stop {
   kind: 'fight' | 'boss' | 'event';
@@ -132,8 +132,10 @@ const usedFoes = (t: Trip): string[] => t.stops.filter((s) => s.foe).map((s) => 
 function nextEvent(t: Trip): EventId {
   const all: EventId[] = ['shop', 'indulgence', 'icecream', 'heatwave', 'hitchhiker', 'suitcase'];
   const free = all.filter((e) => t.seen.filter((x) => x === e).length < (e === 'shop' ? 2 : 1));
-  // the first card of a trip is always Ruprecht: the player should know there is a shop on the way
-  const e = !t.seen.length ? 'shop' : free.length ? pick(t, free) : 'shop';
+  // the first card of a trip is always Ruprecht: the player should know there is a shop on the way. The airfield (the
+  // bonus stage) comes at the second or the third place, once
+  const jet = t.seen.length > 0 && !t.seen.includes('airfield') && (t.seen.length >= 2 || roll(t) < 0.5);
+  const e = !t.seen.length ? 'shop' : jet ? 'airfield' : free.length ? pick(t, free) : 'shop';
   t.seen.push(e);
   return e;
 }
@@ -309,7 +311,7 @@ export function takePerk(t: Trip, p: Perk, save: Save): void {
 // ------------------------------------------------------------------------------------------------ events
 
 export interface Choice { id: string; label: T; sub?: T; coal?: number; perk?: string }
-export interface Outcome { text: T; coal?: number; days?: number; mass?: number; co2?: number; perk?: string; fight?: boolean }
+export interface Outcome { text: T; coal?: number; days?: number; mass?: number; co2?: number; perk?: string; fight?: boolean; /** the bonus stage comes next */ bonus?: boolean }
 /** Ruprecht's prices on the road: a little more than in the shop, he has to pay for petrol */
 export const PRICE = [35, 60, 95] as const;
 
@@ -337,6 +339,10 @@ export function choices(t: Trip, e: EventId): Choice[] {
       { id: 'leave', label: tr('Drive past', 'Vorbeifahren') },
     ];
     case 'suitcase': return [{ id: 'take', label: tr('Take it', 'Mitnehmen'), sub: tr('A present, and two kilos more luggage', 'Ein Geschenk, und zwei Kilo mehr Gepäck') }, { id: 'leave', label: tr('Not mine', 'Ist nicht meiner') }];
+    case 'airfield': return [
+      { id: 'smash', label: tr('Smash it', 'Zerlegen'), sub: tr('Bonus stage, 30 seconds. Coal for every dent, and one jet less in the air', 'Bonusrunde, 30 Sekunden. Kohle für jede Delle, und ein Jet weniger in der Luft') },
+      { id: 'leave', label: tr('Walk on', 'Weitergehen'), sub: tr('It is not your jet. It is not your planet either, apparently', 'Ist nicht dein Jet. Dein Planet ist es wohl auch nicht') },
+    ];
   }
 }
 /** Ruprecht's three wares at this stop, the same ones if the screen is opened again */
@@ -351,6 +357,7 @@ export function choose(t: Trip, e: EventId, c: Choice, save: Save): Outcome {
   if (!affordable(t, c)) return { text: tr('Not enough coal. Ruprecht does not do credit.', 'Nicht genug Kohle. Ruprecht gibt keinen Kredit.') };
   const pay = c.coal ?? 0; t.coal -= pay;
   const done = (o: Outcome): Outcome => { t.at++; return { coal: pay ? -pay : undefined, ...o }; };
+  if (c.id === 'leave' && e === 'airfield') return done({ text: tr('You walk on. Ten minutes later the jet takes off, empty, to pick up a dog from the hairdresser.', 'Du gehst weiter. Zehn Minuten später hebt der Jet ab, leer, um einen Hund vom Friseur abzuholen.') });
   if (c.id === 'leave') return done({ text: e === 'indulgence' ? tr('The salesman shrugs. "Your conscience, your planet."', 'Der Verkäufer zuckt mit den Schultern. „Ihr Gewissen, Ihr Planet.“') : e === 'hitchhiker' ? tr('He waves with a twig. It falls off.', 'Er winkt mit einem Zweig. Der fällt ab.') : tr('You walk on. Something is missing. Probably nothing.', 'Du gehst weiter. Irgendwas fehlt. Wahrscheinlich nichts.') });
   switch (e) {
     case 'shop': {
@@ -381,7 +388,15 @@ export function choose(t: Trip, e: EventId, c: Choice, save: Save): Outcome {
       const p = offers(t, 1)[0]; if (p) takePerk(t, p, save); t.bags += 2;
       return done({ perk: p?.id, text: tr('Inside: socks, a toothbrush and this. Heavy, though.', 'Darin: Socken, eine Zahnbürste und das hier. Schwer ist er aber.') });
     }
+    // the event is over before the stage is played: whoever leaves in the middle of it gets nothing, and nothing twice
+    case 'airfield': return done({ bonus: true, text: tr('You crack your knuckles. Snow does not crack, but it sounds good.', 'Du lässt die Knöchel knacken. Schnee knackt nicht, aber es klingt gut.') });
   }
+}
+/** after the bonus stage of the airfield: coal by the damage, and the real CO₂ of the trip goes down, one private jet fewer */
+export function airfieldReward(t: Trip, r: { coal: number; co2: number }): { coal: number; co2: number } {
+  const coal = Math.round(r.coal * coalMul(t)), before = t.co2;
+  t.coal += coal; t.co2 = Math.max(0, Math.round((t.co2 - r.co2) * 100) / 100);
+  return { coal, co2: Math.round((before - t.co2) * 100) / 100 };
 }
 
 // ------------------------------------------------------------------------------------------------ the end

@@ -13,6 +13,7 @@ import { cloneWorld, createWorld, hashWorld } from '../src/sim/world.ts';
 import { rosterChecks } from './rostertest.ts';
 import { schemeChecks } from './schemetest.ts';
 import { tripChecks } from './triptest.ts';
+import { bonusChecks } from './bonustest.ts';
 import { thawChecks } from './thawtest.ts';
 import { replayChecks } from './replaytest.ts';
 import { medalChecks } from './medaltest.ts';
@@ -229,6 +230,8 @@ rosterChecks(ok);
 schemeChecks(ok);
 // --------------------------------------------------------------------------- the trip north
 tripChecks(ok);
+// --------------------------------------------------------------------------- the bonus stage: a private jet on the airfield
+bonusChecks(ok);
 // --------------------------------------------------------------------------- thaw, kinds of snow, weather, Critical Mass (M3)
 thawChecks(ok);
 // --------------------------------------------------------------------------- replays (M7)

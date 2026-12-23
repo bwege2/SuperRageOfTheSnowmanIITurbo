@@ -84,6 +84,9 @@ const CARDS: Record<EventId, Card> = {
   suitcase: { name: tr('LOST PROPERTY', 'FUNDSACHE'), title: tr('A suitcase without a name tag', 'Ein Koffer ohne Namensschild'), c: '#5f6f99', bg: '#e1e6f2',
     text: tr('A suitcase lies by the road. The sticker says FRAGILE, in somebody\'s handwriting, with a smiley.', 'Am Straßenrand liegt ein Koffer. Auf dem Aufkleber steht ZERBRECHLICH, handgeschrieben, mit Smiley.'),
     pic: `<rect x="-120" y="-50" width="240" height="140" rx="18" fill="#ff8a1e" stroke="${INK}" stroke-width="8"/><path d="M-40 -50 V-80 H40 V-50" fill="none" stroke="${INK}" stroke-width="10"/><path d="M-60 -50 V90 M60 -50 V90" stroke="${INK}" stroke-width="6"/><g transform="rotate(-8)"><rect x="-56" y="-2" width="112" height="44" fill="#fff" stroke="${INK}" stroke-width="5"/><text x="0" y="28" text-anchor="middle" font-family="Anton" font-size="22" fill="#ff2a3d" textLength="100" lengthAdjust="spacingAndGlyphs">{FRAGILE :)|ZERBRECHLICH :)}</text></g>` },
+  airfield: { name: tr('AIRFIELD', 'FLUGPLATZ'), title: tr('A private jet, unattended', 'Ein Privatjet, unbeaufsichtigt'), c: '#d6a72c', bg: '#fff4d6',
+    text: tr('On the apron stands a private jet with a leaf painted on its tail. 100 % OFFSET, it says. The owner is in the lounge, the door is open, nobody is looking.', 'Auf dem Vorfeld steht ein Privatjet mit einem Blatt am Leitwerk. 100 % KOMPENSIERT steht drauf. Der Besitzer ist in der Lounge, die Tür ist offen, keiner guckt.'),
+    pic: `<ellipse cx="0" cy="92" rx="150" ry="12" fill="#000" opacity=".15"/><path d="M-150 30 Q-150 -6 -100 -10 L80 -14 L120 -76 L146 -76 L140 -8 Q156 6 140 26 L-80 44 Q-146 48 -150 30 Z" fill="#f6f7fb" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/><path d="M110 -66 Q132 -86 140 -60 Q124 -50 110 -66 Z" fill="#2f9e4f" stroke="${INK}" stroke-width="4"/><path d="M-126 14 L-96 -2 L-88 14 Z" fill="#1c2c4a" stroke="${INK}" stroke-width="4"/>${[-60, -30, 0, 30, 60].map((x) => `<circle cx="${x}" cy="8" r="7" fill="#7fb8f0" stroke="${INK}" stroke-width="4"/>`).join('')}<path d="M-90 30 L140 14" stroke="#1f8a45" stroke-width="7"/><path d="M-20 38 L40 84 L76 84 L36 34 Z" fill="#e8ecf2" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><ellipse cx="100" cy="-14" rx="34" ry="14" fill="#f6f7fb" stroke="${INK}" stroke-width="6"/><path d="M-80 44 V70 M60 36 V70" stroke="${INK}" stroke-width="6"/><circle cx="-80" cy="76" r="10" fill="${INK}"/><circle cx="60" cy="76" r="10" fill="${INK}"/><g transform="translate(-118 -70) rotate(-8)"><rect x="-40" y="-22" width="80" height="40" fill="#15161c" stroke="#d6a72c" stroke-width="5" rx="4"/><text x="0" y="10" text-anchor="middle" font-family="Anton" font-size="28" fill="#d6a72c">VIP</text></g>` },
 };
 const delta = (o: Outcome): HTMLElement[] => [
   o.coal ? span(o.coal < 0 ? 'bad' : '', `${o.coal > 0 ? '+' : ''}${o.coal} ${t(tr('coal', 'Kohle'))}`) : null,
@@ -92,9 +95,10 @@ const delta = (o: Outcome): HTMLElement[] => [
   o.co2 ? span('', `${o.co2} t CO₂ (${t(tr('on paper', 'auf dem Papier'))})`) : null,
   o.perk ? span('', `🎁 ${t(perkOf(o.perk).name)}`) : null,
   o.fight ? span('bad', t(tr('A fight!', 'Ein Kampf!'))) : null,
+  o.bonus ? span('', t(tr('Bonus stage!', 'Bonusrunde!'))) : null,
 ].filter((x): x is HTMLElement => !!x);
 
-export function eventScreen(trip: Trip, e: EventId, done: () => void, pause: () => void): Screen {
+export function eventScreen(trip: Trip, e: EventId, done: (o: Outcome | null) => void, pause: () => void): Screen {
   const c = CARDS[e], side = div('tev-side'), purse = div('tev-purse');
   const paint = () => put(purse, span('', h('i', { class: 'ic', html: icon('coal') }), String(trip.coal)), span('', h('i', { class: 'ic', html: icon('heal') }), `${Math.round(trip.mass * 100)} %`), span('', h('i', { class: 'ic', html: icon('sack') }), `${trip.perks.length + trip.bags} kg`), span('', `☀ ${daysLeft(trip)}`));
   let gone = false;
@@ -111,7 +115,7 @@ export function eventScreen(trip: Trip, e: EventId, done: () => void, pause: () 
     audio.sfx(x.coal ? 'cash_register' : x.id === 'leave' ? 'ui_back' : 'ui_perk');
     if (o.fight) setTimeout(() => audio.sfx('airhorn', { gain: 0.5 }), 400);
     paint();
-    const btn = h('button', { class: 'btn big is-first', click: () => { audio.sfx('ui_start'); done(); } }, t(tr('Go on', 'Weiter')));
+    const btn = h('button', { class: 'btn big is-first', click: () => { audio.sfx('ui_start'); done(o); } }, t(o.bonus ? tr('To the jet', 'Zum Jet') : tr('Go on', 'Weiter')));
     put(side, purse, div('tev-out', t(o.text), div('tev-deltas', ...delta(o))), btn);
     app.focus.attach(s.el, btn);
   };

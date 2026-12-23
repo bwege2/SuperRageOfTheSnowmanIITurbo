@@ -8,7 +8,7 @@ import type { Perk } from '../game/perks.ts';
 import type { Run } from '../game/run.ts';
 import { CELLS, unlocked } from '../game/roster.ts';
 import { persist, save } from '../game/save.ts';
-import { canContinue, fightPlan, lost, newTrip, offers, options, placeNow, playerDef, rewards, settle, startRage, stopNow, takePerk, travel, won, type FightPlan, type Leg, type Option, type StopTag, type Trip } from '../game/trip.ts';
+import { airfieldReward, canContinue, fightPlan, lost, newTrip, offers, options, placeNow, playerDef, rewards, settle, startRage, stopNow, takePerk, travel, won, type FightPlan, type Leg, type Option, type StopTag, type Trip } from '../game/trip.ts';
 import type { World } from '../sim/types.ts';
 import { perkIcons } from './arena.ts';
 import { app } from './app.ts';
@@ -54,7 +54,7 @@ export class Journey {
     if (t0.done) return this.over();
     const s = stopNow(t0);
     if (!s) return app.go(() => this.map('choose'));
-    if (s.kind === 'event') return app.go(() => { app.setMode(null); void audio.music(s.event === 'shop' ? 'ruprecht' : 'shop', 0.4); return eventScreen(t0, s.event!, () => { this.keep(); void this.next(); }, () => this.pause()); });
+    if (s.kind === 'event') return app.go(() => { app.setMode(null); void audio.music(s.event === 'shop' ? 'ruprecht' : 'shop', 0.4); return eventScreen(t0, s.event!, (o) => { this.keep(); void (o?.bonus ? this.bonus() : this.next()); }, () => this.pause()); });
     const plan = fightPlan(t0);
     // a foe met just before (a continue, a challenger in between) only says the last word again
     const again = this.met === plan.foe;
@@ -94,6 +94,24 @@ export class Journey {
         onPause: (fm) => app.push(pauseScreen(fm, { quit: tr('Save and quit', 'Speichern und beenden'), onQuit: () => { this.keep(); void app.go(() => menuScreen()); }, defs: fm.o.defs })),
       });
       return m.screen;
+    });
+  }
+  /** the airfield: the bonus stage with the traveller, his presents and his Rage (the jet does not hit back, so the mass
+   *  is full: a time-up is never lost on points). It pays coal and takes CO₂ off the trip; the event is already over,
+   *  so whoever leaves in the middle simply walks on */
+  private async bonus(): Promise<void> {
+    const tr0 = this.trip, place = placeNow(tr0), a = playerDef(save, tr0);
+    const { bonusStage } = await import('./bonus.ts');
+    await bonusStage({
+      def: a, voice: tr0.who === 'own' ? 'snowman' : opponent(tr0.who).voice, start: { rage: startRage(tr0) }, seed: tr0.seed + tr0.place * 31,
+      info: { name: tr0.who === 'own' ? tr('YOU', 'DU') : opponent(tr0.who).name, title: tr0.who === 'own' ? tr('On the way north', 'Auf dem Weg nach Norden') : opponent(tr0.who).title, perks: perkIcons(tr0.perks) },
+      tag: ((day) => () => `${t(tr('AIRFIELD', 'FLUGPLATZ'))} · ${t(place.name)} · ${dateOf(day)}`)(tr0.day),
+      reward: (r) => {
+        const got = airfieldReward(tr0, r); this.keep();
+        return { lines: [[tr('Coal', 'Kohle'), `+${got.coal}`], [tr('CO₂ of the trip', 'CO₂ der Reise'), got.co2 > 0 ? `−${got.co2.toFixed(2)} t` : t(tr('was zero already', 'war schon null'))]] };
+      },
+      done: () => { this.keep(); void this.next(); },
+      quit: tr('Walk on', 'Weitergehen'),
     });
   }
   /** a second player wants in: the banner, the challenger picks somebody, one round, then this fight from the start */
