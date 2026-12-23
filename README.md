@@ -23,7 +23,8 @@ whoever dashes through it first gets it. Now the floor melts too.
   - **Harald the Easter Bunny:** steals your nose.
 - **The trip north.** Thirty days until spring and a map to cross. Travel by plane, train or on foot; the CO₂ meter makes
   later fights warmer. On the way there are events (indulgence trade, ice-cream parlour, heat wave, rail replacement bus),
-  rivals and win quotes. Every traveller gets an ending, and "Here comes a new challenger" can interrupt at any time.
+  rivals with a dialogue of their own for every traveller, and win quotes. Every traveller gets an ending, and "Here comes a
+  new challenger" can interrupt at any time.
 - **Thaw.**
   - The stage melts during the round, from snow to slush to grass.
   - There are five kinds of snow. Do not pick up the yellow one.
@@ -37,6 +38,8 @@ whoever dashes through it first gets it. Now the floor melts too.
   - Replays that can be copied as text.
   - Ranks from Slush to Permafrost, and Permafrost thaws every month.
   - The lobby is an Easter market with a cabinet of part 1.
+- **For new players:** one-time hint cards in the fight that show the real buttons, tips on the waiting screens and a
+  Critical Mass lesson in the combo school. 18 new trophies.
 - **What every sequel has:** a cold open "Previously, on Rage of the Snowman", an attract mode, and a weather report
   instead of a commentator. There are also patch notes, a season pass that contains spring, and a switch called
   Remastered that changes nothing.
