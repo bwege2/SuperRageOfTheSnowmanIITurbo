@@ -93,6 +93,8 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
       },
     });
     m.hud.sides[1].portrait.innerHTML = JET_ICON; m.hud.extra.append(box, call, title);
+    // the scene frees only what it built itself: the jet's meshes, materials and canvas textures go with the stage
+    const dispose = m.dispose.bind(m); m.dispose = () => { dispose(); jet.dispose(); };
     audio.sfx('jet_flyby', { gain: 0.7 }); setTimeout(() => audio.sfx('stamp'), 250);
     // a key while the owner talks: straight to the tally
     const nav0 = m.screen.nav!; m.screen.nav = (n) => { if (said && clock - saidAt > 0.8 && !tallied) { tally(); return true; } return nav0(n); };
