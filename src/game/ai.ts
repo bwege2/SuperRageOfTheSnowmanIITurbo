@@ -505,11 +505,12 @@ export class Cpu {
     // a full bar: the level 3 of the roster falls on whoever stands still on the floor; the one from the sky only eagerly from strong players
     if (me.rage >= RAGE_MAX && me.mute === 0 && op.y <= 0 && op.state !== 'attack' && op.state !== 'dashF' && dist < 3.6 && this.chance((0.03 + 0.06 * lv) * (d.moves.rage3?.hits.length ? 1 : lerp(0.7, 2.5, lv * lv)))) return this.start(me, d, ['rage3']);
     switch (d.kit) {
-      // keep them out: scream or roll away, call the manager when they come
+      // keep them out: scream or roll away, call the manager when they come. The voucher only when he cannot block it: in
+      // the open it is a light blow with 22 frames to recover
       case 'karen':
         if (dist < 1.35 && this.chance(0.3)) return this.chance(0.45) && safe ? this.start(me, d, ['spN']) : this.go(B | IN.DASH, 2);
         if (dist > 1.5 && dist < 3.2 && this.can(w, me, d, 'spF') && this.chance(0.2)) return this.start(me, d, ['spF']);
-        if (dist < 1.2 && op.frost > 2000 && this.chance(0.2)) return this.start(me, d, ['spD']);
+        if (dist < 1.2 && op.frost > 2000 && this.recovery(op, od) > 12 && this.chance(0.5)) return this.start(me, d, ['spD']);
         break;
       // the chart decides: high, go in and pump; low, hold and wait. The rug pull crashes his own price: best when it is
       // at the bottom anyway
