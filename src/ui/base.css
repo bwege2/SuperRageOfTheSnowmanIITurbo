@@ -35,6 +35,8 @@ small { font-size:.72em; opacity:.8; } em { font-style:italic; }
 .fps { position:fixed; left:6px; bottom:4px; font:12px monospace; color:#fff; background:#0009; padding:2px 6px; z-index:30; display:none; } .fps.on { display:block; }
 .toasts { position:absolute; right:2%; top:22%; display:flex; flex-direction:column; gap:calc(var(--u)*1); align-items:flex-end; z-index:8; pointer-events:none; } .toast { display:flex; gap:calc(var(--u)*1.4); align-items:center; background:var(--coal); border:calc(var(--u)*.35) solid var(--gold); padding:calc(var(--u)*1) calc(var(--u)*2); animation:toast 5.2s both; } .toast-t { display:flex; flex-direction:column; } .toast b { color:var(--gold); }
 @keyframes toast { 0% { transform:translateX(120%); } 7%, 90% { transform:none; } 100% { transform:translateX(120%); } }
+/* the presents after a fight: the trophies of that fight stay above the cards instead of on the third one */
+.ui:has(.scr.perk:not(.is-under):not(.bye)) .toasts { top:2%; }
 
 /* title and menus */
 .title { display:flex; flex-direction:column; align-items:center; cursor:pointer; } .title .logo { width:53%; margin-top:calc(var(--u)*5); } .logo svg { width:100%; height:auto; display:block; } .title.bye { animation:bye .5s both; } @keyframes bye { to { opacity:0; transform:scale(1.25); } }
