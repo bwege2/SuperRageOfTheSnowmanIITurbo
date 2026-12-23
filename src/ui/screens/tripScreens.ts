@@ -185,6 +185,9 @@ export function continueScreen(trip: Trip, foe: string, photo: HTMLCanvasElement
       div('twq-cont', h('h1', null, t(tr('CONTINUE?', 'WEITER?'))), count, h('p', null, t(tr(`Three days in a health spa: ${dateOf(trip.day)} → ${dateOf(trip.day + CONTINUE_DAYS)}`, `Drei Tage Kur: ${dateOf(trip.day)} → ${dateOf(trip.day + CONTINUE_DAYS)}`))), div('row', yesB, noB)),
       div('twq-say', `"${t(pickOne(o.win))}"`), div('twq-scan')),
     first: yesB, back: () => end(() => { audio.sfx('ui_back'); no(); }),
+    // as at the arcade: a confirm continues, Escape or the end of the countdown gives up; hands still hammering from the
+    // fight (a direction, then an attack that confirms) must not walk over to "No" and end the whole trip
+    nav: (k) => k === 'left' || k === 'right' || k === 'up' || k === 'down',
     frame: (dt) => { if (gone) return; const before = Math.floor(n); n -= dt * 0.8; const now = Math.floor(n); if (now !== before) { audio.sfx('ui_tick'); count.textContent = String(Math.max(0, now)); count.animate([{ transform: 'scale(1.4)' }, { transform: 'none' }], { duration: 200 }); } if (n <= 0) end(() => { audio.sfx('sad_trombone'); no(); }); },
     shown: () => audio.announce('you_lose', 0.1),
   };
