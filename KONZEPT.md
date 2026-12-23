@@ -161,7 +161,9 @@ Höchstens zwei Helfer arbeiten gleichzeitig, jeder an eigenen Dateien.
 | 3 | Nacht | M4 Die Reise nach Norden ✔ | M7 Replays, Ränge, Osterstand-Lobby, Zuschauen ✔; Skihalle und Tiefkühllager ✔ |
 | 4 | Nacht | Vorspann „Was bisher geschah“ und Demo-Modus am Titelbild ✔ | Testlauf wie ein neuer Spieler mit Fehlerjagd ✔ |
 | 5 | Nacht | Computer-KI nutzt Kritische Masse und die eigenen Systeme; eigene Bilder für Reise-Ereignisse und Enden ✔ | itch-Seite: Text, Titelbild, Bildschirmfotos ✔ |
-| 6 | Nacht/Morgen | Trophäen für Teil 2, Vogelgezwitscher und VHS-Geräusche, Bild für den Schienenersatzverkehr | Zweite Korrekturrunde: Reisekarte, Sprachwechsel im Kampf, Laptop-Tasten für Spieler 2, Farben im Spiegelduell |
+| 6 | Nacht | Trophäen für Teil 2, Vogelgezwitscher und VHS-Geräusche, Bild für den Schienenersatzverkehr ✔ | Zweite Korrekturrunde: Reisekarte, Sprachwechsel im Kampf, Laptop-Tasten für Spieler 2, Farben im Spiegelduell ✔ |
+| 7 | Nacht | Tipps für neue Spieler im Kampf, Lektion „Kritische Masse“ ✔; eigene Dialoge für jedes Paar aus Boss und Reisendem ✔ | Werbefilm-Trailer, auf den Takt gebaut, wartet auf die Musik ✔ |
+| 8 | Nacht/Morgen | Zweiter Testlauf auf dem fertig gebauten Spiel | |
 | – | Vormittag | Feinschliff, Bilder für die itch-Seite | |
 
 Schon dazwischen erledigt:
