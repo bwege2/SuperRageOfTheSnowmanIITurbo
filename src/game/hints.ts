@@ -43,7 +43,7 @@ export const HINTS = {
   muted: { tag: tr('MUTED', 'STUMM'), name: tr('Reported', 'Gemeldet'), line: tr('No specials for five seconds. Your appeal will be processed in six to eight weeks.', 'Fünf Sekunden keine Spezialangriffe. Dein Einspruch wird in sechs bis acht Wochen bearbeitet.') },
   glue: { keys: '{U}', name: tr('Glued', 'Festgeklebt'), line: tr('His puddle holds you for a second. Jump over the next one. He calls it solidarity.', 'Seine Pfütze hält dich eine Sekunde fest. Spring über die nächste. Er nennt das Solidarität.') },
   co2: { tag: tr('CO₂', 'CO₂'), name: tr('Warm start', 'Warmer Start'), line: tr('Your flights warm every later fight: the floor starts thawed and thaws faster. Above 1.5 tonnes the air melts you too.', 'Deine Flüge wärmen jeden späteren Kampf: Der Boden ist angetaut und taut schneller. Ab 1,5 Tonnen schmilzt dich auch die Luft.') },
-  scheme: { keys: '{TAUNT}', name: tr('Too many buttons?', 'Zu viele Tasten?'), line: tr('On the select screen this switches the controls: Modern, or Snowman with one button. No shame. Some shame.', 'Auf der Auswahl wechselt das die Steuerung: Modern, oder Schneemann mit einer Taste. Keine Schande. Etwas Schande.') },
+  scheme: { keys: '{TAUNT}', name: tr('Too many buttons?', 'Zu viele Tasten?'), line: tr('On the select screen this switches the controls, on a trip the options do: Modern, or Snowman with one button. No shame. Some shame.', 'Auf der Auswahl wechselt das die Steuerung, unterwegs das Optionsmenü: Modern, oder Schneemann mit einer Taste. Keine Schande. Etwas Schande.') },
 } satisfies Record<string, Hint>;
 export type HintId = keyof typeof HINTS;
 const PICKED: Partial<Record<SnowKind, HintId>> = { powder: 'powder', fake: 'fake' };
