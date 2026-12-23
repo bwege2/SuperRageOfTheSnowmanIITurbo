@@ -65,8 +65,9 @@ export class Journey {
     if (slushDue(t0)) { slushIn(t0); this.keep(); s = stopNow(t0)!; }
     if (s.tag === 'slush' && !this.dripped) { this.dripped = true; return app.go(() => { app.setMode(null); return slushBanner(() => void this.next()); }); }
     const plan = fightPlan(t0);
-    // a foe met just before (a continue, a challenger in between) only says the last word again
-    const again = this.met === plan.foe;
+    // a foe met just before (a continue, a challenger in between) only says the last word again; so does Steve on the
+    // second and every later diversion of a trip (Karen on the bus has lines for meeting again, he has one talk)
+    const again = this.met === plan.foe || (s.tag === 'diversion' && t0.legs.filter((l) => l.news.some((n) => n.id === 'diversion')).length > 1);
     if (plan.boss || plan.rival) return app.go(() => { app.setMode(null); void audio.music(plan.boss ? 'boss' : 'market', 0.3); return dialogueScreen(t0, plan.foe, plan.boss, s.tag ? t(TAGS[s.tag]) : null, () => { this.met = plan.foe; void this.fight(plan); }, again); });
     return this.fight(plan);
   }
