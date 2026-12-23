@@ -103,13 +103,17 @@
 .perks u { background:var(--ink); color:var(--gold); font-weight:800; line-height:1.1; right:calc(var(--u)*-.3); bottom:calc(var(--u)*-.3); }
 
 /* ------------------------------------------------------------------------------------------ HUD: clock */
-.clock { top:calc(var(--u)*1.3); }
+/* the place tag always goes under the timer: as two inline boxes they would stand side by side in a wide window and push
+   the timer off the middle */
+.clock { top:calc(var(--u)*1.3); display:flex; flex-direction:column; align-items:center; }
 .timer { position:relative; z-index:0; display:inline-block; min-width:calc(var(--u)*11.6); padding:calc(var(--u)*.55) calc(var(--u)*1.4) calc(var(--u)*.25); font-size:calc(var(--u)*7.6); text-shadow:none; color:#fff; letter-spacing:.02em; }
 .timer::before { content:""; position:absolute; inset:calc(var(--u)*-.4) calc(var(--u)*-.75); z-index:-2; background:#fff; clip-path:polygon(13% 0,87% 0,100% 100%,0 100%); }
 .timer::after { content:""; position:absolute; inset:0; z-index:-1; background:var(--dots-w) 0 0/calc(var(--u)*.9) calc(var(--u)*.9), var(--ink); clip-path:polygon(14% 0,86% 0,100% 100%,0 100%); }
 .timer.late { color:#fff; animation:rs-beat 1s infinite; } .timer.late::after { background:var(--dots) 0 0/calc(var(--u)*.9) calc(var(--u)*.9), var(--flyer); }
 @keyframes rs-beat { 0% { transform:scale(1.16); } 30% { transform:none; } }
-.clock-tag { display:inline-block; margin-top:calc(var(--u)*.75); background:var(--ink); padding:.12em 1em .08em; transform:skewX(-12deg); font-weight:800; font-size:calc(var(--u)*1.65); letter-spacing:.08em; text-transform:uppercase; text-shadow:none; }
+.clock-tag { display:block; margin-top:calc(var(--u)*.6); background:var(--ink); padding:.12em 1em .08em; transform:skewX(-12deg); font-weight:800; font-size:calc(var(--u)*1.65); letter-spacing:.08em; text-transform:uppercase; text-shadow:none; }
+/* with a tag under the clock the thermometer moves down a little (on touch screens it hangs under the pause button anyway) */
+html:not(.is-touch) .hud:has(.clock-tag) .thaw-hud { top:calc(var(--u)*13.2); }
 
 /* ------------------------------------------------------------------------------------------ HUD: combo, call-outs */
 .side .combo { top:29%; left:1%; text-shadow:none; transform:rotate(-5deg); transform-origin:0 50%; }
