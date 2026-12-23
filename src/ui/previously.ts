@@ -329,7 +329,8 @@ class Reel implements Mode {
   private rewind(): void { if (this.play < 0 && !this.whirring) { this.whirring = true; this.whirr(true); } this.vhsEl.classList.add('on'); const h = '<div class="pv-fill pv-blue"></div>'; if (this.shown !== h) { this.shown = h; this.over.innerHTML = h; } this.paintOsd(this.cuts[0], 0); }
 
   // ---------------------------------------------------------------------------------------------- the end
-  skip(): void { if (this.T < 0 && this.rew < 0.3) return; if (this.T >= 0 && this.T < 0.4) return; audio.sfx('ui_select', { gain: 0.6 }); this.finish(); }
+  // a key reaches both the key listener and the menu navigation: one click, not two at once
+  skip(): void { if (this.ended) return; if (this.T < 0 && this.rew < 0.3) return; if (this.T >= 0 && this.T < 0.4) return; audio.sfx('ui_select', { gain: 0.6 }); this.finish(); }
   finish(): void {
     if (this.ended) return; this.ended = true; markSeen(); audio.muffle(0);
     // a screen change that is still under way would swallow the next one
