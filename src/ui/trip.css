@@ -310,3 +310,12 @@
 .tm-choose .tm-card-n { font-size:calc(var(--u)*3.4); }
 .tm-choose .tm-card-k { font-size:calc(var(--u)*1.8); } .tm-choose .tm-card-k b { font-size:calc(var(--u)*2.7); }
 .tm-choose .tm-card-l, .tm-choose .tm-card-a { font-size:calc(var(--u)*1.8); line-height:1.1; }
+/* a phone (a low window): the travel cards drop their pictures and the arrival date (the days are on the card, the date
+   on the calendar) and give the room to text of a readable size, so that four cards are no taller than before and the
+   map need not step back further (map.ts measures them) */
+@media (max-height: 520px) {
+  .tm-choose .tm-card-pic, .tm-choose .tm-card-a { display:none; }
+  .tm-choose .tm-card { padding-left:calc(var(--u)*1.4); }
+  .tm-choose .tm-card-k, .tm-choose .tm-card-l { font-size:max(calc(var(--u)*1.8), 10px); }
+  .tm-choose .tm-card-k b { font-size:max(calc(var(--u)*2.7), 12px); }
+}
