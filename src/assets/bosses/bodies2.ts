@@ -131,14 +131,21 @@ export const sun: BossDef = (b) => ({
     });
     // ---- flames instead of legs: three layers that turn against each other
     const legs = new THREE.Group(); inner(k, 'base').add(legs); upright(k, legs);
-    const swirl = (mul: number, top: number, hot: number, mid2: number, low: number, pw: number, add: boolean): THREE.Mesh => {
+    // the mirror match: side two burns as a cool blue-white sun. The usual alternate colours keep the orange of the carrot,
+    // which is the orange of this whole body, so the body paints its flames, skin and glow itself (setAlt below)
+    const recol: { a: THREE.BufferAttribute; warm: Float32Array; cool: Float32Array }[] = [];
+    const swirl = (mul: number, top: number, warm: [number, number, number], cool: [number, number, number], pw: number, add: boolean): THREE.Mesh => {
       const pr: [number, number][] = [[0.0, -0.38], [0.05, -0.36], [0.13, -0.24], [0.24, -0.06], [0.33, 0.12], [0.34, 0.26], [0.28, top]], g = warp(lathe(pr, 36), (p) => { const a = Math.atan2(p.z, p.x), r = Math.hypot(p.x, p.z) * mul, tw = (p.y + 0.38) * 3.6, w = 1 + 0.22 * Math.sin(a * 3 + tw * 3) + 0.1 * Math.sin(a * 7 - tw * 4); p.x = Math.cos(a + tw) * r * w; p.z = Math.sin(a + tw) * r * w; if (p.y > 0.2) p.y += 0.05 * Math.sin(a * 5); });
-      const col = new Float32Array(g.attributes.position.count * 3), A = new THREE.Color(hot), B = new THREE.Color(mid2), C = new THREE.Color(low), c = new THREE.Color();
-      for (let i = 0; i < col.length / 3; i++) { const t = sstep(-0.38, 0.35, g.attributes.position.getY(i)); c.copy(C).lerp(B, Math.min(1, t * 2)).lerp(A, Math.max(0, t * 2 - 1)); col.set([c.r * pw, c.g * pw, c.b * pw], i * 3); }
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: add, opacity: add ? 0.55 : 1, depthWrite: !add, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }); m.toneMapped = false; return b.mesh(legs, g, m);
+      const grad = ([hot, mid2, low]: [number, number, number]): Float32Array => {
+        const col = new Float32Array(g.attributes.position.count * 3), A = new THREE.Color(hot), B = new THREE.Color(mid2), C = new THREE.Color(low), c = new THREE.Color();
+        for (let i = 0; i < col.length / 3; i++) { const t = sstep(-0.38, 0.35, g.attributes.position.getY(i)); c.copy(C).lerp(B, Math.min(1, t * 2)).lerp(A, Math.max(0, t * 2 - 1)); col.set([c.r * pw, c.g * pw, c.b * pw], i * 3); }
+        return col;
+      };
+      const w = grad(warm), attr = new THREE.BufferAttribute(w.slice(), 3); g.setAttribute('color', attr); recol.push({ a: attr, warm: w, cool: grad(cool) });
+      const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: add, opacity: add ? 0.55 : 1, depthWrite: !add, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }); m.toneMapped = false;
+      const mesh = b.mesh(legs, g, m); mesh.userData.ownAlt = true; return mesh;
     };
-    const s1 = swirl(0.62, 0.4, 0xfff0a0, 0xffc02a, 0xff7a10, 1.7, false), s2 = swirl(0.95, 0.38, 0xffb020, 0xff7010, 0xff3005, 1.15, true), s3 = swirl(1.18, 0.33, 0xff7010, 0xff3a08, 0xc01004, 0.9, true);
+    const s1 = swirl(0.62, 0.4, [0xfff0a0, 0xffc02a, 0xff7a10], [0xf4fbff, 0x9ad8ff, 0x3a86ff], 1.7, false), s2 = swirl(0.95, 0.38, [0xffb020, 0xff7010, 0xff3005], [0x8fd0ff, 0x3f8cff, 0x2a4dff], 1.15, true), s3 = swirl(1.18, 0.33, [0xff7010, 0xff3a08, 0xc01004], [0x3f8cff, 0x2f52ff, 0x1a1fb0], 0.9, true);
     // ---- torso: muscles and an open Hawaiian shirt
     const pec = (s: number) => on(tr(blob(0.2, 3), 0, 0, 0, 0, 0, 0, 1.02, 0.8, 0.5), mid, s * 25, 18, -0.03, s * -8), abs = [0, 1, 2].flatMap((r) => [1, -1].map((s) => on(tr(blob(0.07, 2), 0, 0, 0, 0, 0, 0, 1.15, 0.78, 0.55), mid, s * 10.5, -12 - r * 18, -0.004)));
     k.addSnow('mid', [pec(1), pec(-1), ...abs]);
@@ -155,11 +162,15 @@ export const sun: BossDef = (b) => ({
     const eco = k.add('mid', [on(card(0.2, 0.078, [260, 340, 244, 90]), mid, 34, 24, 0.11, -6)], { map: tex, double: true }); eco.visible = false;
     // ---- head: corona and sunglasses
     const flameGeo = tr(warp(new THREE.ConeGeometry(0.066, 0.3, 7, 5), (p) => { const t = (p.y + 0.15) / 0.3; p.x += 0.045 * Math.sin(t * 4.2) * t; p.z *= 0.62; }), 0, 0.12, 0), fc = new Float32Array(flameGeo.attributes.position.count * 3);
-    for (let i = 0; i < fc.length / 3; i++) { const t = sstep(-0.03, 0.25, flameGeo.attributes.position.getY(i)), c = new THREE.Color(0xffd23a).lerp(new THREE.Color(0xff3a08), t); fc.set([c.r * lerp(1.9, 1.3, t), c.g * lerp(1.9, 1.2, t), c.b], i * 3); }
-    flameGeo.setAttribute('color', new THREE.BufferAttribute(fc, 3));
+    const fcCool = new Float32Array(fc.length);
+    for (let i = 0; i < fc.length / 3; i++) {
+      const t = sstep(-0.03, 0.25, flameGeo.attributes.position.getY(i)), c = new THREE.Color(0xffd23a).lerp(new THREE.Color(0xff3a08), t), d = new THREE.Color(0xeef8ff).lerp(new THREE.Color(0x3a78ff), t);
+      fc.set([c.r * lerp(1.9, 1.3, t), c.g * lerp(1.9, 1.2, t), c.b], i * 3); fcCool.set([d.r * lerp(1.5, 1, t), d.g * lerp(1.7, 1.2, t), d.b * lerp(1.9, 1.3, t)], i * 3);
+    }
+    const fcAttr = new THREE.BufferAttribute(fc.slice(), 3); flameGeo.setAttribute('color', fcAttr); recol.push({ a: fcAttr, warm: fc, cool: fcCool });
     const spikes: { q: THREE.Quaternion; p: THREE.Vector3; l: number; f: number }[] = [], Y = new THREE.Vector3(0, 1, 0), N = 46;
     for (let i = 0; i < N; i++) { const y = 1 - ((i + 0.5) / N) * 1.72, a = i * 2.39996, r = Math.sqrt(Math.max(0, 1 - y * y)); V.set(Math.cos(a) * r, y, Math.sin(a) * r); if (V.x > 0.5 && y < 0.82) continue; spikes.push({ q: new THREE.Quaternion().setFromUnitVectors(Y, V), p: V.clone().multiplyScalar(hr * 0.97), l: 0.75 + 0.5 * ((i * 0.618) % 1), f: i * 1.7 }); }
-    const fm = new THREE.MeshBasicMaterial({ vertexColors: true }); fm.toneMapped = false; const corona = b.own(new THREE.InstancedMesh(b.own(flameGeo), b.own(fm), spikes.length)); corona.frustumCulled = false; inner(k, 'head').add(corona);
+    const fm = new THREE.MeshBasicMaterial({ vertexColors: true }); fm.toneMapped = false; const corona = b.own(new THREE.InstancedMesh(b.own(flameGeo), b.own(fm), spikes.length)); corona.frustumCulled = false; corona.userData.ownAlt = true; inner(k, 'head').add(corona);
     const glass = { rough: 0.34, metal: 0 }, gl: G[] = [], lens = (m: number) => { const l = new THREE.Shape(); l.moveTo(-0.085 * m, 0.046); l.lineTo(0.085 * m, 0.05); l.bezierCurveTo(0.1 * m, -0.02, 0.06 * m, -0.07, 0, -0.07); l.bezierCurveTo(-0.06 * m, -0.07, -0.09 * m, -0.02, -0.085 * m, 0.046); return l; };
     for (const s of [1, -1]) { gl.push(tint(paint(on(slab(lens(-s), 0.02, 0.007), hr, s * 25, 9, 0.052), 0x0a0a12, glass), (_x, y, _z, c) => { c.lerp(new THREE.Color(0x5a1a7a), sstep(0.1, 0.0, y)); }), paint(limb([[0.23, 0.095, s * 0.2], [0.1, 0.1, s * 0.315], [-0.08, 0.07, s * 0.33]], [0.012, 0.013, 0.01], { radial: 6 }), 0x0a0a12, glass)); }
     gl.push(paint(limb([[0.345, 0.085, 0.05], [0.365, 0.092, 0], [0.345, 0.085, -0.05]], 0.011, { radial: 6 }), 0x0a0a12, glass));
@@ -167,14 +178,15 @@ export const sun: BossDef = (b) => ({
     k.add('head', gl, { shadow: false });
     // ---- phases, greenwashing, flicker
     b.after((m) => { const seen = new Set<THREE.Material>(); for (const s of ['base', 'mid', 'head'] as const) { const x = (m[s].children[0].children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial; if (!seen.has(x)) { seen.add(x); skin.push(x); } } });
-    let heat = 1, want = 1, green = 0, greenWant = 0; const data = k.body.root.userData as Data, hot = new THREE.Color(), eco2 = new THREE.Color(0x17c24a), M = new THREE.Matrix4(), S = new THREE.Vector3();
+    let heat = 1, want = 1, green = 0, greenWant = 0, alt = false; const data = k.body.root.userData as Data, hot = new THREE.Color(), eco2 = new THREE.Color(0x17c24a), M = new THREE.Matrix4(), S = new THREE.Vector3();
+    data.coolAlt = true; data.setAlt = (on: boolean) => { alt = on; for (const r of recol) { (r.a.array as Float32Array).set(on ? r.cool : r.warm); r.a.needsUpdate = true; } skin.forEach((m) => m.color.setHex(on ? 0xd2ecff : 0xffa51f)); };
     data.setPhase = (n: number) => { want = n; meters.forEach((m, i) => { m.visible = i === Math.min(2, Math.max(0, Math.round(n) - 1)); }); const off = n >= 3, sh = (data.shells as Record<string, THREE.Mesh> | undefined)?.mid; if (sh) sh.visible = !off; for (const m of shirt) m.visible = !off; };
     data.setGreen = (n: number) => { greenWant = n; eco.visible = n > 0.4; };
     k.onUpdate((dt, t) => {
       heat += (want - heat) * Math.min(1, dt * 2.5); green += (greenWant - green) * Math.min(1, dt * 3); const h = (heat - 1) / 2;
-      hot.setHSL(lerp(0.085, 0.02, h), 1, 0.5).lerp(eco2, green); skin.forEach((m, i) => { m.emissive.copy(hot); m.emissiveIntensity = (i === 2 ? 0.62 : 0.4) + h * 0.5 + 0.05 * Math.sin(t * 7 + i); });
+      hot.setHSL(alt ? lerp(0.575, 0.68, h) : lerp(0.085, 0.02, h), 1, alt ? 0.56 : 0.5).lerp(eco2, green); skin.forEach((m, i) => { m.emissive.copy(hot); m.emissiveIntensity = (i === 2 ? 0.62 : 0.4) + h * 0.5 + 0.05 * Math.sin(t * 7 + i); });
       s1.rotation.y = -t * 3.2; s2.rotation.y = t * 2.3 + 1; s3.rotation.y = -t * 1.6; s1.scale.set(1, 1 + 0.04 * Math.sin(t * 11), 1); s2.scale.setScalar(1 + 0.05 * Math.sin(t * 8) + h * 0.14); s3.scale.setScalar(1 + 0.07 * Math.sin(t * 6.1 + 2) + h * 0.25);
-      const gr = 1 - green * 0.8; fm.color.setRGB(gr + h * 0.3, 1, gr);
+      const gr = 1 - green * 0.8; if (alt) fm.color.setRGB(gr, 1, gr + h * 0.3); else fm.color.setRGB(gr + h * 0.3, 1, gr);
       spikes.forEach((s, i) => { const l = s.l * (1 + h * 0.95) * (0.86 + 0.2 * Math.sin(t * 6 + s.f) + 0.1 * Math.sin(t * 13.7 + s.f * 2)); S.set(1 + h * 0.25, l, 1 + h * 0.25); corona.setMatrixAt(i, M.compose(s.p, s.q, S)); }); corona.instanceMatrix.needsUpdate = true;
     });
   },

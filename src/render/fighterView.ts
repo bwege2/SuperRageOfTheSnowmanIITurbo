@@ -35,11 +35,14 @@ const tint = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 }, metallic = (m: THREE
 /** turns one colour for the alternate look (as the eye sees it); false for colours that stay: snow, coal, greys, the carrot.
  *  Wood and chocolate do not turn green, they become a lighter kind: birch twigs, white chocolate. Dark grey cloth
  *  (not metal) gets a clear slate blue, a little lighter, so that a caretaker in grey or a dark robe has an alternate
- *  coat too */
-const altTurn = (c: THREE.Color, metal: boolean): boolean => {
+ *  coat too. A cool fighter (a body made of carrot orange: Sunny) turns every bright warm colour, its flames, lava and
+ *  brows, to the blues instead, red to deep blue and yellow to cyan */
+const altTurn = (c: THREE.Color, metal: boolean, cool = false): boolean => {
   c.getHSL(hsl, THREE.SRGBColorSpace);
   if (hsl.s < 0.22 && hsl.l > 0.14 && hsl.l < 0.5 && !metal) { c.setHSL(0.6, 0.42, hsl.l + (0.5 - hsl.l) * 0.2, THREE.SRGBColorSpace); return true; }
-  if (hsl.s < 0.22 || hsl.l < 0.08 || hsl.l > 0.93 || (Math.abs(hsl.h - 0.078) < 0.03 && hsl.s > 0.8)) return false;
+  if (hsl.s < 0.22 || hsl.l < 0.08 || hsl.l > 0.93) return false;
+  if (cool && hsl.l >= 0.4 && (hsl.h < 0.17 || hsl.h > 0.94)) { const w = hsl.h > 0.5 ? hsl.h - 1 : hsl.h; c.setHSL(0.58 + (0.08 - w) * 0.8, hsl.s * 0.85, hsl.l + (0.92 - hsl.l) * 0.3, THREE.SRGBColorSpace); return true; }
+  if (Math.abs(hsl.h - 0.078) < 0.03 && hsl.s > 0.8) return false;
   if (hsl.h > 0.02 && hsl.h < 0.13 && hsl.l < 0.45) c.setHSL(hsl.h, hsl.s * 0.7, hsl.l + (0.8 - hsl.l) * 0.6, THREE.SRGBColorSpace);
   else c.setHSL((hsl.h + ALT_TURN) % 1, hsl.s, hsl.l, THREE.SRGBColorSpace);
   return true;
@@ -132,7 +135,8 @@ export class FighterView {
   // ---------------------------------------------------------------------------------------------- alternate colours
   /** a mirror match: the right side wears its alternate colours, as in every fighting game. Only the picture changes:
    *  every coloured material, vertex colour and painted texture (a leopard top, a checked shirt, the colours of a
-   *  label) turns along the colour wheel; grey cloth turns slate blue; snow, coal, steel and the carrot stay */
+   *  label) turns along the colour wheel; grey cloth turns slate blue; snow, coal, steel and the carrot stay. Sunny, whose
+   *  whole body is carrot orange, becomes a cool blue-white sun (coolAlt and setAlt on the body) */
   private alt = false; private orig = new WeakMap<THREE.Material, number>(); private origV = new WeakMap<THREE.BufferAttribute, ArrayLike<number>>();
   /** painted textures: the original of every material that wears a turned copy, and the copies made for this view */
   private origMap = new Map<THREE.MeshStandardMaterial, THREE.Texture>(); private altMaps = new Map<THREE.Texture, THREE.Texture | null>();
@@ -143,7 +147,7 @@ export class FighterView {
     this.origMap.clear(); for (const t of this.altMaps.values()) t?.dispose(); this.altMaps.clear();
   }
   /** a copy of a painted texture with every pixel turned like a colour; null if nothing in it turns or it is no picture */
-  private altMap(t: THREE.Texture, metal: boolean): THREE.Texture | null {
+  private altMap(t: THREE.Texture, metal: boolean, cool: boolean): THREE.Texture | null {
     const had = this.altMaps.get(t); if (had !== undefined) return had;
     const img = t.image as HTMLCanvasElement | HTMLImageElement | ImageBitmap | undefined;
     const ok = LITTLE && !!img && (img instanceof HTMLCanvasElement || img instanceof HTMLImageElement || img instanceof ImageBitmap) && img.width > 0 && img.height > 0;
@@ -163,7 +167,7 @@ export class FighterView {
           q = p;
           if (p >>> 24) {
             tint.setRGB((p & 255) / 255, ((p >>> 8) & 255) / 255, ((p >>> 16) & 255) / 255, THREE.SRGBColorSpace);
-            if (altTurn(tint, metal)) { const h = tint.getHex(THREE.SRGBColorSpace); q = ((p & 0xff000000) | ((h & 255) << 16) | (h & 0xff00) | (h >>> 16)) >>> 0; n++; }
+            if (altTurn(tint, metal, cool)) { const h = tint.getHex(THREE.SRGBColorSpace); q = ((p & 0xff000000) | ((h & 255) << 16) | (h & 0xff00) | (h >>> 16)) >>> 0; n++; }
           }
           memo.set(p, q);
         }
@@ -176,15 +180,18 @@ export class FighterView {
   }
   private paint(): void {
     if (!this.alt) this.unpaintMaps();
+    const own = this.body.root.userData as { setAlt?(on: boolean): void; coolAlt?: boolean }, cool = !!own.coolAlt;
     this.body.root.traverse((o) => {
+      // a body that paints its own alternate colours marks those meshes (Sunny's flames)
+      if (o.userData.ownAlt) return;
       const mesh = o as THREE.Mesh, m = mesh.material, mats = Array.isArray(m) ? m : m ? [m] : [];
       for (const x of mats) {
         const sm = x as THREE.MeshStandardMaterial;
-        if (this.alt && sm.map && !this.origMap.has(sm)) { const a = this.altMap(sm.map, !(mesh.isMesh && mesh.geometry.getAttribute('aPbr')) && metallic(x)); if (a) { this.origMap.set(sm, sm.map); sm.map = a; } }
+        if (this.alt && sm.map && !this.origMap.has(sm)) { const a = this.altMap(sm.map, !(mesh.isMesh && mesh.geometry.getAttribute('aPbr')) && metallic(x), cool); if (a) { this.origMap.set(sm, sm.map); sm.map = a; } }
         const c = sm.color; if (!c) continue;
         const was = this.orig.get(x);
         if (!this.alt) { if (was !== undefined) { c.setHex(was); this.orig.delete(x); } continue; }
-        if (was === undefined) { const keep = c.getHex(); if (altTurn(c, metallic(x))) this.orig.set(x, keep); }
+        if (was === undefined) { const keep = c.getHex(); if (altTurn(c, metallic(x), cool)) this.orig.set(x, keep); }
       }
       // most parts carry their colours in the vertices; every fighter builds its own geometry, so it can change in place
       const col = mesh.isMesh && mats.some((x) => x.vertexColors) ? mesh.geometry.getAttribute('color') as THREE.BufferAttribute | undefined : undefined;
@@ -196,9 +203,11 @@ export class FighterView {
       // the toy material of costumes and hats is metal 1 on the material and keeps the real value per vertex (aPbr.y):
       // only that one says whether a grey is cloth (it turns slate blue) or steel (it stays)
       const pbr = mesh.geometry.getAttribute('aPbr') as THREE.BufferAttribute | undefined, metal = !pbr && mats.some(metallic);
-      for (let i = 0; i < col.count; i++) { tint.fromBufferAttribute(col, i); if (altTurn(tint, pbr ? pbr.getY(i) > 0.3 : metal)) col.setXYZ(i, tint.r, tint.g, tint.b); }
+      for (let i = 0; i < col.count; i++) { tint.fromBufferAttribute(col, i); if (altTurn(tint, pbr ? pbr.getY(i) > 0.3 : metal, cool)) col.setXYZ(i, tint.r, tint.g, tint.b); }
       col.needsUpdate = true;
     });
+    // last, so that its colours win: a body whose own colours would not turn well (Sunny's skin, glow and flames) paints itself
+    own.setAlt?.(this.alt);
   }
 
   // ---------------------------------------------------------------------------------------------- clip selection
