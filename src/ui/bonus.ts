@@ -104,7 +104,7 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
     const relang = m.relang.bind(m); m.relang = () => { relang(); dmgL.textContent = t(W.dmg); dmgEl.textContent = euro(shown, save.settings.lang === 'de'); title.replaceChildren(h('b', null, t(W.title)), span('bn-sub', t(W.sub))); };
     audio.sfx('jet_flyby', { gain: 0.7 }); setTimeout(() => audio.sfx('stamp'), 250);
     // a key while the owner talks: straight to the tally
-    const nav0 = m.screen.nav!; m.screen.nav = (n) => { if (said && clock - saidAt > 0.8 && !tallied) { tally(); return true; } return nav0(n); };
+    const nav0 = m.screen.nav!; m.screen.nav = (n) => { if (said && clock - saidAt > 1.4 && !tallied) { tally(); return true; } return nav0(n); };
 
     /** the wreck is the end, but it is not a knock-out: our own banner instead of K.O. */
     function wreck(w: World): void {
@@ -160,7 +160,8 @@ export async function bonusStage(o: BonusOpts): Promise<void> {
           r.perfect ? row(tr('Time bonus', 'Zeitbonus'), `${r.left} s · ${euro(r.left * 250_000, de)}`) : null, row(tr('Best combo', 'Beste Combo'), String(r.maxCombo)),
           row(tr('Total', 'Gesamt'), euro(r.euros, de), 'sum'), ...rw.lines.map(([l, v], i) => row(l, v, `pay${i ? '' : ' first'}`)), rw.record ? div('bn-rec', t(tr('NEW RECORD!', 'NEUER REKORD!'))) : null,
           div('row', go, back))),
-        first: go, back: () => close(true, true),
+        // the stage ends in a flurry of mashing: the tally stays up a little longer than other screens before a key counts
+        first: go, back: () => close(true, true), calm: 1800,
       };
       let gone = false;
       function close(_back: boolean, leave = false): void { if (gone) return; gone = true; audio.sfx('ui_start'); app.close(s); o.done(r, o.again && !leave); }

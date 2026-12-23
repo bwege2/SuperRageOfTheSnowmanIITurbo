@@ -20,6 +20,8 @@ export interface Screen {
   shown?(): void; closed?(): void;
   back?(): void;
   first?: HTMLElement | null;
+  /** milliseconds in which confirming does nothing once the screen is up, for a screen that comes while the player may still be mashing */
+  calm?: number;
 }
 const KEYS: Record<string, Nav> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
@@ -149,7 +151,7 @@ class App {
   }
   private remember = new Map<Screen, HTMLElement>();
   /** opens a screen and comes back to the same button afterwards */
-  push(s: Screen): void { const t = this.top; if (t && this.focus.cur) this.remember.set(t, this.focus.cur); if (this.fromFight() && !s.el.classList.contains('pause')) this.settle(true); this.open(s); }
+  push(s: Screen): void { const t = this.top; if (t && this.focus.cur) this.remember.set(t, this.focus.cur); if (this.fromFight() && !s.el.classList.contains('pause')) this.settle(true); if (s.calm) this.calm = Math.max(this.calm, performance.now() + s.calm); this.open(s); }
   /** puts a fresh copy in the place of a screen, also of one that lies under others (after a change of the language) */
   swap(old: Screen, now: Screen): void {
     const i = this.stack.indexOf(old); if (i < 0) return;
