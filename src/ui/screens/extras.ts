@@ -26,6 +26,15 @@ const NOTES: [string, T, T[]][] = [
     tr('Added the switch "Remastered". It changes nothing. It was tested very thoroughly.', 'Den Schalter „Remastered“ hinzugefügt. Er ändert nichts. Das wurde sehr gründlich getestet.'),
     tr('Removed one frame from every move and added it to the end of winter.', 'Jeder Angriff ist einen Frame kürzer. Die Frames hängen wir hinten an den Winter an.'),
   ]],
+  ['2.0.3', tr('GOLD', 'GOLD'), [
+    tr('Added a bonus stage with a private jet. The jet was 100 % offset. The offset does not cover snowballs.', 'Bonusrunde mit Privatjet hinzugefügt. Der Jet war zu 100 % kompensiert. Schneebälle deckt die Kompensation nicht ab.'),
+    tr('The Easter Bunny was weakened, as announced. It is not May yet. He has complained to Karen.', 'Der Osterhase wurde wie angekündigt abgeschwächt. Es ist noch nicht Mai. Er hat sich bei Karen beschwert.'),
+    tr('Karen now only hands out vouchers once you are already down. Customer service.', 'Karen verteilt Gutscheine jetzt nur noch, wenn du schon am Boden liegst. Kundenservice eben.'),
+    tr('Salty Steve loses 500 life points. He says it was lag.', 'Salziger Steve verliert 500 Lebenspunkte. Er sagt, das war Lag.'),
+    tr('In mirror matches the second Sunny now burns blue. Experts are concerned. Experts are always concerned.', 'Im Spiegelduell brennt der zweite Sunny jetzt blau. Fachleute sind besorgt. Fachleute sind immer besorgt.'),
+    tr('Fixed: headlines lost the dots of their umlauts. The dots were found in the snow.', 'Fehler behoben: Überschriften haben die Pünktchen ihrer Umlaute verloren. Die Pünktchen lagen im Schnee.'),
+    tr('Removed a puddle at the roadside. It came back.', 'Eine Pfütze am Straßenrand entfernt. Sie ist wiedergekommen.'),
+  ]],
 ];
 const KNOWN: T[] = [
   tr('Winter ends in March.', 'Der Winter endet im März.'),
@@ -50,7 +59,7 @@ function scroller(cls: string, title: string, ...body: HTMLElement[]): Screen {
 
 export function patchNotesScreen(): Screen {
   return scroller('notes', t(tr('PATCH NOTES', 'PATCH NOTES')),
-    ...NOTES.slice().reverse().map(([v, name, l]) => div('xt-ver', h('h3', null, span('xt-v', `v${v}`), ` “${t(name)}”`), h('ul', null, ...l.map((x) => h('li', null, t(x)))))),
+    ...NOTES.slice().reverse().map(([v, name, l]) => div('xt-ver', h('h3', null, span('xt-v', `v${v}`), ` ${t(tr('“', '„'))}${t(name)}${t(tr('”', '“'))}`), h('ul', null, ...l.map((x) => h('li', null, t(x)))))),
     div('xt-ver known', h('h3', null, t(tr('Known issues', 'Bekannte Probleme'))), h('ul', null, ...KNOWN.map((x) => h('li', null, t(x))))));
 }
 
