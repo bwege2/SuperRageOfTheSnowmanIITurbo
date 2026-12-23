@@ -13,6 +13,7 @@ import { FROZEN, STAGE_WEATHER } from './climate.ts';
 import { tr, type T } from './lang.ts';
 import { bossDef, foeDef, opponent, type Opponent } from './opponents.ts';
 import { PERKS, perkOf, type Perk } from './perks.ts';
+import { MATSCH } from './matsch.ts';
 import { kitStyle } from './roster.ts';
 import type { Save } from './save.ts';
 
@@ -57,7 +58,9 @@ export const FOOT_COAL = 40, BAG_FREE = 6, BAG_FEE = 6;
 // ------------------------------------------------------------------------------------------------ state
 
 export type EventId = 'shop' | 'indulgence' | 'icecream' | 'heatwave' | 'hitchhiker' | 'suitcase' | 'airfield';
-export type StopTag = 'road' | 'blockade' | 'sev' | 'diversion' | 'icecream';
+export type StopTag = 'road' | 'blockade' | 'sev' | 'diversion' | 'icecream'
+  /** the secret fight against Matsch, the evil twin (see slushDue) */
+  | 'slush';
 export interface Stop {
   kind: 'fight' | 'boss' | 'event';
   foe?: string; event?: EventId;
@@ -223,7 +226,7 @@ export function fightPlan(t: Trip): FightPlan {
   const thaw = thawOf(t, stage), weather = s.tag === 'sev' || FROZEN.has(stage) ? undefined : STAGE_WEATHER[stage];
   const heat = heatOf(t) + (id === 'heater' ? 10 : 0);
   return {
-    foe: id, o, def, style, stage, music: boss ? (o.music ?? 'boss') : musicOf(stage), boss, rival: isKit(id) && (boss || !!s.tag), level: Math.min(1, aiLevel(t) + (boss ? (first ? -0.05 : 0.06) : 0)), power, tag: s.tag,
+    foe: id, o, def, style, stage, music: boss ? (o.music ?? 'boss') : musicOf(stage), boss, rival: (isKit(id) && (boss || !!s.tag)) || s.tag === 'slush', level: Math.min(1, aiLevel(t) + (boss ? (first ? -0.05 : 0.06) : 0)), power, tag: s.tag,
     opts: { time: boss ? 120 : 99, ...(thaw ? { thaw } : {}), ...(weather ? { weather } : {}), ...(heat ? { heat } : {}) },
   };
 }
@@ -279,6 +282,22 @@ export function won(t: Trip, w: World, got: number): void {
   if (s.kind === 'boss' && isLastPlace(t)) t.done = 'won';
   else if (t.day > BUDGET) t.done = 'spring';
 }
+// ------------------------------------------------------------------------------------------------ the secret
+
+/** Matsch drips in: a traveller who has not used a single continue reaches the last stop before the bonfire (the fight
+ *  right before Harald at the Easter bonfire). Once per trip, before that fight. */
+export function slushDue(t: Trip): boolean {
+  const s = stopNow(t);
+  return !t.done && t.continues === 0 && isLastPlace(t) && t.who !== MATSCH && s?.kind === 'fight' && !s.tag && t.stops[t.at + 1]?.kind === 'boss' && !t.stops.some((x) => x.tag === 'slush');
+}
+/** puts the secret fight in front of the stop the trip is at */
+export function slushIn(t: Trip): void { t.stops.splice(t.at, 0, { kind: 'fight', foe: MATSCH, tag: 'slush' }); }
+/** lost against Matsch: it is a secret, so it never punishes. No continue, no day, the mass as it was, on to the next stop */
+export function slushLost(t: Trip, w: World): void {
+  t.time += w.frame / 60; t.at++;
+  t.best.combo = Math.max(t.best.combo, w.f[0].stats.maxCombo); t.best.dmg = Math.max(t.best.dmg, Math.round(w.f[0].stats.maxComboDmg));
+}
+
 /** what a continue costs: three days in a health resort */
 export const CONTINUE_DAYS = 3;
 export const canContinue = (t: Trip): boolean => t.day + CONTINUE_DAYS <= BUDGET;

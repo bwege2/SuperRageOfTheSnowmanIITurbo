@@ -8,7 +8,9 @@ import type { Perk } from '../game/perks.ts';
 import type { Run } from '../game/run.ts';
 import { CELLS, unlocked } from '../game/roster.ts';
 import { persist, save } from '../game/save.ts';
-import { airfieldReward, canContinue, fightPlan, lost, newTrip, offers, options, placeNow, playerDef, rewards, settle, startRage, stopNow, takePerk, travel, won, type FightPlan, type Leg, type Option, type StopTag, type Trip } from '../game/trip.ts';
+import { airfieldReward, canContinue, fightPlan, lost, newTrip, offers, options, placeNow, playerDef, rewards, settle, slushDue, slushIn, slushLost, startRage, stopNow, takePerk, travel, won, type FightPlan, type Leg, type Option, type StopTag, type Trip } from '../game/trip.ts';
+import { MATSCH } from '../game/matsch.ts';
+import { slushBanner, slushBeaten, slushWon } from './matsch.ts';
 import type { World } from '../sim/types.ts';
 import { perkIcons } from './arena.ts';
 import { app } from './app.ts';
@@ -25,6 +27,7 @@ import { continueScreen, dialogueScreen, endingScreen, eventScreen, quoteScreen,
 
 const TAGS: Record<StopTag, ReturnType<typeof tr>> = {
   road: tr('ON THE ROAD', 'UNTERWEGS'), blockade: tr('ROAD BLOCKED', 'STRASSENBLOCKADE'), sev: tr('RAIL REPLACEMENT BUS', 'SCHIENENERSATZVERKEHR'), diversion: tr('DIVERSION', 'UMLEITUNG'), icecream: tr('ICE-CREAM PARLOUR', 'EISDIELE'),
+  slush: tr('A CHALLENGER DRIPS IN', 'EIN HERAUSFORDERER TROPFT HEREIN'),
 };
 
 export class Journey {
@@ -46,15 +49,21 @@ export class Journey {
   private keep(): void { save.trip = this.trip; persist(); }
   /** the rival or boss whose whole dialogue has been heard and who has not been beaten yet */
   private met: string | null = null;
+  /** the grey banner of the secret fight has been shown (a second player who cuts in does not see it again) */
+  private dripped = false;
 
   /** whatever comes next: the next stop of this place, the map, or the end */
   async next(): Promise<void> {
     const t0 = this.trip;
     if (t0.done === 'won') return this.finish();
     if (t0.done) return this.over();
-    const s = stopNow(t0);
+    let s = stopNow(t0);
     if (!s) return app.go(() => this.map('choose'));
-    if (s.kind === 'event') return app.go(() => { app.setMode(null); void audio.music(s.event === 'shop' ? 'ruprecht' : 'shop', 0.4); return eventScreen(t0, s.event!, (o) => { this.keep(); void (o?.bonus ? this.bonus() : this.next()); }, () => this.pause()); });
+    const ev = s.event;
+    if (s.kind === 'event') return app.go(() => { app.setMode(null); void audio.music(ev === 'shop' ? 'ruprecht' : 'shop', 0.4); return eventScreen(t0, ev!, (o) => { this.keep(); void (o?.bonus ? this.bonus() : this.next()); }, () => this.pause()); });
+    // the secret: no continue so far and the last fight before the bonfire is next. Matsch drips in first
+    if (slushDue(t0)) { slushIn(t0); this.keep(); s = stopNow(t0)!; }
+    if (s.tag === 'slush' && !this.dripped) { this.dripped = true; return app.go(() => { app.setMode(null); return slushBanner(() => void this.next()); }); }
     const plan = fightPlan(t0);
     // a foe met just before (a continue, a challenger in between) only says the last word again
     const again = this.met === plan.foe;
@@ -131,22 +140,27 @@ export class Journey {
     award({ w, me: 0, foe: plan.foe, boss: plan.boss, won: win, mode: 'arena', trip: tr0 });
     if (!win) { this.lose(plan, w, m.photo); return; }
     this.met = null;
-    const list = rewards(tr0, w), got = list.reduce((a, x) => a + x.coal, 0);
+    const list = rewards(tr0, w), got = list.reduce((a, x) => a + x.coal, 0), fresh = plan.foe === MATSCH && !save.beaten.includes(MATSCH);
     if (!save.beaten.includes(plan.foe)) {
       const before = unlocked(plan.foe, save.beaten); save.beaten.push(plan.foe);
       if (!before && (CELLS as readonly string[]).includes(plan.foe) && unlocked(plan.foe, save.beaten)) app.toast('versus', t(tr('New fighter', 'Neuer Kämpfer')), t(tr(`${t(plan.o.name)} can now be played.`, `${t(plan.o.name)} ist jetzt spielbar.`)));
     }
     won(tr0, w, got); this.keep(); void audio.music('victory', 0.2);
     const photo = m.photo;
-    void app.go(() => quoteScreen(tr0.who, photo, () => {
+    const quote = () => void app.go(() => quoteScreen(tr0.who, photo, () => {
       if (tr0.done) { void this.next(); return; }
       // presents, over the stage the fight was on
       const r = { perks: tr0.perks, mass: tr0.mass, at: 0, nodes: [{ boss: stopNow(tr0)?.kind === 'boss' }] } as unknown as Run;
       void app.go(() => perkScreen(list, got, offers(tr0), r, (p: Perk) => { takePerk(tr0, p, save); this.keep(); void this.next(); }, photo));
     }));
+    // the secret fight: the unlock (or, beaten again, a shrug) before the usual win quote and presents
+    if (plan.tag === 'slush') { void app.go(() => { app.setMode(null); return slushBeaten(fresh, quote); }); return; }
+    quote();
   }
   private lose(plan: FightPlan, w: World, photo: HTMLCanvasElement | null): void {
     const tr0 = this.trip;
+    // Matsch won: a secret never punishes. No continue, no day; the trip goes on with the fight that was next
+    if (plan.tag === 'slush') { slushLost(tr0, w); this.keep(); void audio.music('gameover', 0.2); void app.go(() => { app.setMode(null); return slushWon(photo, () => void this.next()); }); return; }
     if (!canContinue(tr0)) { lost(tr0, w); tr0.done = 'spring'; this.keep(); void this.over(); return; }
     void audio.music('gameover', 0.2);
     void app.go(() => continueScreen(tr0, plan.foe, photo, () => { lost(tr0, w); this.keep(); void this.next(); }, () => { lost(tr0, w); tr0.done = 'quit'; this.keep(); void this.over(); }));

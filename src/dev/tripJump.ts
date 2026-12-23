@@ -2,6 +2,7 @@
 // views: pick (the select screen) | intro | choose | fight | challenger (a second player presses a button after &delay= ms) | event (&event=indulgence) | boss | rival | quote | continue | spring | quit | ending
 // &legs=plane,train,foot,detour travels that far first (every stop of a place counts as done), &day=, &co2=, &offset=, &coal=, &perks=a,b, &pick=plane flies off by itself
 // view=rival&foe=santa: any rival, the bosses with their boss dialogue; &tag=road overrides the stop tag, &buses=3 counts as three rail replacement buses so far
+// Matsch, the secret: view=fight&legs=plane,plane,plane,plane meets him for real; view=unlock (&again=1) and view=drip show what comes after him
 import { save } from '../game/save.ts';
 import { newTrip, options, PLACES, travel, type EventId, type StopTag, type Travel } from '../game/trip.ts';
 import { app } from '../ui/app.ts';
@@ -43,6 +44,8 @@ export async function tripJump(q: URLSearchParams): Promise<void> {
       tp.stops.splice(tp.at, 0, boss ? { kind: 'boss', foe } : { kind: 'fight', foe, stage: tag === 'diversion' ? 'market' : 'suburb', tag }); await j.next(); break;
     }
     case 'quote': await app.go(() => quoteScreen(tp.who, null, () => {})); break;
+    case 'unlock': { const m = await import('../ui/matsch.ts'); await app.go(() => m.slushBeaten(!q.has('again'), () => {})); break; }
+    case 'drip': { const m = await import('../ui/matsch.ts'); await app.go(() => m.slushWon(null, () => {})); break; }
     case 'continue': await app.go(() => continueScreen(tp, q.get('foe') ?? 'janitor', null, () => {}, () => {})); break;
     case 'spring': tp.done = 'spring'; await j.next(); break;
     case 'quit': tp.done = 'quit'; await j.next(); break;

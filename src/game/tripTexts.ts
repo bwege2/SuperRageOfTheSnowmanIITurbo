@@ -3,6 +3,7 @@
 import { tr, type T } from './lang.ts';
 import type { Trip } from './trip.ts';
 import { TALK } from './tripTalk.ts';
+import { MATSCH_TALK } from './matsch.ts';
 
 /** who can travel: the own snowman and the roster with its own systems */
 export const TRAVELLERS = ['own', 'bernd', 'karen', 'harry', 'frostine', 'klaus', 'steve', 'bunny'];
@@ -28,6 +29,8 @@ const talk = (lines: Line[]): Talk => (trip) => {
   let k = 0; return lines.map((l) => (l.me ? { me: true, text: r[k++ % 2] } : l));
 };
 export const RIVALS: Record<string, Talk> = {
+  // the secret before the last fight (game/matsch.ts): his own dialogue with every traveller
+  matsch: (trip) => (MATSCH_TALK[trip.who] ?? MATSCH_TALK.own)(trip),
   bernd: talk([
     F('Stop right there. Snowman, three balls, unregistered. In a front yard. In March.', 'Halt. Schneemann, drei Kugeln, nicht angemeldet. In einem Vorgarten. Im März.'),
     M('I am leaving. North. Today.', 'Ich gehe ja. Nach Norden. Heute.'),
