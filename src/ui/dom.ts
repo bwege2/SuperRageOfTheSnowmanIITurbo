@@ -49,9 +49,12 @@ const TOUCH_CAP: Record<'snowman' | 'modern', Partial<Record<Action, T>>> = {
   modern: { LA: tr('COMBO!', 'COMBO!'), RA: tr('HEAVY', 'SCHWER'), BA: tr('COMBO!', 'COMBO!'), SP: tr('SPECIAL', 'SPEZIAL'), TH: tr('THROW', 'WURF'), IM: tr('IMPACT', 'WUCHT'), PA: tr('PARRY', 'PARADE'), RG: tr('RAGE', 'WUT'), DASH: tr('DASH', 'DASH'), TAUNT: tr('–', '–') },
 };
 const STICK: Partial<Record<Action, string>> = { L: '◀', R: '▶', U: '▲', D: '▼' };
+/** a lone comma or full stop is a speck on a cap (player 2 on a laptop has both): the sign alone is drawn larger */
+const SPECK = /^[,.;:'`]$/;
 export const cap = (a: Action, dev?: Device): HTMLElement => {
   if (!dev && touch.on && (input.lastUsed === 'touch' || (input.lastUsed === 'keys' && !input.typed))) { const l = STICK[a] ?? t(TOUCH_CAP[save.settings.touchScheme][a] ?? tr('?', '?')); return span(`key tcap act-${a}`, l); }
-  const d = dev ?? activeDevice(), l = buttonLabel(a, d); return span(`key ${d.kind === 'pad' ? `pad pad-${l}` : ''} act-${a}`, l);
+  const d = dev ?? activeDevice(), l = buttonLabel(a, d), speck = d.kind === 'keys' && SPECK.test(l);
+  return span(`key ${d.kind === 'pad' ? `pad pad-${l}` : ''} act-${a}${speck ? ' speck' : ''}`, speck ? h('b', null, l) : l);
 };
 /** "Press {LA} then {RA}" -> text with key caps. {F} and {B} = towards / away from the opponent, *bold* */
 export function rich(text: string, dev?: Device): DocumentFragment {

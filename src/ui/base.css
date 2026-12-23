@@ -18,6 +18,8 @@ small { font-size:.72em; opacity:.8; } em { font-style:italic; }
 .ic { display:inline-block; width:calc(var(--u)*5); height:calc(var(--u)*5); flex:none; } .ic svg { width:100%; height:100%; display:block; }
 .row { display:flex; gap:calc(var(--u)*2); align-items:center; justify-content:center; flex-wrap:wrap; } .col { display:flex; flex-direction:column; gap:calc(var(--u)*1.4); align-items:stretch; }
 .key { display:inline-block; min-width:1.5em; padding:.02em .38em; margin:0 .08em; text-align:center; background:var(--frost); color:var(--coal); border-radius:.22em; box-shadow:0 .16em 0 #7fa3bd; font-weight:800; font-style:normal; font-size:.86em; line-height:1.35; }
+/* a comma or a full stop on its own: the sign larger and a little higher, the cap as big as the others */
+.key.speck b { display:inline-block; font-weight:900; transform:scale(1.7) translateY(-.12em); }
 .key.pad { border-radius:1em; background:#2b3350; color:#fff; box-shadow:0 .14em 0 #10152a; } .key.pad-A { background:#3cae4a; } .key.pad-B { background:#d8343c; } .key.pad-X { background:#2b6fd8; } .key.pad-Y { background:#d9a41b; }
 .chord { white-space:nowrap; }
 .btn { font-family:var(--head); text-transform:uppercase; font-size:calc(var(--u)*3.2); padding:.35em 1em; background:var(--coal); color:var(--frost); transform:skewX(-12deg); border:calc(var(--u)*.35) solid var(--frost); transition:transform .1s; }
