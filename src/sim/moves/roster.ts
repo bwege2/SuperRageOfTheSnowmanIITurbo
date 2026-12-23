@@ -217,6 +217,7 @@ const HINTS: Partial<Record<KitId, FighterDef['hints']>> = {
   harry: { zone: ['spB', 'spN', 'spB'], approach: ['spF'] },
   // the selfie stick does not move her: it is no way in from the middle (see the AI)
   frostine: { zone: ['spN', 'spD', 'spN'] },
-  steve: { zone: ['spN', 'spD', 'spN'], approach: ['spF'] },
+  // the lag switch from the middle: see the AI, it depends on how good the player is
+  steve: { zone: ['spN', 'spD', 'spN'] },
   bunny: { zone: ['spN'], close: ['spF', 'spF', 'spF+'], approach: ['fwH'] },
 };

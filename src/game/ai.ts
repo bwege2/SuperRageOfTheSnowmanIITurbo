@@ -530,8 +530,10 @@ export class Cpu {
         if (dist > 2 && dist < 3.6 && this.can(w, me, d, 'spD') && this.chance(0.12)) return this.start(me, d, ['spD']);
         if (dist > 1.3 && dist < 1.9 && this.chance(0.15)) return this.start(me, d, ['spF']);
         break;
-      // salt the floor between them, lag through what they throw
+      // salt the floor between them, lag through what they throw. Out of the middle the lag switch lands him behind you
+      // with 17 frames still to go: beginners try it often, good players know that it gets punished
       case 'steve':
+        if (dist > 1.5 && dist < 3.4 && this.chance((0.06 + 0.08 * st.special) * lerp(1, 0.2, lv))) return this.start(me, d, ['spF']);
         if (dist > 1.6 && dist < 3.4 && !w.haz.some((z) => z.owner === me.id && z.kind === 'brine') && this.chance(0.1)) return this.start(me, d, ['spD']);
         if (dist > 2.2 && w.proj.some((p) => p.owner !== me.id && p.hitsLeft > 0) && this.chance(0.25)) return this.start(me, d, [me.frost > 2500 && this.chance(0.4) ? 'spF+' : 'spF']);
         break;
