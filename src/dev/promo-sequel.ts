@@ -6,9 +6,12 @@
 // The song is not chosen yet. Every cut and every slam sits on a beat of BPM, counted from OFFSET (the second of the first
 // downbeat in the song file). Changing these two numbers re-times the whole film; nothing else counts in seconds.
 //
-//   check:   .work/promo2/run.sh sequel --shots        and   .work/promo2/run.sh sequel --stills 4,9.5,20 --cols 3
-//   render:  node tools/promo.mjs sequel       (and sequel30)   -> .work/promo/sequel.mkv and its list of sounds
-//            (take both screenshot locks first: mkdir .work/shot.lock0 .work/shot.lock1, rmdir them afterwards)
+// To try a song without editing: /dev/promo.html?film=sequel&bpm=150&offset=0.42, or --query 'bpm=150&offset=0.42' below.
+//
+//   check:   node tools/promo.mjs sequel --shots      or   node tools/promo.mjs sequel --stills 4,9.5,20 --cols 3
+//   render:  node tools/promo.mjs sequel     (and sequel30)   -> .work/promo/sequel.mkv and its list of sounds, then
+//            SONG='<file in .work/musik>' node tools/promo-sound.mjs sequel   -> release/promo/sequel.mp4
+//   Every run of tools/promo.mjs needs both screenshot locks: mkdir .work/shot.lock0 .work/shot.lock1, rmdir both after.
 import type * as THREE from 'three';
 import type { StageId } from '../assets/contracts.ts';
 import { audio } from '../audio/engine.ts';
