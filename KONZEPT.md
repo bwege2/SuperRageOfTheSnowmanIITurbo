@@ -118,7 +118,7 @@ für Menschen statt für die KI tunen, Balancing per `tools/duel.ts`.
   synthetischen Stimmen.
 - **Rivalen und Siegerzitate:** kurze Dialoge vor jedem Bosskampf, ein Zitat nach jedem Sieg (wie im Werbefilm).
 - **Arcade-Enden:** für jede Figur ein Standbild mit Text.
-- **Bonus-Stages:** Privatjet zerlegen, Heizpilz-Allee am Glühweinstand, die Laubbläser-Sammlung vom Nachbarn.
+- **Bonus-Stages:** Privatjet zerlegen (✔ gebaut), Heizpilz-Allee am Glühweinstand, die Laubbläser-Sammlung vom Nachbarn.
 - **Menü:** Patch Notes („v1.01: Schneemann um 3 % geschmolzen, nicht beabsichtigt“), Season Pass („Enthält:
   Frühling. Nicht enthalten: Frühling verhindern.“), ein Schalter „Remastered“, der nichts ändert.
 
@@ -163,7 +163,8 @@ Höchstens zwei Helfer arbeiten gleichzeitig, jeder an eigenen Dateien.
 | 5 | Nacht | Computer-KI nutzt Kritische Masse und die eigenen Systeme; eigene Bilder für Reise-Ereignisse und Enden ✔ | itch-Seite: Text, Titelbild, Bildschirmfotos ✔ |
 | 6 | Nacht | Trophäen für Teil 2, Vogelgezwitscher und VHS-Geräusche, Bild für den Schienenersatzverkehr ✔ | Zweite Korrekturrunde: Reisekarte, Sprachwechsel im Kampf, Laptop-Tasten für Spieler 2, Farben im Spiegelduell ✔ |
 | 7 | Nacht | Tipps für neue Spieler im Kampf, Lektion „Kritische Masse“ ✔; eigene Dialoge für jedes Paar aus Boss und Reisendem ✔ | Werbefilm-Trailer, auf den Takt gebaut, wartet auf die Musik ✔ |
-| 8 | Nacht/Morgen | Zweiter Testlauf auf dem fertig gebauten Spiel | |
+| 8 | Nacht | Zweiter Testlauf auf dem fertig gebauten Spiel ✔, Feinschliff (Handy-Texte, Ultrabreit, Enden) ✔ | Bonus-Stage „Privatjet zerlegen“ auf der Reise und im Training ✔ |
+| 9 | Morgen | Balancing des Kaders | |
 | – | Vormittag | Feinschliff, Bilder für die itch-Seite | |
 
 Schon dazwischen erledigt:

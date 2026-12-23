@@ -22,7 +22,8 @@ whoever dashes through it first gets it. Now the floor melts too.
   - **Salty Steve:** has tilt, a lag switch and "Report!".
   - **Harald the Easter Bunny:** steals your nose.
 - **The trip north.** Thirty days until spring and a map to cross. Travel by plane, train or on foot; the CO₂ meter makes
-  later fights warmer. On the way there are events (indulgence trade, ice-cream parlour, heat wave, rail replacement bus),
+  later fights warmer. On the way there are events (indulgence trade, ice-cream parlour, heat wave, rail replacement bus,
+  and a bonus stage: a private jet to smash in 30 seconds, which lowers the CO₂ meter),
   rivals with a dialogue of their own for every traveller, and win quotes. Every traveller gets an ending, and "Here comes a
   new challenger" can interrupt at any time.
 - **Thaw.**

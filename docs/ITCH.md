@@ -48,7 +48,7 @@ not understand Markdown.
 
 - The numbers in `docs/page/description.html` must match the game (`tools/pack.sh` does not check them):
   - 17 fighters on the select screen, seven of them with their own system
-  - twelve stages, six of them new
+  - twelve stages, six of them new, plus the airfield of the bonus stage
   - eight travellers with their own endings
   - three control schemes
   - five kinds of snow
