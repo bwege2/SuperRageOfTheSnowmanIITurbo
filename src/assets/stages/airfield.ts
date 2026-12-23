@@ -2,6 +2,7 @@
 // points the wrong way, a red carpet to a door that will not be there for long. The jet itself is not part of the
 // stage (src/assets/jet.ts), it comes with the bonus stage.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { t, tr } from '../../game/lang.ts';
 import type { StageModel } from '../contracts.ts';
 import { BODY, FONT, keyLight, text } from './common-b.ts';
@@ -69,6 +70,7 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
   for (let i = 0; i < 9; i++) { const w = 14 + r() * 14; add(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(w, 3 + r() * 4, 5), M(i % 2 ? 0x5e7a52 : 0x6a8a5c, { roughness: 1 }), -60 + i * 15, 0, -48 - r() * 10, group, false); }
   const sky = new Sky({ noise, top: 0x5f9ae0, mid: 0x9fc8f0, low: 0xe8eef2, span: 0.42, clouds: { lit: 0xffffff, dark: 0xb8c4d4, cover: 0.48, scale: 0.9, speed: 0.002 } }); group.add(sky.mesh);
 
+  merge(group, sock, geos);
   const key = keyLight(group, 0xfff2dc, 2.7, -4, 9, 6), hemi = new THREE.HemisphereLight(0xcfe4ff, 0x5a5a50, 1.0); group.add(hemi);
   let gust = 0;
   return {
@@ -81,4 +83,26 @@ export function build(_renderer: THREE.WebGLRenderer): StageModel {
     react(e) { if (e === 'heavy' || e === 'ko' || e === 'super') gust = Math.min(1, gust + (e === 'ko' ? 1 : 0.4)); },
     dispose() { group.removeFromParent(); for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const x of texs) x.dispose(); (sky.mesh.material as THREE.Material).dispose(); sky.mesh.geometry.dispose(); (key.shadow.map ?? key).dispose(); },
   };
+}
+
+/** The apron is built from some 160 small meshes. Everything that stands still and looks the same (same material values,
+ *  same shadows) becomes one mesh: about 30 draw calls instead of 160, twice that with the shadow pass. */
+function merge(group: THREE.Group, keep: THREE.Object3D, geos: THREE.BufferGeometry[]): void {
+  group.updateMatrixWorld(true);
+  const sets = new Map<string, THREE.Mesh[]>(), hex = (c?: THREE.Color) => c?.getHexString() ?? '-';
+  group.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.isMesh || (m.material as THREE.Material).type !== 'MeshStandardMaterial') return;
+    for (let p = m.parent; p; p = p.parent) if (p === keep) return;
+    const x = m.material as THREE.MeshStandardMaterial, g = m.geometry;
+    const k = [hex(x.color), x.roughness, x.metalness, hex(x.emissive), x.emissiveIntensity, x.map?.uuid, x.emissiveMap?.uuid, x.transparent, x.opacity, x.side, x.flatShading, m.castShadow, m.receiveShadow, !!g.index, Object.keys(g.attributes).sort().join()].join('|');
+    let l = sets.get(k); if (!l) sets.set(k, (l = [])); l.push(m);
+  });
+  for (const l of sets.values()) {
+    if (l.length < 2) continue;
+    const parts = l.map((m) => m.geometry.clone().applyMatrix4(m.matrixWorld)), one = mergeGeometries(parts, false);
+    for (const g of parts) g.dispose();
+    if (!one) continue;
+    const m = new THREE.Mesh(one, l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = l[0].receiveShadow; group.add(m); geos.push(one);
+    for (const o of l) { o.removeFromParent(); o.geometry.dispose(); }
+  }
 }
