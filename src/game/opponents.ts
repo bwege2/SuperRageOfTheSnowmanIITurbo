@@ -48,10 +48,10 @@ export const FOES: Record<CostumeId, Opponent> = {
   },
   karen: {
     id: 'karen', boss: false, name: tr('Karen Coldfront', 'Karen Kaltfront'), title: tr('Dissatisfied Customer', 'Unzufriedene Kundin'), voice: 'karen', style: st('rushdown', { taunt: 0.1 }), loadout: { armR: 'pan', armL: 'fish', base: 'wheels', head: 'chili' }, traits: ['manager'],
-    hint: tr('Calls the manager when she is losing. The manager is paperwork.', 'Ruft den Geschäftsführer, wenn sie verliert. Der kommt als Beschwerdebrief.'),
+    hint: tr('Calls the manager when she is losing. The manager is paperwork.', 'Ruft den Chef, wenn sie verliert. Der kommt als Beschwerdebrief.'),
     intro: [tr('I want to speak to your manufacturer.', 'Ich will mit Ihrem Hersteller sprechen.'), tr('I have been standing here for ELEVEN seconds.', 'Ich stehe hier seit ELF Sekunden!')],
     win: [tr('And I keep the voucher.', 'Und den Gutschein behalte ich.')], lose: [tr('One star. ONE. STAR.', 'Ein Stern. EIN. STERN.'), tr('My husband is a lawyer! He is not, but he COULD be!', 'Mein Mann ist Anwalt! Ist er nicht, aber er KÖNNTE es sein!')],
-    says: { manager: [tr('MANAGER!!', 'GESCHÄFTSFÜHRER!!'), tr('This is going on the internet!', 'Das kommt ins Internet!')] },
+    says: { manager: [tr('MANAGER!!', 'CHEF!!'), tr('This is going on the internet!', 'Das kommt ins Internet!')] },
   },
   chad: {
     id: 'chad', boss: false, name: tr('Chad Frostman', 'Chad Frostmann'), title: tr('Never Skips Arm Day', 'Trainiert nur Arme'), voice: 'huge', style: st('grappler'), loadout: { armR: 'tree', armL: 'pan', head: 'pot', back: 'rocket' }, traits: [], hp: 0.96, mods: { throwDmg: 1.25, dmg: 0.96 },
@@ -63,7 +63,7 @@ export const FOES: Record<CostumeId, Opponent> = {
     id: 'harry', boss: false, name: tr('HODL Harry', 'HODL-Harry'), title: tr('Investor, Homeless', 'Investor, obdachlos'), voice: 'snowman', style: st('wild', { impact: 0.6 }), loadout: { armR: 'cane', armL: 'glove', head: 'laser', base: 'spring', back: 'fireworks' }, traits: ['volatile'], hp: 0.88, mods: { dmg: 0.92 },
     hint: tr('His mass goes up and down with the market. So does his mood.', 'Seine Masse schwankt mit dem Markt. Seine Laune auch.'),
     intro: [tr('This is not a fight. This is an opportunity.', 'Das ist kein Kampf. Das ist eine Chance.'), tr('I sold my legs at the perfect time.', 'Meine Beine habe ich genau zum richtigen Zeitpunkt verkauft.')],
-    win: [tr('Told you. To the moon.', 'Habe ich doch gesagt. Bis zum Mond.')], lose: [tr('I am not melting. I am diversifying into water.', 'Ich schmelze nicht. Ich investiere in Wasser.'), tr('You only lose if you stop bleeding.', 'Verluste sind erst real, wenn man sie ausliest.')],
+    win: [tr('Told you. To the moon.', 'Habe ich doch gesagt. Bis zum Mond.')], lose: [tr('I am not melting. I am diversifying into water.', 'Ich schmelze nicht. Ich investiere in Wasser.'), tr('You only lose if you stop bleeding.', 'Verluste sind erst real, wenn man sie realisiert.')],
     says: { market_up: [tr('TO THE MOON!', 'AB ZUM MOND!')], market_down: [tr('Buy the dip!', 'Das ist nur eine Korrektur!'), tr('HODL!', 'HODL!')] },
   },
   bernd: {
@@ -76,7 +76,7 @@ export const FOES: Record<CostumeId, Opponent> = {
   frostine: {
     id: 'frostine', boss: false, name: tr('frostine_official', 'frostine_official'), title: tr('Creator, 2.1M Followers (Bought)', 'Creator, 2,1 Mio. Follower (gekauft)'), voice: 'tiny', style: st('balanced', { taunt: 0.2, special: 0.5 }), loadout: { armR: 'glove', armL: 'fish', head: 'laser', base: 'wheels', back: 'tesla' }, traits: ['followers'], hp: 0.93,
     hint: tr('Gains followers during the fight and gets stronger. Make it short.', 'Gewinnt im Kampf Follower und wird stärker. Mach es kurz.'),
-    intro: [tr('Hi my little snowflakes! Today I am destroying some random guy!', 'Hallo meine Flöckchen! Heute mache ich einen Typen fertig!'), tr('Say hi to the chat. The chat hates you.', 'Sag Hallo zum Chat. Der Chat hasst dich.')],
+    intro: [tr('Hi, my little snowflakes! Today I am destroying some random guy!', 'Hallo, meine Flöckchen! Heute mache ich einen Typen fertig!'), tr('Say hi to the chat. The chat hates you.', 'Sag Hallo zum Chat. Der Chat hasst dich.')],
     win: [tr('Link to his remains is in my bio!', 'Den Link zu den Überresten findet ihr in der Bio!')], lose: [tr('We will cut this out.', 'Das schneiden wir raus.'), tr('This fight was sponsored.', 'Dieser Kampf war Werbung.')],
     says: { followers: [tr('+100K!', '+100K!')] },
   },
@@ -131,7 +131,7 @@ export const BOSSES: Record<BossId, Opponent> = {
     id: 'sun', boss: true, name: tr('Sunny', 'Sunny'), title: tr('Global Warming', 'Klimaerwärmung'), voice: 'sun', style: st('balanced', { zoning: 0.6, special: 0.6, taunt: 0.12 }), loadout: {}, traits: [], music: 'sun',
     hint: tr('You melt just by standing next to him. If he paints himself green, hit it off.', 'Neben ihm schmilzt du von allein. Streicht er sich grün: Farbe abklopfen.'),
     intro: [tr('I have been trending upwards since 1850.', 'Bei mir geht es seit 1850 nur bergauf.'), tr('Nothing personal. It is just physics and your car.', 'Nicht persönlich nehmen. Das ist nur Physik und dein Auto.')],
-    win: [tr('See you at the next conference.', 'Wir sehen uns auf der nächsten Konferenz.')], lose: [tr('See you next summer. And the one after that. All of them, really.', 'Bis nächsten Sommer. Und den danach. Eigentlich bis zu allen.'), tr('Fine. I will be carbon neutral by 2070.', 'Na gut. Bis 2070 bin ich klimaneutral.')],
+    win: [tr('See you at the next conference.', 'Wir sehen uns auf der nächsten Konferenz.')], lose: [tr('See you next summer. And the one after that. All of them, really.', 'Bis nächsten Sommer. Und den danach. Eigentlich jeden.'), tr('Fine. I will be carbon neutral by 2070.', 'Na gut. Bis 2070 bin ich klimaneutral.')],
     says: {
       phase: [tr('+2.0 degrees. Cosy, right?', '+2,0 Grad. Kuschelig, oder?'), tr('+3.0 DEGREES!', '+3,0 GRAD!')],
       greenwash: [tr('Look, I am green now!', 'Guckt mal, ich bin jetzt grün!'), tr('Certified climate neutral. By me.', 'Zertifiziert klimaneutral. Von mir.'), tr('For every punch I plant a tree. A small one.', 'Für jeden Schlag pflanze ich einen Baum. Einen kleinen.')],
