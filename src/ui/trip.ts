@@ -23,7 +23,7 @@ import { mapScreen, dateOf, type MapMode } from './screens/map.ts';
 import { menuScreen } from './screens/menu.ts';
 import { pauseScreen } from './screens/pause.ts';
 import { perkScreen } from './screens/perk.ts';
-import { continueScreen, dialogueScreen, endingScreen, eventScreen, quoteScreen, springScreen, travellerScreen } from './screens/tripScreens.ts';
+import { continueScreen, dialogueScreen, endingScreen, eventScreen, quoteScreen, springScreen, tonnes, travellerScreen } from './screens/tripScreens.ts';
 
 const TAGS: Record<StopTag, ReturnType<typeof tr>> = {
   road: tr('ON THE ROAD', 'UNTERWEGS'), blockade: tr('ROAD BLOCKED', 'STRASSENBLOCKADE'), sev: tr('RAIL REPLACEMENT BUS', 'SCHIENENERSATZVERKEHR'), diversion: tr('DIVERSION', 'UMLEITUNG'), icecream: tr('ICE-CREAM PARLOUR', 'EISDIELE'),
@@ -118,7 +118,7 @@ export class Journey {
       tag: ((day) => () => `${t(tr('AIRFIELD', 'FLUGPLATZ'))} · ${t(place.name)} · ${dateOf(day)}`)(tr0.day),
       reward: (r) => {
         const got = airfieldReward(tr0, r); this.keep();
-        return { lines: [[tr('Coal', 'Kohle'), `+${got.coal}`], [tr('CO₂ of the trip', 'CO₂ der Reise'), got.co2 > 0 ? `−${got.co2.toFixed(2)} t` : t(tr('was zero already', 'war schon null'))]] };
+        return { lines: [[tr('Coal', 'Kohle'), `+${got.coal}`], [tr('CO₂ of the trip', 'CO₂ der Reise'), got.co2 > 0 ? `−${tonnes(got.co2, 2)} t` : t(tr('was zero already', 'war schon null'))]] };
       },
       done: () => { this.keep(); void this.next(); },
       quit: tr('Walk on', 'Weitergehen'),
