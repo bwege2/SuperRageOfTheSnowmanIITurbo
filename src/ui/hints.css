@@ -18,6 +18,8 @@
 .is-touch .hint { top:calc(var(--u)*29); max-width:min(64%, calc(var(--u)*104)); }
 .is-touch .hint-h { font-size:calc(var(--u)*3.3); } .is-touch .hint-k { font-size:calc(var(--u)*2.8); }
 .is-touch .hint p { font-size:calc(var(--u)*3); }
+/* under the pause menu, the move list or the options the card waits behind the dimmed fight like the rest of the HUD */
+.scr.fight.is-under .hint { z-index:auto; }
 html.calm .hint.on, html.calm .hint.out { transition:opacity .2s; }
 .hint.out.cut { transition:none; }
 /* a tip of part 2 between the pictures and the quote on the win screen of the trip (quoteScreen in screens/tripScreens.ts) */
