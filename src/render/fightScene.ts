@@ -91,7 +91,7 @@ export class FightScene {
 
   /** Everything that can appear later (projectiles, snow, effects) is built and drawn once behind the curtain:
    *  the first rocket of a fight must not cost half a second. */
-  private spare: THREE.Group | null = null;
+  private spare: THREE.Group | null = null; private spareModels: ProjectileModel[] = [];
   private lateMats = [new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.85, depthWrite: false }), new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.28, transparent: true, opacity: 0.42, flatShading: true, depthWrite: false })];
   private async warm(defs: [FighterDef, FighterDef]): Promise<void> {
     const g = (this.spare = new THREE.Group()), cam = this.camera;
@@ -99,7 +99,7 @@ export class FightScene {
       const ids = new Set<string>(d.mods.elfHelper ? ['snowball'] : []); if (d.boss) for (const p of Object.values(FOE_PROJ)) ids.add(p.model); if (d.traits.includes('manager')) ids.add('paper');
       for (const m of Object.values(d.moves)) for (const [, p] of m.proj ?? []) for (const q of p === 'random' ? (['gift', 'bomb', 'sock', 'coin', 'bottle', 'heart', 'snowball'] as const) : [p.model, ...(p.alt ?? []).map((x) => x.model)]) ids.add(q);
       if (d.kit) for (const q of KIT_MODELS[d.kit]) ids.add(q);
-      for (const id of ids) if (id !== 'none') g.add(buildProjectile(this.pctx[i], id as Parameters<typeof buildProjectile>[1]).object);
+      for (const id of ids) if (id !== 'none') { const m = buildProjectile(this.pctx[i], id as Parameters<typeof buildProjectile>[1]); this.spareModels.push(m); g.add(m.object); }
       g.add(new THREE.Mesh(this.pileGeo, this.pileMat[i]), new THREE.Mesh(chunk, this.pileMat[i]));
     });
     for (const m of this.climate.allMats()) g.add(new THREE.Mesh(this.climate.yellowGeo, m));
@@ -247,7 +247,7 @@ export class FightScene {
       m.position.set(h.x, 0.015, 0.05); m.scale.set(h.w * g, 1, h.w * 0.55 * g);
       if (h.kind === 'fire' && w.frame % 4 === 0) this.vfx.spawn('hit_fire', { x: h.x + Math.sin(time * 37) * h.w * 0.7, y: 0.15, dir: 1, angle: 1.5, scale: 0.4 });
     }
-    for (const [uid, m] of this.haz) if (!live.has(uid)) { m.removeFromParent(); this.haz.delete(uid); }
+    for (const [uid, m] of this.haz) if (!live.has(uid)) { free(m); this.haz.delete(uid); }
   }
 
   private loop(id: string, kind: LoopKind, on: boolean, x = 0, y = 0, dir = 1, s = 1) {
@@ -498,9 +498,11 @@ export class FightScene {
     this.loops = {}; for (const l of this.beams.values()) l.stop(); this.beams.clear();
     for (const q of this.projs.values()) { q.m.object.removeFromParent(); q.m.dispose?.(); } this.projs.clear();
     for (const v of this.piles.values()) { v.mesh.removeFromParent(); v.fly.removeFromParent(); } this.piles.clear();
-    for (const m of this.haz.values()) m.removeFromParent(); this.haz.clear();
-    for (const p of this.pools) p?.removeFromParent(); this.pools = [null, null];
-    for (const p of this.foils) p?.removeFromParent(); this.foils = [null, null];
+    for (const m of this.haz.values()) free(m); this.haz.clear();
+    for (const p of [...this.pools, ...this.foils]) if (p) free(p); this.pools = [null, null]; this.foils = [null, null];
+    // what the scene made for itself: the models built to warm the shaders, the heaps
+    this.spare?.removeFromParent(); this.spare = null; for (const m of this.spareModels) m.dispose?.(); this.spareModels = [];
+    this.pileGeo.dispose(); for (const m of [...this.pileMat, ...this.lateMats]) m.dispose();
     this.views?.forEach((v) => v.dispose()); this.vfx.clear(); (this.vfx as VfxSystem & { dispose?(): void }).dispose?.(); this.darkWant = this.dark = 0;
     if (this.stage) { this.stage.group.removeFromParent(); this.stage.key.target.removeFromParent(); this.stage.dispose(); }
     const fx = this.pipeline.fx; fx.flash = fx.impact = fx.chroma = fx.radial = fx.heat = fx.glitch = 0; audio.stopLoops();
@@ -517,6 +519,8 @@ function lumpy(g: THREE.BufferGeometry, amp: number, seed: number): THREE.Buffer
 }
 const heap = () => { const g = new THREE.SphereGeometry(1, 26, 12, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(1, 0.62, 1); return lumpy(g, 0.12, 3); };
 const chunk = lumpy(new THREE.IcosahedronGeometry(1, 2), 0.14, 8);
+/** a mesh of its own (geometry and material made for it alone) leaves the scene and the graphics card */
+function free(m: THREE.Mesh): void { m.removeFromParent(); m.geometry.dispose(); for (const x of [m.material].flat()) x.dispose(); }
 /** weapons have their origin at the grip: centre them so that they spin around the middle */
 function wrap(o: THREE.Object3D): THREE.Group { const g = new THREE.Group(); o.position.y = -0.35; g.add(o); return g; }
 export type { Fighter };

@@ -72,8 +72,7 @@ export class ClimateView {
 
   private make(w: World): void {
     const wx = w.opts.weather; this.made = wx ?? '';
-    this.foehn?.dispose(); this.sleet?.dispose(); for (const o of [this.foehn?.group, this.sleet?.group, this.shaft, ...this.mounds]) o?.removeFromParent();
-    this.foehn = this.sleet = null; this.shaft = null; this.shaftMat = []; this.mounds = [];
+    this.drop();
     if (wx === 'foehn') { this.foehn = new Weather('foehn', { strength: 1.3, size: 2.2 }); this.scene.add(this.foehn.group); }
     if (wx === 'sleet') { this.sleet = new Weather('sleet', { strength: 1.4, size: 1.9 }); this.scene.add(this.sleet.group); }
     if (wx === 'sunhole') {
@@ -141,10 +140,20 @@ export class ClimateView {
         audio.sfx('explosion', { x: e.x, gain: 0.7, pitch: 0.6 }); audio.sfx('snow_chunk', { x: e.x, gain: 0.9, pitch: 0.7 }); break;
     }
   }
-  dispose(): void {
+  /** weather, shaft of sun and mounds leave the scene and the graphics card */
+  private drop(): void {
     this.foehn?.dispose(); this.sleet?.dispose();
     for (const o of [this.foehn?.group, this.sleet?.group, this.shaft, ...this.mounds]) o?.removeFromParent();
+    this.shaft?.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
+    for (const m of this.shaftMat) { m.map?.dispose(); m.dispose(); }
+    this.foehn = this.sleet = null; this.shaft = null; this.shaftMat = []; this.mounds = [];
+  }
+  dispose(): void {
+    this.drop();
     for (const v of THAW_SIM.bare.value) v.set(0, 0, 0, 0); THAW_SIM.hole.value.set(0, 0, 0, 0);
+    // what every fight makes for its piles
+    for (const e of this.mats.values()) e.m.dispose(); this.mats.clear(); this.moundMat.dispose();
+    this.glitter.map?.dispose(); this.glitter.dispose(); this.glitterGeo.dispose(); for (const g of [this.yellowGeo, this.packGeo, this.fakeGeo]) g.dispose();
   }
 }
 
