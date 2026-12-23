@@ -592,4 +592,30 @@ html.is-touch, html.is-touch body { touch-action:pan-x pan-y; -webkit-text-size-
   .entry .trip-badge { font-size:max(calc(var(--u)*1.55), 9px); }
   .xt-r { font-size:max(calc(var(--u)*2.1), 10px); } .xt-tier { width:max(calc(var(--u)*15), 70px); }
   .xt .panel h2 small { font-size:max(.45em, 11px); } .xt-price small { font-size:max(calc(var(--u)*2.3), 11px); }
+  /* the shop: the flyer takes three quarters of the width (the snowman keeps the strip on the left), its head is one line,
+     the stats stand side by side and the price stars drop their made-up small print, so that every line is 9 px or more;
+     Ruprecht's bubble starts right of the round back button of touch screens (1.6vmin + 10vmin from the edge of the window) */
+  .shop .shop-l { left:1%; width:22%; }
+  .shop .rup-say { left:max(20%, calc(env(safe-area-inset-left, 0px) + 12vmin - var(--ox, 0px) - 4.55%)); right:0; top:1%; width:auto; font-size:max(calc(var(--u)*2.9), 11px); padding:calc(var(--u)*1.2) calc(var(--u)*1.6); }
+  .shop .shop-go { left:4%; flex-direction:column; align-items:flex-start; gap:calc(var(--u)*1.4); }
+  .shop .flyer { right:1%; top:1.5%; bottom:1.5%; width:76%; }
+  .shop .flyer-head { padding:calc(var(--u)*.5) calc(var(--u)*1.6) calc(var(--u)*.4) calc(var(--u)*3.4); }
+  .shop .brand { flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:calc(var(--u)*1.6); }
+  .shop .brand small { flex-basis:100%; font-size:9px; } .shop .brand b { font-size:calc(var(--u)*4.2); } .shop .brand em { margin-top:0; font-size:max(calc(var(--u)*2), 9.5px); }
+  .shop .flyer-head::after { right:calc(var(--u)*17); width:calc(var(--u)*8); height:calc(var(--u)*8); font-size:max(calc(var(--u)*2.4), 9.5px); }
+  .shop .flyer .purse { font-size:calc(var(--u)*3.6); }
+  .shop .flyer-body { grid-template-columns:46% 54%; }
+  .shop .flyer-grid { padding:calc(var(--u)*1.4) calc(var(--u)*2) calc(var(--u)*1.4) calc(var(--u)*1.4); gap:calc(var(--u)*1.1) calc(var(--u)*1.2); }
+  .shop .item { min-height:calc(var(--u)*11); padding:calc(var(--u)*.6) calc(var(--u)*.8); } .shop .item .ic { width:calc(var(--u)*6.4); height:calc(var(--u)*6.4); }
+  .shop .item > b { font-size:max(calc(var(--u)*2.82), 10.5px); }
+  .shop .burst small, .shop .item:nth-child(n) .burst::before { display:none; }
+  .shop .burst { min-width:calc(var(--u)*9); min-height:calc(var(--u)*9); padding:calc(var(--u)*1.1); }
+  .shop .tag { font-size:max(calc(var(--u)*1.7), 9px); } .shop .tag.mine { font-size:max(calc(var(--u)*2.4), 10px); }
+  .shop .flyer-detail { padding:calc(var(--u)*1.1) calc(var(--u)*1.4); font-size:max(calc(var(--u)*2.82), 10.5px); line-height:1.15; }
+  .shop .flyer-detail h3 { font-size:calc(var(--u)*4.2); }
+  .shop .st { display:grid; grid-template-columns:repeat(3,1fr); column-gap:calc(var(--u)*1.4); }
+  .shop .st-r { grid-template-columns:1fr; row-gap:2px; } .shop .st-r span { font-size:9.5px; }
+  .shop .review em { display:inline; margin-left:.4em; }
+  .shop .warnl { font-size:max(calc(var(--u)*2.6), 10px); }
+  .shop .flyer-foot { padding:calc(var(--u)*.25) calc(var(--u)*2); font-size:9px; }
 }

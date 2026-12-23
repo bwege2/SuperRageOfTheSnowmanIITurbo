@@ -28,7 +28,11 @@ export async function shopScreen(): Promise<Screen> {
   const show = await Show.create('shop', [you(), boss], ['snowman', 'ruprecht']); app.setMode(show); void audio.music('shop');
   show.actor(0, { x: -1.35, z: 0.55, facing: 1, state: 'idle' }); show.actor(1, { x: 0.15, z: -1.25, facing: -1, state: 'idle' });
   const wide = { x: 0.75, y: 1.12, dist: 5.6, yaw: -6, pitch: 3, fov: 34 }, close = { x: 0.2, y: 1.0, dist: 4.4, yaw: -4, pitch: 2, fov: 34 };
-  show.shot(wide, 4, true);
+  // a phone held sideways (the same test as the phone rules in skin.css): the flyer covers three quarters of the picture, so
+  // the camera keeps the snowman a little smaller in the middle of the strip on the left, whatever the shape of the screen,
+  // and does not move in on Ruprecht behind the flyer
+  const phone = matchMedia('(max-height: 520px)'), slim = () => ({ x: -1.35 + 1.38 * app.aspect, y: 1.3, dist: 6.4, yaw: -6, pitch: 3, fov: 34 });
+  show.shot(phone.matches ? slim() : wide, 4, true);
 
   const first = !save.firstFree; let tab: SlotKey = 'armR'; let talkT = 0;
   const bubble = div('rup-say'), purse = h('b', null, String(save.coal)), grid = div('flyer-grid'), detail = div('flyer-detail'), tabs = div('flyer-tabs');
@@ -80,7 +84,7 @@ export async function shopScreen(): Promise<Screen> {
       div('flyer', div('flyer-head', div('brand', h('small', null, 'Knecht Ruprecht\'s'), h('b', null, t(tr('TOOLS FOR DESTRUCTION', 'TOOLS FOR DESTRUCTION'))), h('em', null, t(tr('Crazy prices! Crazier customers!', 'Irre Preise! Irrere Kunden!')))), div('purse', h('i', { class: 'ic', html: icon('coal') }), purse)), tabs, div('flyer-body', grid, detail), div('flyer-foot', t(tr('*All prices in coal. No refunds. Offer valid while the cashier is.', '*Alle Preise in Kohle. Kein Umtausch. Angebot gilt, solange der Verkäufer atmet.'))))),
     back: () => void app.go(() => menuScreen()), nav: (n) => { if (n === 'prev') { turn(-1); return true; } if (n === 'next') { turn(1); return true; } return false; },
     shown: () => { draw(first ? 'arm:bat' : undefined); setTimeout(() => say(first ? RUPRECHT.first : pickOne(RUPRECHT.hello)), 500); },
-    frame: (dt) => { if (talkT > 0) { talkT -= dt; if (talkT <= 0) bubble.classList.remove('on'); } show.shot(talkT > 3 ? close : wide, 2.5); }, closed: () => clearTimeout(pv),
+    frame: (dt) => { if (talkT > 0) { talkT -= dt; if (talkT <= 0) bubble.classList.remove('on'); } show.shot(phone.matches ? slim() : talkT > 3 ? close : wide, 2.5); }, closed: () => clearTimeout(pv),
   };
   return s;
 }
