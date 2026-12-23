@@ -523,11 +523,12 @@ export class Cpu {
         if (price < 950 && dist > 2.4 && this.chance(0.15)) return this.start(me, d, ['spB']);
         break;
       }
-      // film a story when nobody is close, lay the ring light where he will walk
+      // film a story when nobody is close, lay the ring light where he will walk. The selfie stick only where its thin end
+      // still reaches: a miss from further out stands there for 25 frames and gets punished
       case 'frostine':
         if (dist > 3.4 && safe && me.k1 < 8 && op.state !== 'air' && this.chance(0.12)) return this.start(me, d, [me.frost > 3000 && this.chance(0.4) ? 'spB+' : 'spB']);
         if (dist > 2 && dist < 3.6 && this.can(w, me, d, 'spD') && this.chance(0.12)) return this.start(me, d, ['spD']);
-        if (dist > 1.4 && dist < 2.1 && this.chance(0.15)) return this.start(me, d, ['spF']);
+        if (dist > 1.3 && dist < 1.9 && this.chance(0.15)) return this.start(me, d, ['spF']);
         break;
       // salt the floor between them, lag through what they throw
       case 'steve':
