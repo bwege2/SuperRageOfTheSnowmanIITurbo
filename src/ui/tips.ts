@@ -6,7 +6,7 @@ import { pickOne, t, tr, type T } from '../game/lang.ts';
 export const USEFUL: T[] = [
   tr('A perfect parry has a window of three frames. That is 0.05 seconds, or one blink at a government office.', 'Eine perfekte Parade hat ein Fenster von drei Frames. Das sind 0,05 Sekunden oder ein Wimpernschlag im Bürgeramt.'),
   tr('The third hit of a combo does 80 %, the sixth 50 %, the thirteenth 10 %. Long combos are mostly for the photo.', 'Der dritte Treffer einer Combo macht 80 %, der sechste 50 %, der dreizehnte 10 %. Lange Combos sind vor allem fürs Foto.'),
-  tr('Press throw within nine frames of being grabbed and nobody gets hugged.', 'Drück Werfen innerhalb von neun Frames nach dem Griff, und niemand wird umarmt.'),
+  tr('Press Throw within nine frames of being grabbed and nobody gets hugged.', 'Drück Werfen innerhalb von neun Frames nach dem Griff, und niemand wird umarmt.'),
   tr('Critical Mass: forward + Rage with 2000 Rage. Six hits, each one bigger than the last, then the avalanche.', 'Kritische Masse: vor + Wut mit 2000 Wut. Sechs Treffer, jeder größer als der davor, dann die Lawine.'),
   tr('A taunt gives 260 Rage. Eight taunts make a Critical Mass. And a restraining order.', 'Spotten bringt 260 Wut. Achtmal spotten ergibt eine Kritische Masse. Und eine einstweilige Verfügung.'),
   tr('On slush, pushes and dashes slide about 10 % further. Mind the corner.', 'Auf Matsch rutschen Rückstoß und Dashes etwa 10 % weiter. Achte auf die Ecke.'),

@@ -55,7 +55,7 @@ export const FOES: Record<CostumeId, Opponent> = {
   },
   chad: {
     id: 'chad', boss: false, name: tr('Chad Frostman', 'Chad Frostmann'), title: tr('Never Skips Arm Day', 'Trainiert nur Arme'), voice: 'huge', style: st('grappler'), loadout: { armR: 'tree', armL: 'pan', head: 'pot', back: 'rocket' }, traits: [], hp: 0.96, mods: { throwDmg: 1.25, dmg: 0.96 },
-    hint: tr('Throws hurt. Jump, or press Throw at the same time.', 'Seine Würfe tun weh. Springen oder im selben Moment Wurf drücken.'),
+    hint: tr('Throws hurt. Jump, or press Throw at the same time.', 'Seine Würfe tun weh. Springen oder im selben Moment Werfen drücken.'),
     intro: [tr('Do you even freeze, bro?', 'Gehst du überhaupt ins Kühlhaus, Bro?'), tr('That is not fat. That is winter bulk.', 'Das ist kein Fett. Das ist Wintermasse.')],
     win: [tr('One more rep!', 'Noch eine Wiederholung!')], lose: [tr('Skipped… base day…', 'Unterkörper-Training … ausgelassen …'), tr('It was the protein shake. It was warm.', 'Das lag am Eiweißshake. Der war warm.')],
   },
