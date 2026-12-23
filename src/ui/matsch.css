@@ -37,6 +37,8 @@
 .msh-txt p { font:600 calc(var(--u)*3)/1.3 var(--txt); max-width:34em; }
 .msh-say { font:700 calc(var(--u)*3)/1.3 'DejaVu Sans Mono',monospace; color:#ffb07a; }
 .msh-stamp { align-self:flex-start; font-size:calc(var(--u)*9); line-height:1; padding:.05em .3em; color:var(--yel); border:calc(var(--u)*.8) solid var(--yel); transform:rotate(-5deg); text-shadow:calc(var(--u)*.4) calc(var(--u)*.4) 0 var(--coal); animation:msh-stamp .45s .35s cubic-bezier(.2,1.8,.4,1) both; background:rgba(13,12,11,.6); }
+/* turned, the stamp dips at its left end: room below so it does not sit on the name */
+.msh-stamp { margin-bottom:calc(var(--u)*1.4); }
 .msh-stamp.again { color:#d8d2c7; border-color:#d8d2c7; font-size:calc(var(--u)*7); }
 @keyframes msh-stamp { from { transform:rotate(-5deg) scale(3); opacity:0; } }
 .msh-txt .row { margin-top:calc(var(--u)*1); }

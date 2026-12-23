@@ -33,7 +33,7 @@ export function slushBeaten(first: boolean, done: () => void): Screen {
       h('p', null, t(tr('The evil twin is yours: now in versus, against the computer and online. He waits under the ? of the select screen.', 'Der böse Zwilling gehört dir: jetzt im Duell, gegen den Computer und online. Er wartet unter dem ? der Kämpferauswahl.')))]
     : [h('h1', { class: 'msh-stamp again' }, t(tr('BEATEN AGAIN', 'WIEDER BESIEGT'))), h('h2', null, t(MATSCH_FOE.name).toUpperCase(), h('small', null, t(MATSCH_FOE.title)))];
   return {
-    el: div(`scr msh msh-end${first ? ' won' : ''}`, ...weather(), div('msh-frame', pic('msh-pic'), first ? span('msh-q', '?') : null), div('msh-txt', ...text, div('msh-say', `"${t(pickOne(MATSCH_FOE.lose))}"`), div('row', btn))),
+    el: div(`scr msh msh-end${first ? ' won' : ''}`, ...weather(), div('msh-frame', pic('msh-pic'), first ? span('msh-q', '?') : null), div('msh-txt', ...text, div('msh-say', `${t(tr('“', '„'))}${t(pickOne(MATSCH_FOE.lose))}${t(tr('”', '“'))}`), div('row', btn))),
     first: btn, back: done,
     shown: () => { if (first) { audio.sfx('ui_unlock'); audio.sfx('crowd_cheer', { gain: 0.6 }); } else audio.sfx('melt'); },
   };
