@@ -53,7 +53,7 @@ export const TALK: Record<string, Record<string, Talk>> = {
       M('Three times. You rejected it three times.', 'Dreimal. Sie haben dreimal abgelehnt.'),
       F('Because you glued the application to my counter. Both are still there.', 'Weil Sie den Antrag an meinen Schalter geklebt haben. Beide sind noch da.'),
       M('Then it is still pending.', 'Dann ist er ja noch in Bearbeitung.'),
-      F('Rejected. Please hold still for the stamp. Ah. You already are.', 'Abgelehnt. Bitte stillhalten zum Stempeln. Ach so. Tun Sie ja schon.'),
+      F('Rejected. Please hold still for the stamp. Ah. You already are.', 'Abgelehnt. Bitte zum Stempeln stillhalten. Ach so. Tun Sie ja schon.'),
     ),
     steve: say(
       F('A salt shaker. Private road salt is prohibited in this town. Gritting bylaw, section four.', 'Ein Salzstreuer. Streusalz ist für Privatleute in dieser Gemeinde verboten. Streusatzung, Paragraf vier.'),
@@ -250,7 +250,7 @@ export const TALK: Record<string, Record<string, Talk>> = {
         M('Hedging. Standard practice.', 'Absicherung. Ganz normales Vorgehen.')],
       [F('Barely flew at all? Bearish on me, Harry? That hurts.', 'Kaum geflogen? Du bist bearish auf mich, Harry? Das tut weh.'),
         M('The train was cheaper. Nothing personal. Portfolio management.', 'Der Zug war billiger. Nichts Persönliches. Portfoliomanagement.')],
-      F('Bad news, partner. The last glacier goes today. Your snow goes to zero. So do you.', 'Schlechte Nachricht, Partner. Der letzte Gletscher geht heute. Dein Schnee geht auf null. Du auch.'),
+      F('Bad news, partner. The last glacier goes today. Your snow goes to zero. So do you.', 'Schlechte Nachricht, Partner. Heute schmilzt der letzte Gletscher. Dein Schnee geht auf null. Du auch.'),
     ),
     frostine: sun(
       F('frostine! Here for the last selfie with the glacier? Everybody is.', 'frostine! Das letzte Selfie mit dem Gletscher? Machen alle.'),
@@ -259,7 +259,7 @@ export const TALK: Record<string, Record<string, Talk>> = {
         M('The flights were sponsored. Sponsored CO₂ does not count.', 'Die Flüge waren gesponsert. Gesponsertes CO₂ zählt nicht.')],
       [F('Barely flew at all? Your followers will never believe it. Bad for engagement.', 'Kaum geflogen? Das glauben dir deine Follower nie. Schlecht fürs Engagement.'),
         M('I\'ll just say I flew private. They love that.', 'Ich sag einfach, ich bin privat geflogen. Das lieben sie.')],
-      F('Golden hour, then. It lasts until you\'re a puddle.', 'Dann eben Goldene Stunde. Sie dauert, bis du eine Pfütze bist.'),
+      F('Golden hour, then. It lasts until you\'re a puddle.', 'Dann eben Golden Hour. Die dauert, bis du eine Pfütze bist.'),
     ),
     klaus: sun(
       F('Klaus! Gluing yourself to a glacier. Bold. It\'s moving, you know. Downhill.', 'Klaus! Am Gletscher festkleben. Mutig. Der bewegt sich, weißt du. Talwärts.'),
@@ -360,7 +360,7 @@ export const TALK: Record<string, Record<string, Talk>> = {
       F('EVERYTHING is worth more than this bus. DRIVER! This man has no ticket!', 'ALLES ist mehr wert als dieser Bus. FAHRER! Der Mann fährt schwarz!'),
     ], (n) => [
       F('YOU again. The man with the picture of a ticket.', 'SIE schon wieder. Der Mann mit dem Bild von einem Ticket.'),
-      M('Up thirty per cent since the last bus. You should have bought one.', 'Seit dem letzten Bus dreißig Prozent im Plus. Hätten Sie mal eins gekauft.'),
+      M('Up thirty per cent since the last bus. You should have bought one.', 'Seit dem letzten Bus dreißig Prozent im Plus. Hättest du mal eins gekauft.'),
       n === 2 ? F('I do not buy pictures. I report them. Twice now.', 'Ich kaufe keine Bilder. Ich melde sie. Jetzt zum zweiten Mal.')
         : F(`Bus number ${n}, and you have not paid once. I have been counting.`, `Bus Nummer ${n}, und Sie haben kein einziges Mal bezahlt. Ich habe mitgezählt.`),
       M('I never pay. I HODL.', 'Ich zahle nie. Ich HODLe.'),
@@ -384,11 +384,11 @@ export const TALK: Record<string, Record<string, Talk>> = {
       F('Excuse me. That is MY seat. I reserved it. On a TRAIN.', 'Entschuldigung. Das ist MEIN Platz. Reserviert. In einem ZUG.'),
       M('I am glued to it. In protest against the cancelled train.', 'Ich habe mich festgeklebt. Aus Protest gegen den ausgefallenen Zug.'),
       F('We are on the SAME side. I am protesting against the cancelled train too.', 'Wir sind auf DERSELBEN Seite. Ich protestiere auch gegen den ausgefallenen Zug.'),
-      M('Then sit with me. There is glue for two.', 'Dann setz dich dazu. Der Kleber reicht für zwei.'),
+      M('Then sit with me. There is glue for two.', 'Dann setzen Sie sich dazu. Der Kleber reicht für zwei.'),
       F('I do not SIT with people. I have them REMOVED. MANAGER!', 'Ich setze mich nicht DAZU. Ich lasse Leute ENTFERNEN. CHEF!'),
     ], (n) => [
-      F('YOU again. Still glued to my seat. Different bus. SAME seat.', 'SIE schon wieder. Und kleben immer noch auf meinem Platz. Anderer Bus. GLEICHER Platz.'),
-      M('They moved the seat over from the last bus. With me on it.', 'Die haben den Sitz aus dem letzten Bus umgebaut. Mit mir drauf.'),
+      F('YOU again. Still glued to my seat. Different bus. SAME seat.', 'SIE schon wieder. Immer noch auf meinem Platz festgeklebt. Anderer Bus. GLEICHER Platz.'),
+      M('They moved the seat over from the last bus. With me on it.', 'Die haben den Sitz aus dem letzten Bus hier eingebaut. Mit mir drauf.'),
       n === 2 ? F('You are not a passenger. You are FURNITURE.', 'Sie sind kein Fahrgast. Sie sind INVENTAR.')
         : F(`Bus number ${n}. You have been on every one. You are part of the FLEET now.`, `Bus Nummer ${n}. Sie waren in jedem. Sie gehören jetzt zum FUHRPARK.`),
       M('We shall not be moved.', 'Wir weichen nicht.'),
@@ -404,7 +404,7 @@ export const TALK: Record<string, Record<string, Talk>> = {
       F('YOU again. The salt shaker. I have written to your mother.', 'SIE schon wieder. Der Salzstreuer. Ich habe Ihrer Mutter geschrieben.'),
       M('she says im going pro. she says ur cringe', 'sie sagt ich werd profi. sie sagt du bist cringe'),
       n === 2 ? F('She did NOT. She says you have not been outside since Christmas.', 'Hat sie NICHT. Sie sagt, Sie waren seit Weihnachten nicht mehr draußen.')
-        : F(`Bus number ${n}. Your mother and I have a group chat now.`, `Bus Nummer ${n}. Ihre Mutter und ich haben jetzt eine Chatgruppe.`),
+        : F(`Bus number ${n}. Your mother and I have a group chat now.`, `Bus Nummer ${n}. Ihre Mutter und ich haben jetzt einen Gruppenchat.`),
       M('worst lobby ive ever been in', 'schlimmste lobby, in der ich je war'),
       F('MANAGER! Or his mother! Whoever gets here first!', 'CHEF! Oder seine Mutter! Wer zuerst da ist!'),
     ]),
@@ -413,13 +413,13 @@ export const TALK: Record<string, Record<string, Talk>> = {
       M('I am a passenger. I am going north. To my bonfire.', 'Ich bin Fahrgast. Ich fahre nach Norden. Zu meinem Feuer.'),
       F('You are melting into the upholstery. Food is not permitted on this bus.', 'Sie schmelzen ins Polster. Essen ist in diesem Bus nicht gestattet.'),
       M('I am not food. I am a seasonal figure.', 'Ich bin kein Essen. Ich bin eine Saisonfigur.'),
-      F('Seasonal? Then you are last year\'s stock. MANAGER! There is a leftover on my seat!', 'Saisonal? Dann sind Sie Restposten vom letzten Jahr. CHEF! Auf meinem Platz liegt Restposten!'),
+      F('Seasonal? Then you are last year\'s stock. MANAGER! There is a leftover on my seat!', 'Saisonal? Dann sind Sie Restposten vom letzten Jahr. CHEF! Auf meinem Platz liegt ein Restposten!'),
     ], (n) => [
       F('YOU again. The chocolate. Still on my seat. Softer than last time.', 'SIE schon wieder. Die Schokolade. Immer noch auf meinem Platz. Weicher als letztes Mal.'),
       M('The heating is on full. On these buses it is always on full.', 'Die Heizung läuft auf voll. In diesen Bussen läuft sie immer auf voll.'),
       n === 2 ? F('I asked them to turn it up. For you.', 'Ich habe sie hochdrehen lassen. Für Sie.')
         : F(`Bus number ${n}. I have had the heating turned up on every one.`, `Bus Nummer ${n}. Ich habe in jedem die Heizung hochdrehen lassen.`),
-      M('Eleven months I wait, and then I spend my season on a bus with YOU.', 'Elf Monate warte ich, und dann verbringe ich meine Saison im Bus mit IHNEN.'),
+      M('Eleven months I wait, and then I spend my season on a bus with YOU.', 'Elf Monate warte ich, und dann verbringe ich meine Saison im Bus mit DIR.'),
       F('MANAGER! The same leftover as last time! And now it is RUNNING!', 'CHEF! Derselbe Restposten wie letztes Mal! Und jetzt LÄUFT er aus!'),
     ]),
   },
@@ -430,14 +430,14 @@ export const TALK: Record<string, Record<string, Talk>> = {
       F('lol a civil servant at a christmas market. bet u cant even jump', 'lol ein beamter auf nem weihnachtsmarkt. wetten du kannst nicht mal springen'),
       M('Jumping is not part of my job description.', 'Springen gehört nicht zu meinem Aufgabenbereich.'),
       F('ur input delay is like 6 weeks. ur lagging, old man', 'dein input delay ist so 6 wochen. du laggst, opa'),
-      M('I am not lagging. I am processing.', 'Ich lagge nicht. Ich bearbeite.'),
+      M('I am not lagging. I am processing.', 'Ich lagge nicht. Das ist Bearbeitungszeit.'),
       F('1v1. loser writes the report. gl hf. jk.', '1v1. der verlierer schreibt den bericht. gl hf. war ein witz.'),
     ),
     karen: say(
       F('oh no. the lady from the front yard. u asked for my manager mid-combo', 'oh nein. die frau aus dem vorgarten. du wolltest mitten in der combo meinen chef sprechen'),
       M('And I still want to. This market should be closed. It is MARCH.', 'Und das will ich immer noch. Dieser Markt müsste zu sein. Es ist MÄRZ.'),
       F('market never closes. its a live service. like me', 'der markt macht nie zu. live service. wie ich'),
-      M('Then I want to speak to whoever runs the live service.', 'Dann will ich den Betreiber von diesem Live Service sprechen.'),
+      M('Then I want to speak to whoever runs the live service.', 'Dann will ich den Betreiber von diesem Live-Service sprechen.'),
       F('devs dont talk to players. 1v1. loser writes the 1 star review', 'die devs reden nicht mit spielern. 1v1. der verlierer schreibt die 1-stern-bewertung'),
     ),
     harry: say(
@@ -459,7 +459,7 @@ export const TALK: Record<string, Record<string, Talk>> = {
       M('Glued. To a mulled wine stall that has had its heaters on since November.', 'Festgeklebt. An einem Glühweinstand, der seit November durchheizt.'),
       F('camping one spot for 4 months. most toxic play ive ever seen. respect', '4 monate einen spot campen. das toxischste play, das ich je gesehen hab. respekt'),
       M('I do not quit. Not like some people.', 'Ich gebe nicht auf. Nicht wie manche Leute.'),
-      F('i never quit. my router does. 1v1, glue guy', 'ich geb nie auf. mein router gibt auf. 1v1, kleber-klaus'),
+      F('i never quit. my router does. 1v1, glue guy', 'ich geb nie auf. mein router gibt auf. 1v1, klebe-klaus'),
     ),
     bunny: say(
       F('lol an easter bunny at the christmas event. wrong lobby', 'lol ein osterhase beim weihnachtsevent. falsche lobby'),
